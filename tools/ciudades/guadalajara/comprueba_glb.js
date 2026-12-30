@@ -1,8 +1,8 @@
-// Paso 5 — comprobar reimportación de los .glb de Guadalajara (d0_0).
+// Paso 5 — comprobar reimportación de los .glb de Guadalajara (d11_7).
 // Importa cada .glb en una escena vacía y devuelve tipo de objetos, triángulos, bounds y materiales.
 // Uso: ba --session gta_verif script --root /home/potato/gta-espana open-city/tools/ciudades/guadalajara/comprueba_glb.js
 const DIR = '/home/potato/gta-espana/open-city/ciudades/guadalajara/models/';
-const files = ['casas_d0_0.glb', 'palacio_infantado.glb', 'palacio_infantado_media.glb', 'palacio_infantado_lejos.glb'];
+const files = ['casas_d11_7.glb', 'palacio_infantado.glb', 'palacio_infantado_media.glb', 'palacio_infantado_lejos.glb'];
 const out = {};
 for (const f of files) {
   await ba.session.reset({});

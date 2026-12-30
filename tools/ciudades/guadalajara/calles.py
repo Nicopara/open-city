@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guadalajara — aceras (manzanas) del distrito d0_0 desde OpenStreetMap (paso 3c).
+"""Guadalajara — aceras (manzanas) del distrito d11_7 desde OpenStreetMap (paso 3c).
 
 Lee el OSM del centro (trabajo/guadalajara/osm_centro.xml), pasa las calles a
 metros del juego (x = X - X0, z = Y_TOP - Y), las ensancha según su tipo y lo que
@@ -22,9 +22,9 @@ from shapely.ops import unary_union
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "guadalajara"
-OSM = ROOT.parent / "trabajo" / "guadalajara" / "osm_centro.xml"
+from distrito import DIST, XOFF, ZOFF, X0, Y_TOP  # noqa: E402
 
-X0, Y_TOP = 485600.0, 4498448.0
+OSM = ROOT.parent / "trabajo" / "guadalajara" / f"osm_{DIST}.xml"
 CELL = 256.0
 T = Transformer.from_crs("EPSG:4326", "EPSG:25830", always_xy=True)
 
@@ -45,7 +45,7 @@ SPEED = {"primary": 11.0, "secondary": 10.0, "tertiary": 9.0, "residential": 7.0
 def red_vial(root):
     """Red de calles con coches: nudos (cruces y finales) y calles (tramos entre nudos) desde OSM."""
     nodes = {n.get("id"): (float(n.get("lat")), float(n.get("lon"))) for n in root.findall("node")}
-    district = box(0, 0, CELL, CELL)
+    district = box(XOFF, ZOFF, XOFF + CELL, ZOFF + CELL)
     ways = []
     for w in root.findall("way"):
         tags = {t.get("k"): t.get("v") for t in w.findall("tag")}
@@ -245,7 +245,7 @@ def main() -> None:
                 pts.append((x - X0, Y_TOP - y))
         if len(pts) >= 2:
             lines.append((LineString(pts).simplify(1.5), HALF.get(hw, 3.0)))
-    district = box(0, 0, CELL, CELL)
+    district = box(XOFF, ZOFF, XOFF + CELL, ZOFF + CELL)
     nodos, calles, trazos = red_vial(root)
     road = []
     for pts_trazo, half in trazos:
@@ -287,7 +287,7 @@ def main() -> None:
             cruces.append((min(xs), min(zs), max(xs), max(zs)))
 
     out = ["# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.",
-           "# Red de calles (nudos y calles) y aceras (manzanas) del distrito d0_0 según OpenStreetMap (ODbL-1.0).", ""]
+           f"# Red de calles (nudos y calles) y aceras (manzanas) del distrito {DIST} según OpenStreetMap (ODbL-1.0).", ""]
     out.append("# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.")
     out.append("crossings = [")
     for x0, z0, x1, z1 in cruces:
@@ -323,7 +323,7 @@ def main() -> None:
         out.append(f'name = "Manzana {i}"')
         out.append(f"corners = [{corners}]")
         out.append("")
-    (CITY / "streets" / "d0_0.toml").write_text("\n".join(out), encoding="utf-8")
+    (CITY / "streets" / f"{DIST}.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"calles OSM {len(lines)}, manzanas {len(blocks)} (con hueco {holes}), área manzanas {sum(b.area for b in blocks):.0f} m² de {CELL*CELL:.0f}")
 
 

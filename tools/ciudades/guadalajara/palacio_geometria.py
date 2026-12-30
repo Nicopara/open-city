@@ -23,13 +23,14 @@ from shapely.geometry.polygon import orient
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "guadalajara"
-DOSS = ROOT / "reconstructor" / "data" / "dossiers" / "guadalajara_d0_0"
+from distrito import DIST  # noqa: E402
+DOSS = ROOT / "reconstructor" / "data" / "dossiers" / f"guadalajara_{DIST}"
 OUT = ROOT.parent / "trabajo" / "guadalajara" / "palacio_high_geo.json"
 sys.path.insert(0, str(HERE))
 from relieve import load_relief  # noqa: E402
 import tomllib  # noqa: E402
 
-X0, Y_TOP = 485600.0, 4498448.0
+X0, Y_TOP = 482784.0, 4500240.0
 PARTS = {f"5885301VK8958N_part{i}": i for i in (8, 10, 11, 12, 13, 15)}
 MATS = {k: ([], []) for k in ("piedra", "teja", "madera", "ventana")}
 

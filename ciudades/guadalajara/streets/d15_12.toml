@@ -1,0 +1,121 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d15_12 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [4041.8, 3071.2, 4049.6, 3078.7],
+    [4066.7, 3098.4, 4074.5, 3105.9],
+    [4073.4, 3103.0, 4080.1, 3111.2],
+    [4089.2, 3112.4, 4095.9, 3120.6],
+    [3998.5, 3321.4, 4006.7, 3327.2],
+    [3935.5, 3163.5, 3943.7, 3169.3],
+    [3931.5, 3160.2, 3937.4, 3168.4],
+    [3840.7, 3199.1, 3846.6, 3207.3],
+    [3939.0, 3157.1, 3944.7, 3165.4],
+    [4056.9, 3111.1, 4062.6, 3119.4],
+    [4062.8, 3107.2, 4070.2, 3115.0],
+    [4066.6, 3103.9, 4074.0, 3111.7],
+    [4060.8, 3114.7, 4069.1, 3120.4],
+    [4090.4, 3190.9, 4098.7, 3196.6],
+]
+
+[[node]]
+id = "n0"
+at = [3938.1, 3162.7]
+
+[[node]]
+id = "n1"
+at = [4073.3, 3105.1]
+
+[[node]]
+id = "n2"
+at = [4063.5, 3113.8]
+
+[[node]]
+id = "n3"
+at = [3840.0, 3204.8]
+
+[[node]]
+id = "n4"
+at = [4004.1, 3328.0]
+
+[[node]]
+id = "n5"
+at = [4043.0, 3072.0]
+
+[[node]]
+id = "n6"
+at = [4096.0, 3118.5]
+
+[[node]]
+id = "n7"
+at = [4096.0, 3197.5]
+
+[[street]]
+name = "Avenida de Santa María Micaela"
+through = ["n5", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Avenida de Santa María Micaela (tramo 2)"
+through = ["n1", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle Francisco Paula Barrera"
+through = ["n4", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Jadraque"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Jadraque (tramo 2)"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Jadraque (tramo 3)"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Tendilla"
+through = ["n2", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[4096.0, 3328.0, 5.0, 5.0], [4096.0, 3201.3, 1.0, 1.0], [4093.8, 3200.6, 1.0, 1.0], [4092.5, 3198.9, 1.0, 1.0], [4061.3, 3118.7, 5.0, 5.0], [3943.1, 3164.9, 5.0, 5.0], [4007.9, 3328.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3840.0, 3328.0, 5.0, 5.0], [4000.0, 3328.0, 5.0, 5.0], [3936.1, 3167.8, 5.0, 5.0], [3840.0, 3208.6, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[3840.0, 3072.0, 5.0, 5.0], [3840.0, 3200.7, 5.0, 5.0], [3936.7, 3159.2, 5.0, 5.0], [4061.5, 3110.5, 3.5, 3.5], [4067.4, 3105.3, 3.5, 3.5], [4039.7, 3075.0, 1.5, 1.5], [4038.5, 3072.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[4096.0, 3072.0, 5.0, 5.0], [4049.1, 3072.0, 5.0, 5.0], [4076.2, 3101.6, 5.0, 5.0], [4096.0, 3113.2, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 5"
+corners = [[4096.0, 3123.0, 1.0, 1.0], [4093.7, 3122.3, 1.0, 1.0], [4073.2, 3110.3, 3.0, 3.0], [4068.0, 3114.9, 3.0, 3.0], [4096.0, 3187.0, 5.0, 5.0]]

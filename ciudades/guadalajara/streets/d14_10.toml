@@ -1,0 +1,74 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d14_10 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3666.2, 2560.6, 3674.4, 2566.7],
+    [3670.6, 2570.2, 3678.8, 2576.3],
+    [3674.3, 2577.1, 3682.5, 2583.7],
+    [3678.4, 2584.1, 3686.6, 2590.7],
+    [3681.1, 2592.7, 3689.1, 2597.0],
+    [3714.9, 2809.9, 3722.9, 2814.2],
+    [3685.5, 2588.1, 3691.0, 2596.3],
+    [3833.5, 2638.7, 3839.0, 2646.9],
+]
+
+[[node]]
+id = "n0"
+at = [3676.4, 2576.9]
+
+[[node]]
+id = "n1"
+at = [3684.5, 2590.9]
+
+[[node]]
+id = "n2"
+at = [3668.6, 2560.0]
+
+[[node]]
+id = "n3"
+at = [3719.5, 2816.0]
+
+[[node]]
+id = "n4"
+at = [3840.0, 2644.1]
+
+[[street]]
+name = "Calle Arrabal del Agua"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Ferial"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Ferial (tramo 2)"
+through = ["n1", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Paseo de San Roque"
+through = ["n1", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3584.0, 2560.0, 5.0, 5.0], [3584.0, 2816.0, 5.0, 5.0], [3715.6, 2816.0, 5.0, 5.0], [3680.9, 2592.2, 5.0, 5.0], [3672.9, 2578.5, 5.0, 5.0], [3664.8, 2560.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3840.0, 2816.0, 5.0, 5.0], [3840.0, 2647.9, 5.0, 5.0], [3689.2, 2596.6, 5.0, 5.0], [3723.3, 2816.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[3840.0, 2560.0, 5.0, 5.0], [3672.7, 2560.0, 5.0, 5.0], [3679.7, 2575.2, 5.0, 5.0], [3687.1, 2587.8, 5.0, 5.0], [3840.0, 2640.1, 5.0, 5.0]]

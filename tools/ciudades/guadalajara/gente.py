@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guadalajara — paseos de gente del distrito d0_0 (paso 6b).
+"""Guadalajara — paseos de gente del distrito d11_7 (paso 6b).
 
 Lee las manzanas (aceras) de ciudades/guadalajara/streets/d0_0.toml y saca un
 recorrido cerrado por el interior de cada acera (a 1,7 m del bordillo), con su
@@ -13,6 +13,8 @@ import math
 import tomllib
 from pathlib import Path
 
+from distrito import DIST  # noqa: E402
+
 from shapely.geometry import Point, Polygon
 
 HERE = Path(__file__).resolve().parent
@@ -22,7 +24,7 @@ PALACIO = (140.0, 105.0)     # centro aproximado del Palacio del Infantado en el
 
 
 def main() -> None:
-    st = tomllib.loads((CITY / "streets" / "d0_0.toml").read_text(encoding="utf-8"))
+    st = tomllib.loads((CITY / "streets" / f"{DIST}.toml").read_text(encoding="utf-8"))
     blocks = []
     for b in st["block"]:
         pts = [(c[0], c[1]) for c in b["corners"]]
@@ -32,7 +34,7 @@ def main() -> None:
         blocks.append((b["name"], p))
 
     out = ["# Generado por tools/ciudades/guadalajara/gente.py — no se edita a mano.",
-           "# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
+           f"# Paseos de gente del distrito {DIST}: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
     n_routes = 0
     total_walkers = 0
     for name, poly in blocks:
@@ -69,7 +71,7 @@ def main() -> None:
             out.append("")
 
     (CITY / "crowd").mkdir(exist_ok=True)
-    (CITY / "crowd" / "d0_0.toml").write_text("\n".join(out), encoding="utf-8")
+    (CITY / "crowd" / f"{DIST}.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"paseos {n_routes}, paseantes {total_walkers}")
 
 

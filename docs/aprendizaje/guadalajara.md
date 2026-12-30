@@ -94,3 +94,22 @@ La ciudad se publica como **ODbL-1.0** porque usa OpenStreetMap.
 - Bake de texturas del Palacio (`gdl.p4c-bake`).
 - Resto de cuadrados de Guadalajara capital y las otras 4 comarcas de la provincia.
 - Ficha del mapa publicada en Discord (#mapas) — pendiente del usuario.
+
+## 8. El casco entero de Guadalajara (F1, desde el 30-12-2026)
+
+La cuadrícula de 4 × 3 del piloto no cubría el casco: se rehízo con **26 × 20** cuadrados y origen UTM 30N
+**482784, 4500240** (11 celdas al oeste y 7 al norte del viejo). El piloto pasó de `d0_0` a **`d11_7`**
+(sus coordenadas se desplazan +2816 en x y +1792 en z).
+
+- **Qué cuadrados**: 148 celdas con ≥ 5 edificios OSM de las 222 con alguno (4.238 edificios bajados por la
+  API 0.6 en 8 teselas, porque Overpass estaba caído: `trabajo/guadalajara/osm_urbano.py`).
+- **Relieve de toda la ciudad**: `relieve_ciudad.py` con el MDT05 de 5 m del IGN → rejilla de **8 m**
+  (486 × 808, `at = [240, -16]`, cota 0 = 701 m, σ 2). Con 2 m no cabía en un TOML (26 × 20 cuadrados =
+  6,6 × 5,1 km). `validate` solo mira las cuestas de las calles.
+- **Herramientas por distrito**: `distrito.py` lee `GDL_DIST` (por defecto `d11_7`) y saca XOFF/ZOFF;
+  cada distrito tiene su `osm_<dist>.xml` y su dossier `guadalajara_<dist>`. El Palacio solo se añade en `d11_7`.
+- **Driver**: `nuevo_cuadrado.py dXX_YY` hace el cuadrado entero (ficha → dossier + alturas → OSM →
+  genera, calles, gente, mobiliario → `[[district]]` en city.toml → validate). El `npm run dossier` sale con 2
+  si Overpass no contesta: se tolera; si el nodo de `alturas` muere a mitad deja JSON vacíos en el dossier y
+  hay que borrar la carpeta y repetir.
+- Primeros cuadrados hechos: d11_7 (piloto), d15_12, d14_10, d13_10, d12_8, d13_9, d11_8 (7 de 148).

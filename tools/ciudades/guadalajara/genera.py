@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Guadalajara — bloques del distrito d0_0 (paso 3b).
+"""Guadalajara — bloques del distrito d11_7 (paso 3b).
 
 Lee el dossier del reconstructor (catastro.gml + alturas-mds.json), recorta las
-plantas al cuadrado d0_0 (0..256 m), las levanta como bloques (GLB con color por
+plantas al cuadrado d11_7 (0..256 m), las levanta como bloques (GLB con color por
 vértice) y escribe ciudades/guadalajara/scenery/d0_0.toml con el modelo y sus
 cajas sólidas.
 
@@ -24,17 +24,18 @@ from shapely.geometry.polygon import orient
 
 HERE = Path(__file__).resolve().parent
 CITY = HERE.parents[2] / "ciudades" / "guadalajara"
-DOSS = HERE.parents[2] / "reconstructor" / "data" / "dossiers" / "guadalajara_d0_0"
+from distrito import DIST, XOFF, ZOFF, X0, Y_TOP  # noqa: E402
+DOSS = HERE.parents[2] / "reconstructor" / "data" / "dossiers" / f"guadalajara_{DIST}"
 sys.path.insert(0, str(HERE.parent / "santander"))
 import glb  # noqa: E402
 
-# Origen del distrito d0_0 (esquina NO) en UTM 30N: x = X - X0, z = Y_TOP - Y.
-X0, Y_TOP = 485600.0, 4498448.0
+# Origen del distrito d11_7 (esquina NO) en UTM 30N: x = X - X0, z = Y_TOP - Y.
+
 CELL = 256.0
 FLOOR = 3.0
 
 # El Palacio del Infantado (6 partes catastrales) va como modelo propio (palacio_infantado.glb),
-# no como bloque de relleno: se excluye de casas_d0_0.glb.
+# no como bloque de relleno: se excluye de casas_d11_7.glb.
 PALACIO = {f"5885301VK8958N_part{i}" for i in (8, 10, 11, 12, 13, 15)}
 
 MATERIALS = {
@@ -184,7 +185,7 @@ def palace_boxes(parts, alt, ground):
         m = alt.get(part["id"], {}).get("roof", {}).get("p50")
         h = float(m) if m else max(2.8, part["floors"] * 3.0)
         h = min(max(h, 2.5), 45.0)
-        poly = max(part["polys"], key=lambda g: g.area).intersection(box(0, 0, CELL, CELL))
+        poly = max(part["polys"], key=lambda g: g.area).intersection(box(XOFF, ZOFF, XOFF + CELL, ZOFF + CELL))
         if poly.is_empty:
             continue
         if poly.geom_type == "MultiPolygon":
@@ -224,11 +225,11 @@ def main() -> None:
     alt = json.loads((DOSS / "alturas-mds.json").read_text(encoding="utf-8"))["parts"]
     gml = next(DOSS.glob("*-catastro.gml"))
     parts = parse_catastro(gml)
-    district = box(0, 0, CELL, CELL)
+    district = box(XOFF, ZOFF, XOFF + CELL, ZOFF + CELL)
 
     scene = glb.Scene(MATERIALS)
-    muro = scene.mesh("d0_0", "revoco")
-    teja = scene.mesh("d0_0", "teja")
+    muro = scene.mesh(DIST, "revoco")
+    teja = scene.mesh(DIST, "teja")
     ground = load_relief()
     solids = []
     n_parts = 0
@@ -270,28 +271,29 @@ def main() -> None:
                 n_parts += 1
 
     (CITY / "models").mkdir(parents=True, exist_ok=True)
-    out = CITY / "models" / "casas_d0_0.glb"
+    out = CITY / "models" / f"casas_{DIST}.glb"
     scene.write(out)
 
     lines = ["# Generado por tools/ciudades/guadalajara/genera.py — no se edita a mano.",
-             "# Bloques del distrito d0_0: Catastro (plantas) + MDSnE (alturas).", "",
+             f"# Bloques del distrito {DIST}: Catastro (plantas) + MDSnE (alturas).", "",
              "[[group]]", 'name = "Casas"', "",
-             "[[group.pieces]]", 'kind = "model"', 'file = "casas_d0_0.glb"',
+             "[[group.pieces]]", 'kind = "model"', f'file = "casas_{DIST}.glb"',
              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
     for s in solids:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    # El Palacio del Infantado como modelo propio (palacio_infantado.glb), con sus cajas solid.
-    pboxes = palace_boxes(parts, alt, ground)
-    lines += ["[[group]]", 'name = "Palacio del Infantado"', "",
-              "[[group.pieces]]", 'kind = "model"', 'file = "palacio_infantado.glb"',
-              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
-    for s in pboxes:
-        lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
-    lines.append("]")
-    lines.append("")
-    (CITY / "scenery" / "d0_0.toml").write_text("\n".join(lines), encoding="utf-8")
+    # El Palacio del Infantado solo está en el distrito piloto d11_7: en los demás no se pone.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d11_7" else []
+    if pboxes:
+        lines += ["[[group]]", 'name = "Palacio del Infantado"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "palacio_infantado.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s in pboxes:
+            lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
+    (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + palacio {len(pboxes)}")
 
 

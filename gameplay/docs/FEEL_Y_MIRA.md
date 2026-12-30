@@ -438,19 +438,27 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   `rifle` de Quaternius con poses/grips calcados del rifle. Dispersión base 0,04°, sonido propio
   `Clip::Sniper`, icono `assets/ui/sniper.png`, 4 huecos en `Ammo` (compatibilidad al leer saves de
   3 huecos, con el francotirador vacío) y compra en la armería (900 $ con 15 balas; 150 $ por 10).
-  `WeaponKind::scope_spec()` devuelve `Some(ScopeSpec::default())` solo para el francotirador.
-- **Reglas puras** (`city_feel::scope`, 16 tests): `ScopeSpec` (FOV amplio 60°, estrecho 28°,
+  `WeaponKind::scope_spec()` devuelve `Some(ScopeSpec { shot_damage: bullet_damage().unwrap_or(72.0),
+  ..Default::default() })` solo para el francotirador: el daño del arma escala la patada.
+- **Reglas puras** (`city_feel::scope`, 17 tests): `ScopeSpec` (FOV amplio 60°, estrecho 28°,
   radios 0,23/0,432, pluma 0,20, viñeta 1,0, paso de zoom 0,12, kick de iris 0,12, kick de cruz
-  0,75, muelle de cruz 240/16, `heavy=false`), `ScopeState` (iris, opacidad de viñeta, zoom,
-  escala de cruz, *eyebox* y muelles) y `ScopeFrame` (estado visible, radios, opacidad, eyebox,
-  defocus, iris, escala de cruz, `zoom_norm`, `target_fov_deg`, `hide_body`). Funciones:
-  `step_harmonic_spring` (analítica exacta), `exp_interp_to`, `target_fov`, `step_zoom`,
+  0,75, muelle de cruz 240/16, `shot_damage = 72`, `heavy=false`), `ScopeState` (iris, opacidad de
+  viñeta, zoom, escala de cruz, *eyebox* y muelles) y `ScopeFrame` (estado visible, radios,
+  opacidad, eyebox, defocus, iris, escala de cruz, `zoom_norm`, `target_fov_deg`, `hide_body`).
+  Funciones: `step_harmonic_spring` (analítica exacta), `exp_interp_to`, `target_fov`, `step_zoom`,
   `look_sensitivity_scale` (`tan(cur/2)/tan(ref/2)` acotado), `should_be_scoped`,
   `trigger_shot_kick`, `step_scope`, `MAX_ZOOM_LENS_AREA = 0,33` y
   `lens_radius_for_area(area, aspect)`: a máximo zoom la lente ocupa el 33 % de la superficie de
   pantalla en cualquier aspecto (radio `r` con `π·(r·portrait_fit)²/aspect = area`, ≈0,432 a 16:9,
   ≈0,374 a 4:3, ≈0,495 a 21:9). `ScopeView.active` es la condición lógica de apuntado;
   `ScopeView.frame.active` es que el visor esté visible (aún cerrándose).
+- **Retroceso escalado con el daño**: `damage_scale(d) = clamp(d/72, 0,25, 2,5)` (1 si `d` no es
+  finito o ≤ 0), `recoil_gain(d) = 1,6 · damage_scale` y
+  `recoil_recovery(d) = 1 + 0,5 · damage_scale`. `trigger_shot_kick` multiplica los impulsos de
+  iris, zoom, cruz y *eyebox* por `recoil_gain` (topes de velocidad subidos para no recortar el
+  golpe) y `step_scope` alarga los muelles de la cruz (`rigidez/f²`, `amortiguación/f`) y del
+  *eyebox* por `recoil_recovery` (a 72: impulso 1,6× y recuperación 1,5×; a 144: 3,2× y 2,0×; la
+  apertura y el zoom normales no se hacen más lentos).
 - **Shader y material** (`city_render/src/rifle_scope.{rs,wesl}`): `RifleScope` es un
   `FullscreenMaterial` con uniforms `a = (center.x, center.y, aspect, inner_radius)`,
   `b = (outer_radius, vignette_opacity, eyebox_x, eyebox_y)` y
@@ -489,8 +497,12 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   la cámara a la vez. En tercera persona el personaje se ve desenfocado mientras apunta
   (`CharacterBlur`, ver el bloque de desenfoque más abajo).
 - **Disparos y aciertos**: un `ShotFired` abre el hueco de la mira y, a la vez, dispara el cue de
-  Feel (retroceso, sacudida, FOV, haptics). Un `BulletHit` sobre una persona alimenta el hitstop
-  breve de Feel y el hitmarker/tick de la mira; no se pisan porque cada uno lee su propio mensaje.
+  Feel (retroceso, sacudida, FOV, haptics). En el francotirador, `sniper_shot_feedback(damage)`
+  escala trauma, retroceso de cámara y FOV con el daño de la bala (referencia 72: 0,44, 0,072 rad
+  y −3,8°; dispersión lateral por `sniper_damage_scale`), y `WeaponKind::scope_spec()` pasa ese
+  mismo daño a `ScopeSpec::shot_damage` para escalar la patada de la mira. Un `BulletHit` sobre
+  una persona alimenta el hitstop breve de Feel y el hitmarker/tick de la mira; no se pisan
+  porque cada uno lee su propio mensaje.
   El criterio de "persona" para el hitmarker es el mismo tipo de entidad que usa el juego para
   daño a peatones (`Pedestrian`/`RocketboxPed`).
 - **Audio compartido**: el tick de la mira pasa por `SoundBank` y usa los mismos getters que Feel

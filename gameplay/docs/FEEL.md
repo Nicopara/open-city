@@ -248,6 +248,9 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 
 - Disparos del jugador (`ShotFired` con `from = None`): retroceso, sacudida y FOV por arma
   (pistola, rifle, lanzamisiles y francotirador) más patrón de haptics; con cooldown para no saturar.
+  El francotirador escala su vibración de pantalla, retroceso de cámara, golpe de FOV y dispersión
+  lateral con el daño de la bala (`sniper_shot_feedback` / `sniper_damage_scale`, referencia 72:
+  trauma 0,44, retroceso 0,072 rad, FOV −3,8°; acotado 0,25–2,5× y seguro con daños inválidos).
 - Apuntado y postura: viñeta ADS (0,28) que se cancela con la mira activa y desenfoque visible
   del personaje (`CharacterBlur`, ver arriba), y viñeta de agachado (0,08) desde
   `Crouching.weight`; ambas se suman al resto de viñetas.

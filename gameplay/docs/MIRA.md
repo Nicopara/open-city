@@ -30,7 +30,13 @@ shader WESL), sin CEF.
 - **Mira de francotirador**: el `WeaponKind::Sniper` (tecla `4`) cambia la mira CS
   por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 60°→28°
   con zoom variable en rueda, iris de resorte, sombra de *eyebox*, retícula negra y cruz
-  roja con retroceso. A máximo zoom la lente ocupa **el 33 % de la superficie de pantalla**
+  roja con retroceso. El retroceso escala con el daño de la bala (`ScopeSpec::shot_damage`,
+  72 por defecto): a 72 el impulso de cruz, iris, zoom y *eyebox* sube un 60 % y la cruz y el
+  *eyebox* tardan un 50 % más en asentarse; a 144 el impulso se duplica y la recuperación pasa
+  a 2×, con topes para que el golpe no se recorte (36 < 72 < 144 crecen de forma monótona).
+  El disparo añade además vibración de pantalla y golpe de FOV escalados con el daño
+  (`sniper_shot_feedback`: a 72, trauma 0,44, retroceso 0,072 rad y FOV −3,8°).
+  A máximo zoom la lente ocupa **el 33 % de la superficie de pantalla**
   (`MAX_ZOOM_LENS_AREA = 0,33`; radio derivado del aspecto con `lens_radius_for_area`, ≈0,432
   en unidades de altura a 16:9, círculo de ≈933 px de diámetro a 1080p, en vez del 0,16
   anterior). Mientras el visor está abierto (o cerrándose) se oculta toda la HUD (veto,
@@ -88,9 +94,10 @@ su posición 0–7. `crosshair_style`: `dynamic`, `classic_static`, `hybrid`, `d
 - `gameplay/protagonista/src/crosshair.rs`: `CrosshairPlugin`, nodo único centrado con
   `GlobalZIndex(100)`, lectura de `ShotFired`/`BulletHit`/`Punched`, velocidad del
   jugador, objetivo bajo la mira y ajustes; teclas `O`/`N` con `Notice`.
-- `gameplay/sensaciones/src/scope.rs`: reglas puras de la mira: `ScopeSpec`, `ScopeState`,
-  `ScopeFrame`, muelles armónicos exactos, FOV, sensibilidad, zoom, `should_be_scoped`,
-  patada de disparo, `MAX_ZOOM_LENS_AREA` y `lens_radius_for_area(area, aspect)` (radio que
+- `gameplay/sensaciones/src/scope.rs`: reglas puras de la mira: `ScopeSpec` (con `shot_damage`),
+  `ScopeState`, `ScopeFrame`, muelles armónicos exactos, FOV, sensibilidad, zoom,
+  `should_be_scoped`, patada de disparo escalada por daño (`damage_scale`, `recoil_gain`,
+  `recoil_recovery`), `MAX_ZOOM_LENS_AREA` y `lens_radius_for_area(area, aspect)` (radio que
   conserva la fracción de área con el `portrait_fit = min(1, aspect/0.65)` del shader) y pruebas.
 - `crates/city_render/src/rifle_scope.rs` + `rifle_scope.wesl`: componente
   `RifleScope` (`FullscreenMaterial`) con uniforms `a/b/c` y el shader de bisel,

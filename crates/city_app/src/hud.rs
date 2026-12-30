@@ -39,6 +39,7 @@ use gameplay::health::{HealthPlugin, HealthSet, PlayerDied};
 use crate::driving::VehicleDamage;
 use crate::missions::{BestLap, Mission};
 use crate::player::{Driving, MainCamera, Notice};
+use crate::scope::HudRoot;
 use crate::digits::{spawn_digits, Digits};
 use crate::minimap::{spawn_minimap, MapMaterial};
 use crate::savegame::{LoadGameRequest, SaveGameRequest};
@@ -165,6 +166,7 @@ fn spawn_hud(mut commands: Commands, assets: Res<AssetServer>, mut maps: ResMut<
     // Velo rojo de daño, bajo el menú pero sobre el juego.
     commands.spawn((
         DamageVignette,
+        HudRoot,
         Node {
             position_type: PositionType::Absolute,
             left: Val::Px(0.0),
@@ -179,18 +181,18 @@ fn spawn_hud(mut commands: Commands, assets: Res<AssetServer>, mut maps: ResMut<
     let corner = |node: Node| (Node { position_type: PositionType::Absolute, flex_direction: FlexDirection::Column, ..node }, ZIndex(20));
     let (edge, icon) = (Val::Px(MARGIN), |file: &'static str, size: f32| (ImageNode::new(assets.load(file)), Node { width: Val::Px(size), height: Val::Px(size), ..default() }));
     // Arriba a la izquierda: hora y estrellas de búsqueda.
-    commands.spawn(corner(Node { left: edge, top: edge, row_gap: Val::Px(4.0), ..default() })).with_children(|p| {
+    commands.spawn((HudRoot, corner(Node { left: edge, top: edge, row_gap: Val::Px(4.0), ..default() }))).with_children(|p| {
         spawn_digits(p, &assets, Figure::Clock, 36.0, 8);
         crate::wanted::spawn_stars(p, &assets);
     });
     // Arriba a la derecha: dinero, arma y balas.
-    commands.spawn((GameplayHud, corner(Node { right: edge, top: edge, row_gap: Val::Px(9.0), align_items: AlignItems::FlexEnd, ..default() }))).with_children(|p| {
+    commands.spawn((GameplayHud, HudRoot, corner(Node { right: edge, top: edge, row_gap: Val::Px(9.0), align_items: AlignItems::FlexEnd, ..default() }))).with_children(|p| {
         spawn_digits(p, &assets, Figure::Money, 40.0, 10);
         p.spawn((WeaponIcon, icon("ui/pistol.png", 126.0)));
         spawn_digits(p, &assets, Figure::Ammo, 32.0, 8);
     });
     // Abajo a la izquierda: chaleco y vida sobre el mapa.
-    commands.spawn(corner(Node { left: edge, bottom: edge, row_gap: Val::Px(8.0), ..default() })).with_children(|p| {
+    commands.spawn((HudRoot, corner(Node { left: edge, bottom: edge, row_gap: Val::Px(8.0), ..default() }))).with_children(|p| {
         p.spawn((GameplayHud, Node { align_items: AlignItems::Center, column_gap: Val::Px(5.0), ..default() })).with_children(|row| {
             row.spawn(icon("ui/escudo.png", 40.0));
             spawn_digits(row, &assets, Figure::Armor, 38.0, 3);
@@ -205,6 +207,7 @@ fn spawn_hud(mut commands: Commands, assets: Res<AssetServer>, mut maps: ResMut<
     // oscura para que se lean sobre la piedra clara.
     commands
         .spawn((
+            HudRoot,
             Node {
                 position_type: PositionType::Absolute,
                 right: Val::Px(MARGIN),

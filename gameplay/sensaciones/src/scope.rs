@@ -26,6 +26,8 @@ pub const EYEBOX_DEADZONE_DEG_PER_SEC: f32 = 35.0;
 /// Pausa del retroceso pesado en dos fases.
 pub const HEAVY_DWELL_S: f32 = 0.06;
 pub const HEAVY_BURST_MULT: f32 = 2.2;
+/// Superficie de pantalla que ocupa la lente a máximo zoom (33 %).
+pub const MAX_ZOOM_LENS_AREA: f32 = 0.33;
 
 /// Ajustes de mira de un arma (valores por defecto del francotirador).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -63,7 +65,9 @@ impl Default for ScopeSpec {
             narrow_fov_deg: 28.0,
             ads_fov_deg: 60.0,
             radius_wide: 0.23,
-            radius_narrow: 0.16,
+            // Radio estrecho de referencia a 16:9; en `step` se deriva del área
+            // con `lens_radius_for_area` y `MAX_ZOOM_LENS_AREA`.
+            radius_narrow: 0.432,
             feather: 0.20,
             vignette_strength: 1.0,
             zoom_step: 0.12,
@@ -244,6 +248,16 @@ pub fn scope_bezel_radius_normalized(aspect_ratio: f32, inner_radius: f32) -> f3
     let aspect = aspect_ratio.max(0.1);
     let portrait_fit = (aspect / 0.65).min(1.0);
     (inner_radius * portrait_fit).max(0.05 * portrait_fit) * 1.03
+}
+
+/// Radio normalizado a la altura para que la lente ocupe `area` (fracción de la
+/// superficie de pantalla) con el `portrait_fit` del shader:
+/// `π·(r·portrait_fit)² / aspect = area`, con `portrait_fit = min(1, aspect/0.65)`.
+pub fn lens_radius_for_area(area: f32, aspect_ratio: f32) -> f32 {
+    let aspect = aspect_ratio.max(0.1);
+    let portrait_fit = (aspect / 0.65).min(1.0);
+    let radius_height = (area.max(0.0) * aspect / PI).sqrt();
+    (radius_height / portrait_fit).max(0.05)
 }
 
 /// Paso analítico exacto de un oscilador armónico amortiguado:
@@ -510,7 +524,12 @@ pub fn step(
 
     let has_scope = spec.uses_scope;
     let radius_wide = if has_scope { spec.radius_wide } else { 0.23 };
-    let radius_narrow = if has_scope { spec.radius_narrow } else { 0.16 };
+    // A máximo zoom la lente ocupa siempre MAX_ZOOM_LENS_AREA de la pantalla, sea cual sea el aspecto.
+    let radius_narrow = if has_scope {
+        lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect_ratio)
+    } else {
+        0.16
+    };
     let inner = radius_wide + (radius_narrow - radius_wide) * state.zoom_norm;
     let feather = if has_scope { spec.feather } else { 0.20 };
     let outer = inner + feather.max(0.01);
@@ -808,5 +827,57 @@ mod tests {
         let portrait = scope_bezel_radius_normalized(0.5, 0.23);
         assert!(portrait < landscape);
         assert!((portrait - 0.23 * (0.5 / 0.65) * 1.03).abs() < 1e-5);
+    }
+
+    #[test]
+    fn lens_radius_for_area_is_33_percent_at_every_aspect() {
+        for aspect in [16.0 / 9.0, 4.0 / 3.0, 21.0 / 9.0, 0.5] {
+            let r = lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect);
+            let portrait_fit = (aspect / 0.65_f32).min(1.0);
+            let area = PI * (r * portrait_fit) * (r * portrait_fit) / aspect;
+            assert!((area - MAX_ZOOM_LENS_AREA).abs() < 1e-4, "aspecto {aspect}: área {area}");
+        }
+        let r16 = lens_radius_for_area(MAX_ZOOM_LENS_AREA, 16.0 / 9.0);
+        assert!((r16 - 0.432).abs() < 0.002, "radio a 16:9: {r16}");
+        // El bisel del shader sigue cuadrando con el radio máximo.
+        let bezel = scope_bezel_radius_normalized(16.0 / 9.0, r16);
+        assert!((bezel - r16 * 1.03).abs() < 1e-5);
+        assert!(scope_bezel_radius_normalized(4.0 / 3.0, lens_radius_for_area(MAX_ZOOM_LENS_AREA, 4.0 / 3.0)) < bezel);
+    }
+
+    #[test]
+    fn step_uses_area_lens_radius_at_max_zoom() {
+        let spec = ScopeSpec::default();
+        let mut state = ScopeState::initial();
+        state.zoom_target = 1.0;
+        let aspect = 16.0 / 9.0;
+        let mut frame = ScopeFrame::default();
+        for _ in 0..180 {
+            frame = step(&mut state, true, &spec, 0.0, 0.0, aspect, 1.0 / 60.0);
+        }
+        assert!(state.zoom_norm > 0.99, "{}", state.zoom_norm);
+        let expected = lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect);
+        assert!((frame.inner_radius - expected).abs() < 1e-3, "{} vs {expected}", frame.inner_radius);
+        assert!((frame.outer_radius - (expected + spec.feather)).abs() < 1e-3);
+        assert!((frame.inner_radius - 0.432).abs() < 0.003, "16:9 ≈ 0,432: {}", frame.inner_radius);
+        // A 4:3 el radio baja para conservar el 33 % de esa pantalla.
+        let mut state43 = ScopeState::initial();
+        state43.zoom_target = 1.0;
+        let mut frame43 = ScopeFrame::default();
+        for _ in 0..180 {
+            frame43 = step(&mut state43, true, &spec, 0.0, 0.0, 4.0 / 3.0, 1.0 / 60.0);
+        }
+        let expected43 = lens_radius_for_area(MAX_ZOOM_LENS_AREA, 4.0 / 3.0);
+        assert!((frame43.inner_radius - expected43).abs() < 1e-3, "{} vs {expected43}", frame43.inner_radius);
+        assert!(frame43.inner_radius < frame.inner_radius);
+        // A medio zoom (0,5) la lente está entre el radio amplio y el estrecho.
+        let mut state_half = ScopeState::initial();
+        state_half.zoom_target = 0.5;
+        let mut frame_half = ScopeFrame::default();
+        for _ in 0..180 {
+            frame_half = step(&mut state_half, true, &spec, 0.0, 0.0, aspect, 1.0 / 60.0);
+        }
+        let half = spec.radius_wide + (expected - spec.radius_wide) * state_half.zoom_norm;
+        assert!((frame_half.inner_radius - half).abs() < 1e-3);
     }
 }

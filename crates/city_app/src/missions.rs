@@ -419,9 +419,16 @@ fn clock(s: f32) -> String {
 }
 
 /// Qué hay que hacer ahora, arriba en el centro.
-fn show(mission: Res<Mission>, best: Res<BestLap>, driving: Res<Driving>, mut text: Query<(&mut Text, &mut Visibility), With<MissionText>>) {
+fn show(
+    mission: Res<Mission>,
+    best: Res<BestLap>,
+    driving: Res<Driving>,
+    scope: Option<Res<crate::scope::ScopeView>>,
+    mut text: Query<(&mut Text, &mut Visibility), With<MissionText>>,
+) {
     let Ok((mut text, mut vis)) = text.single_mut() else { return };
-    let want = mission.0.as_ref().map(|m| {
+    let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
+    let want = mission.0.as_ref().filter(|_| !scoped).map(|m| {
         let what = match m.job {
             Job::Delivery if m.car == driving.0 => "entrega el coche en la E".into(),
             Job::Delivery if m.todo.is_empty() => "vuelve al coche".into(),

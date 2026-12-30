@@ -8,13 +8,13 @@ use crate::crosshair::CrosshairState;
 use crate::feel::{CROUCH_VIGNETTE, Feel, StanceVignette};
 use crate::menu::Menu;
 use crate::player::{Crouching, MainCamera, PlayerVisualRoot};
-use crate::scope::ScopeView;
+use crate::scope::{HudRoot, ScopeView};
 use crate::weapon::{GripState, ShotFired, WeaponKind};
 use bevy::input::mouse::MouseWheel;
 use bevy::input::touch::TouchPhase;
 use bevy::prelude::*;
 use bevy::time::Real;
-use city_feel::{CameraBasis, FeelFeedback, FeelFeedbackKind};
+use city_feel::{CameraBasis, FeelFeedback, FeelFeedbackKind, MAX_ZOOM_LENS_AREA};
 use city_render::feel_postfx::FeelPostFx;
 use city_render::rifle_scope::RifleScope;
 
@@ -38,7 +38,10 @@ pub struct Prueba {
     saw_material: bool,
     saw_body_hidden: bool,
     saw_crosshair_hidden: bool,
+    saw_hud_hidden: bool,
+    saw_hud_restored: bool,
     wide_fov_deg: f32,
+    lens_area: f32,
     max_kick_cross: f32,
     max_kick_iris: f32,
     saw_closing: bool,
@@ -70,7 +73,10 @@ impl Prueba {
         self.saw_material = false;
         self.saw_body_hidden = false;
         self.saw_crosshair_hidden = false;
+        self.saw_hud_hidden = false;
+        self.saw_hud_restored = false;
         self.wide_fov_deg = 0.0;
+        self.lens_area = 0.0;
         self.max_kick_cross = 0.0;
         self.max_kick_iris = 0.0;
         self.saw_closing = false;
@@ -126,9 +132,12 @@ pub fn probar(
     mut feel: Option<ResMut<Feel>>,
     stance: Option<Res<StanceVignette>>,
     crosshair: Option<Res<CrosshairState>>,
-    cam_scope: Query<Option<&RifleScope>, With<MainCamera>>,
-    visual: Query<&Visibility, With<PlayerVisualRoot>>,
-    postfx: Query<(), With<FeelPostFx>>,
+    (cam_scope, visual, hud, postfx): (
+        Query<Option<&RifleScope>, With<MainCamera>>,
+        Query<&Visibility, With<PlayerVisualRoot>>,
+        Query<&Visibility, With<HudRoot>>,
+        Query<(), With<FeelPostFx>>,
+    ),
     mut wheel: MessageWriter<MouseWheel>,
     mut shots: MessageWriter<ShotFired>,
     mut salir: MessageWriter<AppExit>,
@@ -242,8 +251,19 @@ pub fn probar(
                 r.saw_body_hidden |= hidden_body;
                 r.saw_crosshair_hidden |=
                     crosshair.as_ref().is_some_and(|c| !c.last_frame.visible);
+                r.saw_hud_hidden |= !hud.is_empty()
+                    && view.active
+                    && hud.iter().all(|v| *v == Visibility::Hidden);
                 if view.active && view.frame.active {
                     r.wide_fov_deg = view.target_fov_rad.to_degrees();
+                }
+            }
+            1 => {
+                if view.zoom_norm > 0.9 {
+                    let aspect = view.frame.aspect.max(0.1);
+                    let portrait_fit = (aspect / 0.65).min(1.0);
+                    let inner = view.frame.inner_radius * portrait_fit;
+                    r.lens_area = std::f32::consts::PI * inner * inner / aspect;
                 }
             }
             2 => {
@@ -254,6 +274,10 @@ pub fn probar(
                 r.saw_closing |= !view.active && view.frame.active;
                 r.saw_material_gone |= !has_material;
                 r.saw_body_restored |= !hidden_body;
+                r.saw_hud_restored |= !hud.is_empty()
+                    && !view.active
+                    && !view.frame.hide_body
+                    && hud.iter().all(|v| *v == Visibility::Inherited);
             }
             4 => {
                 r.ads_vignette = r.ads_vignette.max(
@@ -334,22 +358,28 @@ pub fn probar(
                 && r.saw_material
                 && r.saw_body_hidden
                 && r.saw_crosshair_hidden
+                && r.saw_hud_hidden
                 && (r.wide_fov_deg - 60.0).abs() < 2.5,
             &format!(
-                "mira abierta: activa={}, visor={}, cuerpo oculto={}, mira CS oculta={}, FOV {:.1}°",
+                "mira abierta: activa={}, visor={}, cuerpo oculto={}, mira CS oculta={}, HUD oculta={}, FOV {:.1}°",
                 r.saw_scope_active,
                 r.saw_material,
                 r.saw_body_hidden,
                 r.saw_crosshair_hidden,
+                r.saw_hud_hidden,
                 r.wide_fov_deg
             ),
         ),
         1 => r.anota(
-            view.zoom_norm > 0.9 && view.target_fov_rad.to_degrees() < 45.0,
+            view.zoom_norm > 0.9
+                && view.target_fov_rad.to_degrees() < 45.0
+                && (r.lens_area - MAX_ZOOM_LENS_AREA).abs() < 0.02,
             &format!(
-                "rueda: zoom {:.2}, FOV {:.1}°",
+                "rueda: zoom {:.2}, FOV {:.1}°, lente {:.1} % de la pantalla ({:.3})",
                 view.zoom_norm,
-                view.target_fov_rad.to_degrees()
+                view.target_fov_rad.to_degrees(),
+                r.lens_area * 100.0,
+                r.lens_area
             ),
         ),
         2 => r.anota(
@@ -364,18 +394,20 @@ pub fn probar(
                 && !view.active
                 && !view.frame.active
                 && r.saw_material_gone
-                && r.saw_body_restored,
+                && r.saw_body_restored
+                && r.saw_hud_restored,
             &format!(
-                "fuera de la mira: activa={}, cierre={}, visor activo={}, material fuera={}, cuerpo visible={}",
+                "fuera de la mira: activa={}, cierre={}, visor activo={}, material fuera={}, cuerpo visible={}, HUD restaurada={}",
                 view.active,
                 r.saw_closing,
                 view.frame.active,
                 r.saw_material_gone,
-                r.saw_body_restored
+                r.saw_body_restored,
+                r.saw_hud_restored
             ),
         ),
         4 => r.anota(
-            !view.active && r.ads_vignette > 0.05,
+            !view.active && r.ads_vignette > 0.2,
             &format!(
                 "ADS sin mira: visor={}, viñeta {:.3}",
                 view.active, r.ads_vignette

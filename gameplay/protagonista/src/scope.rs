@@ -60,6 +60,11 @@ impl Default for ScopeView {
     }
 }
 
+/// Raíz de la HUD estática que se oculta mientras la mira está abierta.
+/// Las marca `city_app::hud`; `city_app` reexporta este módulo.
+#[derive(Component, Debug, Default)]
+pub struct HudRoot;
+
 pub struct ScopePlugin;
 
 impl Plugin for ScopePlugin {
@@ -73,7 +78,22 @@ impl Plugin for ScopePlugin {
                     .after(crate::weapon::update_aiming)
                     .before(crate::player::third_person_camera),
             )
-            .add_systems(PostUpdate, sync_scope);
+            .add_systems(PostUpdate, (sync_scope, hide_hud_when_scoped).chain());
+    }
+}
+
+/// Oculta toda la HUD estática mientras la mira está abierta (o cerrándose) y
+/// la vuelve a mostrar cuando se cierra del todo.
+pub fn hide_hud_when_scoped(view: Res<ScopeView>, mut roots: Query<&mut Visibility, With<HudRoot>>) {
+    let want = if view.active || view.frame.hide_body {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
+    for mut vis in &mut roots {
+        if *vis != want {
+            *vis = want;
+        }
     }
 }
 
@@ -359,5 +379,24 @@ mod tests {
         let view = *app.world().resource::<ScopeView>();
         assert!(!view.active && !view.frame.active);
         assert!(cam_scope(&mut app).is_none());
+    }
+
+    #[test]
+    fn hud_roots_hide_while_scoped_and_return_when_closed() {
+        let mut app = app_with_scope();
+        let hud = app.world_mut().spawn((HudRoot, Visibility::Inherited)).id();
+        for _ in 0..30 {
+            app.update();
+        }
+        let view = *app.world().resource::<ScopeView>();
+        assert!(view.active && view.frame.hide_body);
+        assert_eq!(*app.world().get::<Visibility>(hud).unwrap(), Visibility::Hidden, "HUD oculta con la mira abierta");
+        app.world_mut().resource_mut::<Aiming>().0 = false;
+        for _ in 0..200 {
+            app.update();
+        }
+        let view = *app.world().resource::<ScopeView>();
+        assert!(!view.active && !view.frame.hide_body);
+        assert_eq!(*app.world().get::<Visibility>(hud).unwrap(), Visibility::Inherited, "HUD restaurada al cerrar");
     }
 }

@@ -102,6 +102,7 @@ pub fn update_scope(
     mode: Option<Res<CameraMode>>,
     menu: Option<Res<MenuOpen>>,
     paused: Option<Res<Paused>>,
+    wheel_open: Option<Res<crate::weapon::WeaponWheelOpen>>,
     mut wheel: MessageReader<MouseWheel>,
     mut shots: MessageReader<ShotFired>,
     cam: Query<&MainCamera>,
@@ -147,7 +148,9 @@ pub fn update_scope(
 
     let aiming_now = aiming.as_ref().is_some_and(|a| a.0);
     let has_firearm = grip.as_ref().is_some_and(|g| !g.unarmed && !g.stowed);
-    let modal = is_paused(&paused) || menu.as_ref().is_some_and(|m| m.0);
+    let modal = is_paused(&paused)
+        || menu.as_ref().is_some_and(|m| m.0)
+        || wheel_open.as_ref().is_some_and(|w| w.0);
     let scoped = should_be_scoped(local_view, false, false, modal, has_firearm, spec.uses_scope, aiming_now);
 
     // Zoom variable con la rueda solo con la mira abierta.

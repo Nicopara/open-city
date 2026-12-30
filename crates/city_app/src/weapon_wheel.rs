@@ -199,6 +199,9 @@ struct LabelEntities {
     weapon: Entity,
     ammo: Entity,
     status: Entity,
+    icon_prev: Entity,
+    icon_curr: Entity,
+    icon_next: Entity,
 }
 
 struct CrossSlotEntities {
@@ -223,9 +226,6 @@ struct WheelUi {
     mag: Entity,
     reserve: Entity,
     status: Entity,
-    icon_prev: Entity,
-    icon_curr: Entity,
-    icon_next: Entity,
     icons: [Handle<Image>; 4],
     labels: Vec<LabelEntities>,
     slots: Vec<CrossSlotEntities>,
@@ -313,6 +313,7 @@ struct WheelState {
     hovered_slot: Option<usize>,
     focus_slot: usize,
     pad_focus: bool,
+    scroll_override: bool,
     last_sector: usize,
     open_spring: FloatSpring,
     error: FloatSpring,
@@ -343,6 +344,7 @@ impl Default for WheelState {
             hovered_slot: None,
             focus_slot: 0,
             pad_focus: false,
+            scroll_override: false,
             last_sector: 0,
             open_spring: FloatSpring::new(0.0),
             error: FloatSpring::new(0.0),
@@ -504,41 +506,6 @@ fn spawn_wheel(
         .id();
     let kicker = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(header))).id();
     let name = commands.spawn((wheel_text("", 1.25, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
-    // Icono del arma activa con fantasmas translúcidos de anterior y siguiente.
-    let icon_row = commands
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Row,
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
-                column_gap: Val::VMin(2.4),
-                ..default()
-            },
-            ChildOf(header),
-        ))
-        .id();
-    let ghost_color = Color::srgba(0.68, 0.84, 0.90, 0.22);
-    let icon_prev = commands
-        .spawn((
-            ImageNode { image: icons[WeaponKind::Sniper.index()].clone(), color: ghost_color, ..default() },
-            Node { width: Val::VMin(7.5), height: Val::VMin(7.5), ..default() },
-            ChildOf(icon_row),
-        ))
-        .id();
-    let icon_curr = commands
-        .spawn((
-            ImageNode { image: icons[WeaponKind::Pistol.index()].clone(), color: Color::WHITE, ..default() },
-            Node { width: Val::VMin(13.0), height: Val::VMin(13.0), ..default() },
-            ChildOf(icon_row),
-        ))
-        .id();
-    let icon_next = commands
-        .spawn((
-            ImageNode { image: icons[WeaponKind::Rifle.index()].clone(), color: ghost_color, ..default() },
-            Node { width: Val::VMin(7.5), height: Val::VMin(7.5), ..default() },
-            ChildOf(icon_row),
-        ))
-        .id();
     let ammo_row = commands
         .spawn((
             Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Baseline, column_gap: Val::VMin(0.9), ..default() },
@@ -642,11 +609,48 @@ fn spawn_wheel(
                 ChildOf(root),
             ))
             .id();
-        let name = commands.spawn((wheel_text("", 1.15, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let weapon = commands.spawn((wheel_text("", 1.9, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let ammo = commands.spawn((wheel_text("", 1.0, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let icon_row = commands
+            .spawn((
+                Node {
+                    flex_direction: FlexDirection::Row,
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    column_gap: Val::VMin(0.45),
+                    ..default()
+                },
+                ChildOf(group),
+            ))
+            .id();
+        let ghost_col = Color::srgba(0.68, 0.84, 0.90, 0.22);
+        let icon_prev = commands
+            .spawn((
+                ImageNode { image: icons[WeaponKind::Sniper.index()].clone(), color: ghost_col, ..default() },
+                Node { width: Val::VMin(3.4), height: Val::VMin(3.4), ..default() },
+                Visibility::Hidden,
+                ChildOf(icon_row),
+            ))
+            .id();
+        let icon_curr = commands
+            .spawn((
+                ImageNode { image: icons[WeaponKind::Pistol.index()].clone(), color: Color::WHITE, ..default() },
+                Node { width: Val::VMin(5.8), height: Val::VMin(5.8), ..default() },
+                Visibility::Hidden,
+                ChildOf(icon_row),
+            ))
+            .id();
+        let icon_next = commands
+            .spawn((
+                ImageNode { image: icons[WeaponKind::Rifle.index()].clone(), color: ghost_col, ..default() },
+                Node { width: Val::VMin(3.4), height: Val::VMin(3.4), ..default() },
+                Visibility::Hidden,
+                ChildOf(icon_row),
+            ))
+            .id();
+        let name = commands.spawn((wheel_text("", 1.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let weapon = commands.spawn((wheel_text("", 1.5, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let ammo = commands.spawn((wheel_text("", 0.95, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
         let status = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id();
-        labels.push(LabelEntities { group, name, weapon, ammo, status });
+        labels.push(LabelEntities { group, name, weapon, ammo, status, icon_prev, icon_curr, icon_next });
     }
 
     // Ranuras de accesorios en cruz: solo línea base fina + puntos ● ○ ○ + ticks +/−.
@@ -691,9 +695,6 @@ fn spawn_wheel(
         mag,
         reserve,
         status,
-        icon_prev,
-        icon_curr,
-        icon_next,
         icons,
         labels,
         slots,
@@ -764,6 +765,7 @@ fn toggle_wheel(
         wheel.pointer_active = false;
         wheel.hovered_slot = None;
         wheel.pad_focus = false;
+        wheel.scroll_override = false;
         wheel.focus_slot = 0;
         wheel.cycles = [0; MAX_SLOTS];
         wheel.open_spring.reset(0.0);
@@ -809,7 +811,7 @@ fn toggle_wheel(
         return;
     }
     let want_confirm = (tab_pressed && !wheel.tab_hold_active)
-        || mouse.just_pressed(MouseButton::Left)
+        || (mouse.just_pressed(MouseButton::Left) && wheel.hovered_slot.is_none())
         || pad_start;
     let want_cancel = keys.just_pressed(KeyCode::Escape) || pad_cancel;
 
@@ -916,9 +918,12 @@ fn spin_wheel(
     sfx: Option<Res<SoundBank>>,
     mut commands: Commands,
 ) {
+    let mut cursor_moved = false;
     for ev in moved.read() {
         wheel.cursor_pos = Some(ev.position);
         wheel.pad_focus = false;
+        wheel.scroll_override = false;
+        cursor_moved = true;
     }
     let scroll: f32 = wheel_msg.read().map(|w| w.y).sum();
     if !wheel.open {
@@ -951,15 +956,18 @@ fn spin_wheel(
         if len > 30.0 {
             let theta = off.x.atan2(-off.y);
             // Cerca del centro se está sobre la cruz de accesorios: no se cambia
-            // de sector por el ángulo del cursor.
-            if len > half * (CROSS_RADIUS + 0.20) {
+            // de sector por el ángulo del cursor. Tampoco si la rueda del ratón
+            // o el teclado acaban de elegir sector (hasta que el ratón se mueva).
+            if len > half * (CROSS_RADIUS + 0.20) && (cursor_moved || !wheel.scroll_override) {
                 let new_slot = sector_from_theta(theta, count);
                 if new_slot != wheel.slot {
                     wheel.slot = new_slot;
                 }
             }
-            pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
-            mouse_used = true;
+            if !wheel.scroll_override {
+                pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
+                mouse_used = true;
+            }
         }
         // Hover de la cruz de accesorios (misma posición y tamaño que la UI).
         let card_half_w = half * CROSS_CARD_W_VMIN / 100.0;
@@ -1050,6 +1058,7 @@ fn spin_wheel(
         } else {
             wheel.slot = step_weapon_slot(idx, dir.signum());
         }
+        wheel.scroll_override = true;
         tick(&sfx, &mut commands, 0.35);
         keyboard_used = true;
     }
@@ -1058,8 +1067,10 @@ fn spin_wheel(
         wheel.pointer_active = false;
     }
 
-    // Clic derecho sobre una ranura activa: cicla su accesorio.
-    if mouse.just_pressed(MouseButton::Right) {
+    // Clic derecho o izquierdo sobre una ranura activa: cicla su accesorio.
+    if mouse.just_pressed(MouseButton::Right)
+        || (mouse.just_pressed(MouseButton::Left) && wheel.hovered_slot.is_some())
+    {
         let slot_idx = wheel.hovered_slot.or(if wheel.pad_focus { Some(wheel.focus_slot) } else { None });
         if let (Some(idx), Some(kind)) = (slot_idx, selected_weapon_kind(&wheel)) {
             let slot = AttachmentSlot::ALL[idx.min(3)];
@@ -1244,7 +1255,7 @@ fn update_wheel_ui(
     // Misma escala 0.05 → 1.0 que el shader para no desalinear etiquetas ni ranuras.
     let open_scale = 0.05 + 0.95 * open_val;
 
-    // --- centro abstracto: fantasmas + icono activo + número + 4 barras puras ---
+    // --- centro abstracto: número + 4 barras puras + ranuras de accesorios ---
     let selected = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
     let ghost_tint = Color::srgba(0.68, 0.84, 0.90, 0.22);
     let set_icon = |images: &mut Query<&mut ImageNode>,
@@ -1264,16 +1275,6 @@ fn update_wheel_ui(
             *v = Visibility::Hidden;
         }
     };
-    let prev_kind = neighbor_weapon(wheel.slot, &wheel.cycles, -1);
-    let next_kind = neighbor_weapon(wheel.slot, &wheel.cycles, 1);
-    let curr_tint = match selected_kind {
-        Some(k) if !ammo.owned[k.index()] => Color::srgba(0.95, 0.55, 0.45, 0.45),
-        Some(_) => Color::WHITE,
-        None => Color::NONE,
-    };
-    set_icon(&mut images, &mut vis, ui.icon_prev, prev_kind, ghost_tint);
-    set_icon(&mut images, &mut vis, ui.icon_curr, selected_kind, curr_tint);
-    set_icon(&mut images, &mut vis, ui.icon_next, next_kind, ghost_tint);
     set_text(&mut texts, ui.kicker, "");
     set_text(&mut texts, ui.status, "");
     match selected.content {
@@ -1321,8 +1322,11 @@ fn update_wheel_ui(
         _ => {}
     }
     let hover_boost = preview.is_some() as u8 as f32 * 0.04;
+    // El círculo central acompaña el hundimiento 2.5D junto con el resto de la rueda.
+    let hub_offset = -tilt * (sag * 0.45) * open_scale * half;
+    let hub_half_px = 30.0 * vmin_px;
     if let Ok(mut tf) = transforms.get_mut(ui.hub) {
-        tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
+        tf.translation = Val2::new(Val::Px(hub_offset.x - hub_half_px), Val::Px(hub_offset.y - hub_half_px));
         tf.scale = Vec2::splat((open_scale * (1.0 + hover_boost)).max(0.001));
     }
     for (i, bar) in ui.bars.iter().enumerate() {
@@ -1395,6 +1399,31 @@ fn update_wheel_ui(
             }
             _ => false,
         };
+        // Iconos en el segmento exterior: arma activa + fantasmas prev/next cuando procede.
+        match spec.content {
+            SlotContent::Weapons(ws) if !ws.is_empty() => {
+                let cycle = wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len();
+                let kind = ws[cycle];
+                let curr_tint = if locked_here {
+                    Color::srgba(0.95, 0.55, 0.45, 0.45)
+                } else if selected_here {
+                    Color::WHITE
+                } else {
+                    Color::srgba(0.85, 0.94, 0.98, 0.72)
+                };
+                set_icon(&mut images, &mut vis, label.icon_curr, Some(kind), curr_tint);
+                let show_ghosts = selected_here || ws.len() > 1;
+                let prev_k = if show_ghosts { neighbor_weapon(i, &wheel.cycles, -1) } else { None };
+                let next_k = if show_ghosts { neighbor_weapon(i, &wheel.cycles, 1) } else { None };
+                set_icon(&mut images, &mut vis, label.icon_prev, prev_k, ghost_tint);
+                set_icon(&mut images, &mut vis, label.icon_next, next_k, ghost_tint);
+            }
+            _ => {
+                set_icon(&mut images, &mut vis, label.icon_prev, None, ghost_tint);
+                set_icon(&mut images, &mut vis, label.icon_curr, None, ghost_tint);
+                set_icon(&mut images, &mut vis, label.icon_next, None, ghost_tint);
+            }
+        }
         let (name_text, weapon_text, ammo_text) = match spec.content {
             SlotContent::Vacant => (String::new(), "—".to_string(), String::new()),
             SlotContent::EmptyHands => (String::new(), "○".to_string(), String::new()),
@@ -1407,13 +1436,13 @@ fn update_wheel_ui(
                     String::new()
                 };
                 if locked_here {
-                    (format!("0{}", i + 1), "—".to_string(), String::new())
+                    (format!("0{}", i + 1), String::new(), String::new())
                 } else {
                     let mag = ammo.mag[kind.index()];
                     let cap = kind.magazine().max(1);
                     let blocks = ((mag as f32 / cap as f32) * 5.0).round().clamp(0.0, 5.0) as usize;
                     let bar: String = (0..5).map(|b| if b < blocks { '━' } else { '─' }).collect();
-                    (format!("{}{}", format!("0{}", i + 1), dots), mag.to_string(), bar)
+                    (dots, String::new(), bar)
                 }
             }
             _ => (String::new(), String::new(), String::new()),
@@ -1839,9 +1868,6 @@ mod tests {
             mag: ids[0],
             reserve: ids[0],
             status: ids[0],
-            icon_prev: ids[0],
-            icon_curr: ids[0],
-            icon_next: ids[0],
             icons: std::array::from_fn(|_| Handle::default()),
             labels: (0..MAX_SLOTS)
                 .map(|i| LabelEntities {
@@ -1850,6 +1876,9 @@ mod tests {
                     weapon: ids[4],
                     ammo: ids[5],
                     status: ids[6],
+                    icon_prev: ids[7],
+                    icon_curr: ids[8],
+                    icon_next: ids[9],
                 })
                 .collect(),
             slots: (0..4)

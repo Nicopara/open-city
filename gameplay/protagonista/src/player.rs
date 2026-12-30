@@ -390,6 +390,7 @@ pub struct AimHooks<'w, 's> {
     grip: Res<'w, crate::weapon::GripState>,
     crouch: Res<'w, Crouching>,
     scope: Option<Res<'w, crate::scope::ScopeView>>,
+    wheel_open: Option<Res<'w, crate::weapon::WeaponWheelOpen>>,
     visual: Query<'w, 's, &'static mut Visibility, With<PlayerVisualRoot>>,
 }
 
@@ -436,9 +437,10 @@ pub fn third_person_camera(
     if *zoom == 0.0 {
         *zoom = 1.0;
     }
+    let wheel_blocking = hooks.wheel_open.as_ref().is_some_and(|w| w.0);
     for ev in wheel.read() {
-        // Con la mira abierta la rueda es del zoom del visor, no del zoom de cadera.
-        if !scoped {
+        // Con la mira abierta o la rueda de armas abierta, el zoom de cadera no se mueve.
+        if !scoped && !wheel_blocking {
             *zoom = (*zoom * (1.0 - ev.y * 0.08)).clamp(0.45, 2.0);
         }
     }

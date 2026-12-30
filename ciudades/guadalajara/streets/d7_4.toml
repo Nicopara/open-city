@@ -1,0 +1,165 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2007.6, 1026.1, 2015.4, 1029.9],
+    [2013.5, 1106.2, 2021.3, 1110.0],
+    [2014.2, 1114.1, 2022.0, 1118.0],
+    [2018.5, 1158.2, 2026.3, 1162.1],
+    [2020.8, 1178.3, 2028.5, 1181.7],
+    [2021.1, 1199.1, 2028.8, 1202.5],
+    [2038.7, 1178.6, 2042.3, 1186.4],
+    [2029.6, 1178.2, 2033.2, 1186.0],
+    [2025.2, 1182.3, 2033.4, 1188.6],
+    [2027.6, 1187.0, 2035.8, 1193.3],
+    [2019.4, 1165.9, 2027.4, 1170.2],
+    [2020.0, 1169.9, 2028.0, 1174.2],
+    [1895.7, 1119.0, 1899.6, 1126.9],
+    [2011.8, 1108.5, 2015.7, 1116.4],
+    [2019.8, 1107.8, 2023.6, 1115.7],
+    [2042.1, 1105.9, 2045.9, 1113.8],
+    [2027.2, 1193.3, 2035.1, 1200.5],
+    [2023.5, 1198.0, 2031.4, 1205.2],
+    [2018.6, 1204.3, 2026.5, 1211.6],
+    [1964.7, 1273.2, 1972.6, 1280.5],
+    [2032.6, 1187.0, 2040.2, 1194.7],
+    [2037.9, 1181.7, 2045.5, 1189.4],
+]
+
+[[node]]
+id = "n0"
+at = [2025.0, 1204.8]
+
+[[node]]
+id = "n1"
+at = [2027.4, 1181.9]
+
+[[node]]
+id = "n2"
+at = [2044.5, 1182.7]
+
+[[node]]
+id = "n3"
+at = [1893.7, 1123.3]
+
+[[node]]
+id = "n4"
+at = [2017.7, 1112.1]
+
+[[node]]
+id = "n5"
+at = [2033.6, 1193.7]
+
+[[node]]
+id = "n6"
+at = [2022.8, 1164.1]
+
+[[node]]
+id = "n7"
+at = [2024.6, 1176.0]
+
+[[node]]
+id = "n8"
+at = [1966.2, 1280.0]
+
+[[node]]
+id = "n9"
+at = [2011.2, 1024.0]
+
+[[node]]
+id = "n10"
+at = [2048.0, 1109.5]
+
+[[street]]
+name = "Calle Pintor Casto Plasencia"
+through = ["n9", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Casto Plasencia (tramo 2)"
+through = ["n4", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Casto Plasencia (tramo 3)"
+through = ["n7", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Casto Plasencia (tramo 4)"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Casto Plasencia (tramo 5)"
+through = ["n1", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Casto Plasencia (tramo 6)"
+through = ["n6", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Río Henares"
+through = ["n3", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Río Henares (tramo 2)"
+through = ["n4", "n10"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Camilo José Cela"
+through = ["n5", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Camilo José Cela (tramo 2)"
+through = ["n0", "n8"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Salvador Embid"
+through = ["n5", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 1024.0, 5.0, 5.0], [1792.0, 1280.0, 5.0, 5.0], [1962.4, 1280.0, 1.0, 1.0], [1963.2, 1277.7, 1.0, 1.0], [2021.2, 1203.5, 5.0, 5.0], [2020.8, 1176.4, 5.0, 5.0], [2019.0, 1164.4, 5.0, 5.0], [2014.3, 1116.2, 5.0, 5.0], [1894.0, 1127.1, 0.5, 0.5], [1892.5, 1126.9, 0.5, 0.5], [1891.0, 1126.0, 1.0, 1.0], [1890.0, 1124.4, 1.0, 1.0], [1889.9, 1122.5, 1.0, 1.0], [1891.0, 1120.6, 1.0, 1.0], [1893.3, 1119.5, 1.0, 1.0], [2013.6, 1108.7, 5.0, 5.0], [2007.4, 1024.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2048.0, 1280.0, 5.0, 5.0], [2048.0, 1184.1, 5.0, 5.0], [2036.5, 1196.2, 5.0, 5.0], [1971.1, 1280.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[2048.0, 1024.0, 5.0, 5.0], [2015.0, 1024.0, 5.0, 5.0], [2021.2, 1108.0, 5.0, 5.0], [2048.0, 1105.7, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[2048.0, 1113.3, 5.0, 5.0], [2021.8, 1115.6, 5.0, 5.0], [2028.4, 1178.2, 5.0, 5.0], [2045.0, 1179.0, 1.0, 1.0], [2046.9, 1179.8, 1.0, 1.0], [2048.0, 1181.4, 1.0, 1.0]]

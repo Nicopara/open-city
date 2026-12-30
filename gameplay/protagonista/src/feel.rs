@@ -26,8 +26,8 @@ use bevy::time::{Fixed, Real, Virtual};
 use car_effects::sound::Bump;
 use city_feel::{
     CameraBasis, FeedbackCue, FeelCurveKind, FeelFeedback, FeelFeedbackKind, FeelRuntime,
-    FeelStepOutput, HapticCue, PRESET_NAMES, ShockCandidate, probe_height_offsets,
-    speed_rumble_envelope,
+    FeelStepOutput, HapticCue, PRESET_NAMES, SNIPER_DAMAGE_REF, ShockCandidate,
+    probe_height_offsets, speed_rumble_envelope,
 };
 use city_physics::vehicle::{Vehicle, VehicleSpec};
 use city_render::feel_postfx::FeelPostFx;
@@ -107,6 +107,22 @@ pub const CROUCH_VIGNETTE: f32 = 0.08;
 
 /// Fuerza sutil de la viñeta al apuntar (ADS), anulada mientras la mira está activa.
 pub const ADS_VIGNETTE_STRENGTH: f32 = 0.28;
+
+/// Escala del disparo del francotirador respecto al daño de referencia (72), acotada.
+pub fn sniper_damage_scale(damage: f32) -> f32 {
+    if !damage.is_finite() || damage <= 0.0 {
+        1.0
+    } else {
+        (damage / SNIPER_DAMAGE_REF).clamp(0.25, 2.5)
+    }
+}
+
+/// Vibración de pantalla, retroceso de cámara y golpe de FOV del disparo del
+/// francotirador, escalados con el daño de la bala (referencia 72).
+pub fn sniper_shot_feedback(damage: f32) -> (f32, f32, f32) {
+    let scale = sniper_damage_scale(damage);
+    (0.44 * scale, 0.072 * scale, -3.8 * scale)
+}
 
 /// Gira `dir` un ángulo uniforme en disco dentro de un cono de semiángulo `deg` (determinista por `seed`).
 pub fn apply_bloom(dir: Vec3, deg: f32, seed: u64) -> Vec3 {
@@ -321,9 +337,15 @@ fn collect_gameplay_cues(
                         .play_haptic_cue(HapticCue::ShotHeavy, 1.0, None, None);
                 }
                 WeaponKind::Sniper => {
-                    feel.runtime.add_trauma(0.28);
-                    feel.runtime.add_recoil_kick(0.045, spread * 0.012);
-                    feel.runtime.add_fov_kick(-3.0);
+                    let damage = s
+                        .kind
+                        .scope_spec()
+                        .map_or(SNIPER_DAMAGE_REF, |spec| spec.shot_damage);
+                    let (trauma, pitch, fov_kick) = sniper_shot_feedback(damage);
+                    let scale = sniper_damage_scale(damage);
+                    feel.runtime.add_trauma(trauma);
+                    feel.runtime.add_recoil_kick(pitch, spread * 0.012 * scale);
+                    feel.runtime.add_fov_kick(fov_kick);
                     feel.runtime
                         .play_haptic_cue(HapticCue::ShotHeavy, 1.0, None, None);
                 }
@@ -2039,5 +2061,40 @@ mod tests {
             .set_relative_speed(0.35);
         app.update();
         assert!(app.world().resource::<Time<Virtual>>().relative_speed() > 0.0);
+    }
+
+    #[test]
+    fn sniper_feedback_scales_with_damage_and_sanitizes() {
+        let lo = sniper_shot_feedback(36.0);
+        let mid = sniper_shot_feedback(72.0);
+        let hi = sniper_shot_feedback(144.0);
+        assert!(lo.0 < mid.0 && mid.0 < hi.0, "trauma: {} < {} < {}", lo.0, mid.0, hi.0);
+        assert!(lo.1 < mid.1 && mid.1 < hi.1, "recoil: {} < {} < {}", lo.1, mid.1, hi.1);
+        assert!(lo.2 > mid.2 && mid.2 > hi.2, "FOV: {} > {} > {}", lo.2, mid.2, hi.2);
+        assert!(mid.0 > 0.28 && mid.1 > 0.045 && mid.2 < -3.0, "{mid:?}");
+        for bad in [f32::NAN, f32::INFINITY, 0.0, -10.0] {
+            assert_eq!(sniper_shot_feedback(bad), sniper_shot_feedback(72.0));
+        }
+        assert_eq!(sniper_damage_scale(1.0), 0.25);
+        assert_eq!(sniper_damage_scale(100_000.0), 2.5);
+    }
+
+    #[test]
+    fn sniper_shot_feel_exceeds_lower_caliber_in_app() {
+        let shot = |kind: WeaponKind| {
+            let mut app = app_with_feel();
+            app.update();
+            app.world_mut()
+                .resource_mut::<Messages<ShotFired>>()
+                .write(ShotFired { kind, from: None });
+            app.update();
+            let last = app.world().resource::<Feel>().last;
+            (last.trauma_01, last.recoil_pitch_rad, last.fov_offset_deg)
+        };
+        let sniper = shot(WeaponKind::Sniper);
+        let pistol = shot(WeaponKind::Pistol);
+        assert!(sniper.0 > pistol.0 && sniper.0 > 0.35, "trauma {sniper:?}");
+        assert!(sniper.1 > pistol.1 && sniper.1 > 0.045, "retroceso {sniper:?}");
+        assert!(sniper.2 < pistol.2 && sniper.2 < -3.0, "FOV {sniper:?}");
     }
 }

@@ -500,7 +500,7 @@ mod tests {
     fn loadout_persists_and_old_saves_without_it_still_load() {
         use gameplay::attachments::{AttachmentId, AttachmentSlot, WeaponLoadout};
         let mut loadout = WeaponLoadout::default();
-        assert!(loadout.set(WeaponKind::Rifle, AttachmentSlot::Optic, AttachmentId::OpticScope));
+        assert!(loadout.set(WeaponKind::Rifle, AttachmentSlot::Optic, AttachmentId::OpticScope4x));
         assert!(loadout.set(WeaponKind::Rifle, AttachmentSlot::Mag, AttachmentId::MagExtended));
         assert!(loadout.set(WeaponKind::Pistol, AttachmentSlot::Optic, AttachmentId::OpticRedDot));
         let base = SaveData::from_json(

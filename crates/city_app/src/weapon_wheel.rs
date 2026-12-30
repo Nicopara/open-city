@@ -9,7 +9,7 @@
 //! `OC_WEAPON_WHEEL=1` la abre al arrancar, `OC_WEAPON_WHEEL_DEMO=1` la anima
 //! sola y `OC_ARMAS=1` da todas las armas (ya en `weapon.rs`).
 
-use crate::attachments::{AttachmentId, AttachmentMods, AttachmentSlot, attachments_for, compare_deltas, weapon_stats};
+use crate::attachments::{AttachmentId, AttachmentMods, AttachmentSlot, attachments_for, weapon_stats};
 use crate::player::Notice;
 use crate::sound::{Clip, SoundBank};
 use crate::weapon::{Ammo, Attachments, GripState, MAX_RESERVE, SelectWeapon, WeaponKind};
@@ -108,17 +108,123 @@ pub fn sag_strength(reduced_motion: bool) -> f32 {
     if reduced_motion { 0.0 } else { SAG_STRENGTH }
 }
 
-/// Posición (px respecto al centro) de una ranura de accesorios en cruz.
+/// Posición normalizada (en `[-1, 1]`, donde `1 = 50vmin`) de una de las 5
+/// ranuras de accesorios en fila horizontal en la parte baja del círculo central.
+pub fn dock_slot_norm(index: usize, expand: f32) -> Vec2 {
+    const DOCK_Y: f32 = 0.30;
+    const DOCK_STEP: f32 = 0.172;
+    let x = (index as f32 - 2.0) * DOCK_STEP;
+    Vec2::new(x, DOCK_Y - 0.025 * expand)
+}
+
+/// Radio interior del círculo central (coincide con `hub_ring` de `weapon_wheel.wesl`).
+const HUB_RADIUS: f32 = 0.642;
+const DOCK_W_VMIN: f32 = 7.6;
+const DOCK_H_VMIN: f32 = 6.4;
+
+/// Posición (px respecto al centro) de una ranura de accesorios.
 /// Usa la misma `project_25d` que el shader y las etiquetas.
 pub fn cross_slot_position(index: usize, half: f32, open_val: f32, tilt: Vec2, sag: f32, expand: f32) -> Vec2 {
-    let dir = match index {
-        0 => Vec2::new(0.0, -1.0),
-        1 => Vec2::new(1.0, 0.0),
-        2 => Vec2::new(0.0, 1.0),
-        _ => Vec2::new(-1.0, 0.0),
+    project_25d(dock_slot_norm(index, expand), tilt, sag) * open_val * half
+}
+
+/// Dibuja un logo vectorial geométrico minimalista (solo líneas y formas Bevy UI)
+/// para cada una de las 5 ranuras: Mirilla, Boca, Barril, Cargador y Culata.
+fn spawn_slot_logo(commands: &mut Commands, slot: AttachmentSlot, parent: Entity) {
+    let canvas = commands
+        .spawn((
+            Node {
+                position_type: PositionType::Relative,
+                width: Val::VMin(4.4),
+                height: Val::VMin(2.8),
+                ..default()
+            },
+            ChildOf(parent),
+        ))
+        .id();
+    let line = Color::srgba(0.84, 0.95, 1.0, 0.92);
+    let dim = Color::srgba(0.55, 0.90, 1.0, 0.50);
+    let bar = |commands: &mut Commands, l: f32, t: f32, w: f32, h: f32, c: Color| {
+        commands.spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::VMin(l),
+                top: Val::VMin(t),
+                width: Val::VMin(w),
+                height: Val::VMin(h),
+                border_radius: BorderRadius::all(Val::VMin(h * 0.5)),
+                ..default()
+            },
+            BackgroundColor(c),
+            ChildOf(canvas),
+        ));
     };
-    let flat = dir * (CROSS_RADIUS + CROSS_EXPAND * expand);
-    project_25d(flat, tilt, sag) * open_val * half
+    match slot {
+        // Mirilla: aro + cruceta fina + punto central.
+        AttachmentSlot::Optic => {
+            commands.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::VMin(1.2),
+                    top: Val::VMin(0.4),
+                    width: Val::VMin(2.0),
+                    height: Val::VMin(2.0),
+                    border: UiRect::all(Val::VMin(0.18)),
+                    border_radius: BorderRadius::all(Val::Percent(50.0)),
+                    ..default()
+                },
+                BorderColor::all(line),
+                ChildOf(canvas),
+            ));
+            bar(commands, 0.65, 1.31, 0.85, 0.18, dim);
+            bar(commands, 2.90, 1.31, 0.85, 0.18, dim);
+            bar(commands, 2.11, 0.02, 0.18, 0.70, dim);
+            bar(commands, 2.11, 2.08, 0.18, 0.70, dim);
+            bar(commands, 2.03, 1.23, 0.34, 0.34, CYAN);
+        }
+        // Boca / Cañón: cilindro horizontal con 3 ranuras verticales de escape.
+        AttachmentSlot::Muzzle => {
+            commands.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::VMin(0.5),
+                    top: Val::VMin(0.75),
+                    width: Val::VMin(3.4),
+                    height: Val::VMin(1.3),
+                    border: UiRect::all(Val::VMin(0.18)),
+                    border_radius: BorderRadius::all(Val::VMin(0.25)),
+                    ..default()
+                },
+                BorderColor::all(line),
+                ChildOf(canvas),
+            ));
+            bar(commands, 1.45, 0.98, 0.22, 0.84, CYAN);
+            bar(commands, 2.10, 0.98, 0.22, 0.84, CYAN);
+            bar(commands, 2.75, 0.98, 0.22, 0.84, CYAN);
+        }
+        // Barril: doble rail horizontal largo + anillo en la boca.
+        AttachmentSlot::Barrel => {
+            bar(commands, 0.25, 0.82, 3.65, 0.22, line);
+            bar(commands, 0.25, 1.76, 3.65, 0.22, dim);
+            bar(commands, 3.68, 0.62, 0.24, 1.56, CYAN);
+            bar(commands, 0.25, 0.62, 0.24, 1.56, line);
+        }
+        // Cargador: cuerpo escalonado + baseplate inferior.
+        AttachmentSlot::Mag => {
+            bar(commands, 1.35, 0.25, 1.55, 0.22, line);
+            bar(commands, 1.42, 0.55, 1.45, 1.55, dim);
+            bar(commands, 1.25, 2.22, 1.85, 0.28, CYAN);
+            bar(commands, 1.42, 1.15, 1.45, 0.16, line);
+        }
+        // Culata: cantonera vertical + tirante superior e inferior.
+        AttachmentSlot::Stock => {
+            bar(commands, 0.45, 0.35, 0.34, 2.10, line);
+            bar(commands, 0.78, 0.62, 2.95, 0.24, line);
+            bar(commands, 0.78, 1.92, 1.95, 0.22, dim);
+            bar(commands, 2.55, 0.78, 0.22, 1.32, CYAN);
+            bar(commands, 3.45, 0.62, 0.34, 0.82, CYAN);
+        }
+    }
 }
 
 /// Vector de inclinación: hacia el cursor si hay puntero activo y lejos del
@@ -320,7 +426,7 @@ struct WheelState {
     hot: [FloatSpring; MAX_SLOTS],
     tilt_x: FloatSpring,
     tilt_y: FloatSpring,
-    slot_springs: [FloatSpring; 4],
+    slot_springs: [FloatSpring; 5],
     stat_springs: [FloatSpring; 4],
 }
 
@@ -653,8 +759,9 @@ fn spawn_wheel(
         labels.push(LabelEntities { group, name, weapon, ammo, status, icon_prev, icon_curr, icon_next });
     }
 
-    // Ranuras de accesorios en cruz: solo línea base fina + puntos ● ○ ○ + ticks +/−.
-    let mut slots = Vec::with_capacity(4);
+    // Fila horizontal de 5 ranuras de accesorios dentro del círculo central:
+    // Mirilla · Boca · Barril · Cargador · Culata (logo vectorial + 5 puntos).
+    let mut slots = Vec::with_capacity(5);
     for slot in AttachmentSlot::ALL {
         let group = commands
             .spawn((
@@ -662,23 +769,24 @@ fn spawn_wheel(
                     position_type: PositionType::Absolute,
                     left: Val::Percent(50.0),
                     top: Val::Percent(50.0),
-                    width: Val::VMin(CROSS_CARD_W_VMIN),
-                    height: Val::VMin(CROSS_CARD_H_VMIN),
+                    width: Val::VMin(DOCK_W_VMIN),
+                    height: Val::VMin(DOCK_H_VMIN),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
                     justify_content: JustifyContent::Center,
-                    row_gap: Val::VMin(0.32),
-                    border: UiRect::bottom(Val::VMin(0.16)),
+                    row_gap: Val::VMin(0.45),
+                    border: UiRect::bottom(Val::VMin(0.20)),
                     ..default()
                 },
                 UiTransform::IDENTITY,
                 BackgroundColor(Color::NONE),
-                BorderColor::all(if slot.active_v1() { HAIRLINE } else { Color::srgba(0.55, 0.90, 1.0, 0.07) }),
+                BorderColor::all(HAIRLINE),
                 ChildOf(root),
             ))
             .id();
-        let title = commands.spawn((wheel_text("", 1.3, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let sub = commands.spawn((wheel_text("", 1.0, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        spawn_slot_logo(&mut commands, slot, group);
+        let title = commands.spawn((wheel_text("", 1.25, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let sub = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id();
         let mut lines = Vec::with_capacity(4);
         for _ in 0..4 {
             lines.push(commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id());
@@ -947,14 +1055,16 @@ fn spin_wheel(
     // (normalizada) inclina el hundimiento 2.5D.
     let mut pointer_input: Option<Vec2> = None;
     let mut mouse_used = false;
+    let mut inside_hub = false;
     if let Some(pos) = wheel.cursor_pos {
         let off = pos - center;
         let len = off.length();
-        if len > 30.0 {
+        inside_hub = len < half * HUB_RADIUS;
+        if len > 20.0 {
             let theta = off.x.atan2(-off.y);
-            // Cerca del centro se está sobre la cruz de accesorios: no se cambia
-            // de sector por el ángulo del cursor.
-            if len > half * (CROSS_RADIUS + 0.20) {
+            // Dentro del círculo central, la detección de sectores exteriores se
+            // APAGA por completo: el usuario puede elegir modificaciones sin peleas.
+            if !inside_hub {
                 let new_slot = sector_from_theta(theta, count);
                 if new_slot != wheel.slot {
                     wheel.slot = new_slot;
@@ -963,16 +1073,18 @@ fn spin_wheel(
             pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
             mouse_used = true;
         }
-        // Hover de la cruz de accesorios (misma posición y tamaño que la UI).
-        let card_half_w = half * CROSS_CARD_W_VMIN / 100.0;
-        let card_half_h = half * CROSS_CARD_H_VMIN / 100.0;
+        // Hover sobre las 5 ranuras de accesorios en fila horizontal dentro del centro.
+        let card_half_w = half * DOCK_W_VMIN / 100.0;
+        let card_half_h = half * DOCK_H_VMIN / 100.0;
         let mut hovered = None;
-        for i in 0..4 {
-            let p = center + cross_slot_position(i, half, 1.0, Vec2::new(wheel.tilt_x.value, wheel.tilt_y.value), sag, 0.0);
-            let d = pos - p;
-            if d.x.abs() <= card_half_w * 1.12 && d.y.abs() <= card_half_h * 1.12 {
-                hovered = Some(i);
-                break;
+        if inside_hub {
+            for i in 0..AttachmentSlot::ALL.len() {
+                let p = center + cross_slot_position(i, half, 1.0, Vec2::new(wheel.tilt_x.value, wheel.tilt_y.value), sag, 0.0);
+                let d = pos - p;
+                if d.x.abs() <= card_half_w * 1.12 && d.y.abs() <= card_half_h * 1.25 {
+                    hovered = Some(i);
+                    break;
+                }
             }
         }
         wheel.hovered_slot = hovered;
@@ -995,12 +1107,12 @@ fn spin_wheel(
             wheel.pad_focus = false;
         }
         if pad.just_pressed(GamepadButton::DPadRight) {
-            wheel.focus_slot = (wheel.focus_slot + 1) % 4;
+            wheel.focus_slot = (wheel.focus_slot + 1) % AttachmentSlot::ALL.len();
             wheel.pad_focus = true;
             dpad_pressed = true;
         }
         if pad.just_pressed(GamepadButton::DPadLeft) {
-            wheel.focus_slot = (wheel.focus_slot + 3) % 4;
+            wheel.focus_slot = (wheel.focus_slot + AttachmentSlot::ALL.len() - 1) % AttachmentSlot::ALL.len();
             wheel.pad_focus = true;
             dpad_pressed = true;
         }
@@ -1030,8 +1142,10 @@ fn spin_wheel(
         wheel.pointer_active = false;
     }
 
-    // Rueda del ratón o Q/E: SOLO ciclan armas dentro del arquetipo donde está
-    // el cursor (nunca cambian de arquetipo). Si tiene 1 arma o está vacío, no salta.
+    // Rueda del ratón:
+    // - Si el cursor está sobre una ranura de accesorio dentro del círculo central:
+    //   cicla al instante entre sus 5 tipos (cambio en vivo).
+    // - Si está en el anillo exterior: solo cicla armas dentro de ese arquetipo.
     let mut dir = 0i32;
     if keys.just_pressed(KeyCode::KeyQ) {
         dir -= 1;
@@ -1043,12 +1157,17 @@ fn spin_wheel(
         dir += if scroll > 0.0 { 1 } else { -1 };
     }
     if dir != 0 {
-        let idx = wheel.slot.min(count.saturating_sub(1));
-        if let SlotContent::Weapons(ws) = ARCHETYPES[idx].content
-            && ws.len() > 1
-        {
-            wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
-            tick(&sfx, &mut commands, 0.35);
+        if let (Some(slot_idx), Some(kind)) = (wheel.hovered_slot, selected_weapon_kind(&wheel)) {
+            let slot = AttachmentSlot::ALL[slot_idx.min(AttachmentSlot::ALL.len() - 1)];
+            cycle_attachment(&mut attachments, &mut ammo, kind, slot, dir.signum(), &sfx, &mut commands);
+        } else if !inside_hub {
+            let idx = wheel.slot.min(count.saturating_sub(1));
+            if let SlotContent::Weapons(ws) = ARCHETYPES[idx].content
+                && ws.len() > 1
+            {
+                wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
+                tick(&sfx, &mut commands, 0.35);
+            }
         }
     }
     if dpad_pressed {
@@ -1062,7 +1181,7 @@ fn spin_wheel(
     {
         let slot_idx = wheel.hovered_slot.or(if wheel.pad_focus { Some(wheel.focus_slot) } else { None });
         if let (Some(idx), Some(kind)) = (slot_idx, selected_weapon_kind(&wheel)) {
-            let slot = AttachmentSlot::ALL[idx.min(3)];
+            let slot = AttachmentSlot::ALL[idx.min(AttachmentSlot::ALL.len() - 1)];
             cycle_attachment(&mut attachments, &mut ammo, kind, slot, 1, &sfx, &mut commands);
         }
     }
@@ -1095,8 +1214,10 @@ fn cycle_attachment(
     if let Some(_id) = att.cycle_slot(kind, slot, dir, ammo) {
         let speed = match slot {
             AttachmentSlot::Optic => 1.28,
+            AttachmentSlot::Muzzle => 1.08,
+            AttachmentSlot::Barrel => 0.94,
             AttachmentSlot::Mag => 0.82,
-            _ => 1.0,
+            AttachmentSlot::Stock => 0.72,
         };
         if let Some(bank) = sfx {
             bank.play(commands, Clip::WheelClack, 0.5, speed);
@@ -1180,10 +1301,10 @@ fn update_wheel_ui(
     let hovered_active = wheel
         .hovered_slot
         .or(if pad_focus { Some(wheel.focus_slot) } else { None })
-        .filter(|&i| AttachmentSlot::ALL[i.min(3)].active_v1() && selected_kind.is_some());
+        .filter(|_| selected_kind.is_some());
     let preview: Option<(AttachmentId, AttachmentMods)> = match (hovered_active, loadout, selected_kind) {
         (Some(i), Some(l), Some(kind)) => {
-            let slot = AttachmentSlot::ALL[i.min(3)];
+            let slot = AttachmentSlot::ALL[i.min(AttachmentSlot::ALL.len() - 1)];
             let id = l.peek_next(kind, slot);
             let mods = l.mods_preview(kind, slot, id);
             Some((id, mods))
@@ -1533,32 +1654,16 @@ fn update_wheel_ui(
             continue;
         };
         let current_id = loadout.map_or(AttachmentId::default_for(slot), |l| l.get(kind, slot));
-        let current_spec = current_id.spec();
         let options = attachments_for(slot, kind);
         let pos = options.iter().position(|&id| id == current_id).map_or(0, |p| p);
-        let pips = bullet_row(pos, options.len());
+        // 5 puntos/segmentos: ● activo, ○ restantes.
+        let pips: String = (0..options.len())
+            .map(|k| if k == pos { "●" } else { "○" })
+            .collect::<Vec<_>>()
+            .join(" ");
         set_text(&mut texts, entities.title, &pips);
         set_color(&mut colors, entities.title, if focused { CYAN } else { SOFT });
-        if focused && preview.is_some() {
-            let next_id = preview.map_or(current_id, |(id, _)| id);
-            let next_spec = next_id.spec();
-            let deltas = compare_deltas(current_spec.mods, next_spec.mods);
-            let plus_n = deltas.iter().filter(|d| d.plus).count();
-            let minus_n = deltas.iter().filter(|d| !d.plus).count();
-            let sig = format!("{}{}", "+".repeat(plus_n), "−".repeat(minus_n));
-            set_text(&mut texts, entities.sub, &sig);
-            set_color(&mut colors, entities.sub, if plus_n >= minus_n { PLUS } else { MINUS });
-        } else {
-            let plus_n = current_spec.plus.len();
-            let minus_n = current_spec.minus.len();
-            let sig = if plus_n == 0 && minus_n == 0 {
-                String::new()
-            } else {
-                format!("{}{}", "+".repeat(plus_n), "−".repeat(minus_n))
-            };
-            set_text(&mut texts, entities.sub, &sig);
-            set_color(&mut colors, entities.sub, if plus_n >= minus_n { PLUS } else { MINUS });
-        }
+        set_text(&mut texts, entities.sub, "");
         for line in &entities.lines {
             set_text(&mut texts, *line, "");
         }
@@ -1891,7 +1996,7 @@ mod tests {
                     icon_next: ids[9],
                 })
                 .collect(),
-            slots: (0..4)
+            slots: (0..AttachmentSlot::ALL.len())
                 .map(|_| CrossSlotEntities { group: ids[5], title: ids[6], sub: ids[7], lines: vec![ids[8]; 4] })
                 .collect(),
             bars: (0..4).map(|_| BarEntities { fill: ids[9], value: ids[10], delta: ids[11] }).collect(),
@@ -1920,14 +2025,15 @@ mod tests {
         let window = primary_window(&mut app);
         press(&mut app, KeyCode::Tab);
         release(&mut app, KeyCode::Tab);
-        // Pistola arriba y cursor sobre la ranura derecha (Cargador) de la cruz.
-        move_cursor(&mut app, window, Vec2::new(800.0, 150.0));
+        // Pistola arriba y cursor sobre la ranura de Cargador (índice 3) dentro del centro.
+        move_cursor(&mut app, window, Vec2::new(800.0, 100.0));
         assert_eq!(app.world().resource::<WheelState>().slot, 0);
         let half = 450.0;
         let center = Vec2::new(800.0, 450.0);
-        let mag_pos = center + cross_slot_position(1, half, 1.0, Vec2::ZERO, SAG_STRENGTH, 0.0);
+        let mag_pos = center + cross_slot_position(3, half, 1.0, Vec2::ZERO, SAG_STRENGTH, 0.0);
         move_cursor(&mut app, window, mag_pos);
-        assert_eq!(app.world().resource::<WheelState>().hovered_slot, Some(1));
+        assert_eq!(app.world().resource::<WheelState>().hovered_slot, Some(3));
+        assert_eq!(app.world().resource::<WheelState>().slot, 0, "dentro del centro no cambia arquetipo");
 
         let start_mag = app.world().resource::<Ammo>().mag[WeaponKind::Pistol.index()];
         let start_reserve = app.world().resource::<Ammo>().reserve[WeaponKind::Pistol.index()];

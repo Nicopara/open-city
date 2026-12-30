@@ -150,7 +150,10 @@ impl WeaponKind {
     /// Reglas puras de la mira: solo el francotirador lleva visor.
     pub fn scope_spec(self) -> Option<city_feel::ScopeSpec> {
         match self {
-            Self::Sniper => Some(city_feel::ScopeSpec::default()),
+            Self::Sniper => Some(city_feel::ScopeSpec {
+                shot_damage: self.bullet_damage().unwrap_or(72.0),
+                ..city_feel::ScopeSpec::default()
+            }),
             _ => None,
         }
     }
@@ -2315,6 +2318,8 @@ mod tests {
         assert!(spec.uses_scope && spec.variable_zoom);
         assert!((spec.wide_fov_deg - 60.0).abs() < 1e-4);
         assert!((spec.narrow_fov_deg - 28.0).abs() < 1e-4);
+        assert_eq!(spec.shot_damage, 72.0);
+        assert_eq!(spec.shot_damage, WeaponKind::Sniper.bullet_damage().unwrap_or(72.0));
         for kind in [WeaponKind::Launcher, WeaponKind::Rifle, WeaponKind::Pistol] {
             assert!(kind.scope_spec().is_none(), "{kind:?} no lleva visor");
         }

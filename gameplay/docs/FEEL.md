@@ -22,8 +22,11 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
 - **Post-FX de pantalla**: `FeelPostFx` (`city_render/src/feel_postfx.wesl`) en un `FullscreenMaterial`
   de Bevy: desenfoque radial por calidad (Baja/Media/Alta → 4/8/16 muestras), aberración cromática,
   viñeta, destello de impacto y arco direccional de daño. La viñeta normaliza la distancia radial
-  al aspecto de la ventana (`quality.z`, respaldo 16:9) para que las esquinas valgan 1 y se
-  oscurezcan de verdad (`1 − vig·fuerza·0,9`; ADS 0,28 → ~25 %). Se ordena después de `SpeedBlur` y
+  al aspecto de la ventana (`quality.z`, respaldo 16:9) para que las esquinas valgan 1 y cubre
+  desde el 20 % al 95 % del radio; como el `tonemapping` comprime el oscurecido lineal, la fuerza
+  se amplifica (`fuerza = clamp(viñeta·2,2, 0..0,68)`, `1 − vig·fuerza`): ADS 0,28 deja las
+  esquinas ~30 % más oscuras en pantalla (ratio medido 0,70 con Feel apagado), agacharse 0,08 se
+  nota suave y la velocidad del coche llega a tope 0,68. Se ordena después de `SpeedBlur` y
   antes de `tonemapping`, y solo se inserta en la cámara mientras algún efecto esté activo;
   mientras lo está, `sync_postfx` muta el componente in situ (sin reinsertarlo cada fotograma).
 - **Viñetas, FOV a pie y agacharse**: viñeta al apuntar (0,28, `ADS_VIGNETTE_STRENGTH`; se
@@ -221,8 +224,8 @@ no se aplica (el cuerpo ya se oculta).
 
 - **Pase de render** (`crates/city_render/src/character_blur.{rs,wesl}`): componente `CharacterBlur`
   en la `MainCamera` con uniforme `params = (strength 0..1, radius_px a 1080p, aspect, alto_px)` y
-  `flags = (lite, alta, _, _)`. Nodo propio en `Core3dSystems::PostProcess`, después de `FeelPostFx`
-  y antes de `tonemapping`, con bind group de textura de pantalla + sampler + textura de máscara +
+  `flags = (lite, alta, _, _)`. Nodo propio en `Core3dSystems::PostProcess`, después de `FeelPostFx`,
+  antes de `RifleScope` y de `tonemapping`, con bind group de textura de pantalla + sampler + textura de máscara +
   uniform buffer. El shader suaviza la máscara (3×3, `smoothstep(0.02, 0.55)`), muestrea la pantalla
   con espiral áurea de 4 (calidad Baja, `lite`) / 8 (Media) / 12 (Alta) taps y mezcla
   `mix(screen, blurred, mask)`; añade un leve desaturado (0,30·strength) y oscurecido
@@ -238,8 +241,9 @@ no se aplica (el cuerpo ya se oculta).
   `OpaqueRendererMethod::Forward` para que la cámara de máscara los dibuje aunque el juego use el
   paso diferido). La imagen se comparte con el render por `CharacterBlurMask`.
 - **Control**: `blur_strength()` = `GripState::aim_weight()` (muelle ya suavizado) × 1,0; se anula
-  si `Aiming` con francotirador, `ScopeView.active || frame.hide_body`, conduciendo o fuera de
-  tercera persona. Con `strength <= 0.01` se quita `CharacterBlur` de la cámara y la máscara queda
+  siempre con el francotirador (nunca coincide con `RifleScope`), con `ScopeView.active ||
+  frame.active || frame.hide_body`, conduciendo o fuera de tercera persona. Con
+  `strength <= 0.01` se quita `CharacterBlur` de la cámara y la máscara queda
   `is_active = false` (coste cero). `step_ads_blur` corre en `PostUpdate`, después de
   `feel::apply_camera` y antes de `TransformSystems::Propagate`.
 

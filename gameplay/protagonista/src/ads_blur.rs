@@ -53,12 +53,14 @@ pub fn quality_params(quality: Quality) -> (f32, f32, f32) {
 pub fn blur_strength(
     aim_weight: f32,
     kind: WeaponKind,
-    aiming: bool,
+    _aiming: bool,
     scoped: bool,
     driving: bool,
     third_person: bool,
 ) -> f32 {
-    if !third_person || driving || scoped || (aiming && kind == WeaponKind::Sniper) {
+    // El francotirador usa el visor (nunca blur de personaje, tampoco al soltar):
+    // evita que CharacterBlur y RifleScope coincidan en los fotogramas de transición.
+    if !third_person || driving || scoped || kind == WeaponKind::Sniper {
         return 0.0;
     }
     aim_weight.clamp(0.0, 1.0)
@@ -103,7 +105,7 @@ pub fn step_ads_blur(
 ) {
     let Ok((cam_entity, cam_tf, cam_proj, existing)) = cam.single_mut() else { return };
     let third_person = mode.as_ref().is_none_or(|m| **m == CameraMode::ThirdPerson);
-    let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
+    let scoped = scope.is_some_and(|s| s.active || s.frame.active || s.frame.hide_body);
     let aim_weight = grip.as_ref().map_or(0.0, |g| g.aim_weight());
     let kind = grip.as_ref().map_or(WeaponKind::Pistol, |g| g.kind);
     let aiming_now = aiming.is_some_and(|a| a.0);
@@ -268,8 +270,8 @@ mod tests {
         assert_eq!(blur_strength(1.0, rifle, true, true, false, true), 0.0, "el visor lo anula");
         assert_eq!(blur_strength(1.0, rifle, true, false, true, true), 0.0, "conduciendo no");
         assert_eq!(blur_strength(1.0, rifle, true, false, false, false), 0.0, "fuera de tercera persona no");
-        assert_eq!(blur_strength(1.0, WeaponKind::Sniper, true, false, false, true), 0.0, "francotirador apuntando no");
-        assert!((blur_strength(0.5, WeaponKind::Sniper, false, false, false, true) - 0.5).abs() < 1e-6);
+        assert_eq!(blur_strength(1.0, WeaponKind::Sniper, true, false, false, true), 0.0, "francotirador nunca desenfoca personaje");
+        assert_eq!(blur_strength(0.5, WeaponKind::Sniper, false, false, false, true), 0.0, "tampoco al soltar el visor");
         // La intensidad se acota.
         assert_eq!(blur_strength(2.0, rifle, true, false, false, true), 1.0);
     }

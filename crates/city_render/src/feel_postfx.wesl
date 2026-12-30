@@ -64,8 +64,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         let aspect = select(16.0 / 9.0, fx.quality.z, fx.quality.z > 0.0);
         let vig_vec = vec2<f32>((uv.x - fx.blur.y) * aspect, uv.y - fx.blur.z);
         let vig_d = length(vig_vec) / length(vec2<f32>(aspect * 0.5, 0.5));
-        let vig = smoothstep(0.30, 1.0, vig_d);
-        col = col * (1.0 - vig * fx.vignette.x * 0.9);
+        let vig = smoothstep(0.20, 0.95, vig_d);
+        // Más marcada y cubriendo más hacia dentro: el tonemapping comprime el
+        // oscurecido lineal, así que 0,28 de ADS se amplifica aquí.
+        let fuerza = clamp(fx.vignette.x * 2.2, 0.0, 0.68);
+        col = col * (1.0 - vig * fuerza);
     }
 
     if (fx.flash.a > 0.001) {

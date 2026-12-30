@@ -7,6 +7,7 @@
 // Los parámetros de un sistema de Bevy salen largos.
 #![allow(clippy::type_complexity, clippy::too_many_arguments)]
 
+pub mod ads_blur;
 pub mod blast;
 pub mod boarding;
 pub mod boost;

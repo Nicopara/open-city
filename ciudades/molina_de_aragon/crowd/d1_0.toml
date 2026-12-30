@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/molina_de_aragon/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[510.3, 254.3], [510.3, 1.7], [257.7, 1.7], [257.7, 240.0], [279.7, 244.0], [284.8, 225.5], [286.6, 214.0], [288.8, 211.2], [291.8, 210.4], [332.6, 216.1], [335.4, 218.5], [336.2, 221.9], [332.5, 230.9], [340.9, 232.8], [364.7, 233.4], [379.0, 243.8], [416.1, 250.8], [419.4, 254.3]]
+
+[[route.pause]]
+point = 16
+seconds = 8.0
+facing_deg = 15
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 3
+points = [[375.8, 254.3], [361.3, 244.2], [339.6, 243.8], [294.2, 233.2], [290.1, 248.1], [296.2, 252.2], [297.0, 254.3]]

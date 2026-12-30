@@ -1,0 +1,18 @@
+# Sigüenza — distrito d0_0 (Catedral de Sigüenza, Plaza Mayor, Plaza de las Cruces)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Sigüenza"
+description = "Centro histórico de Sigüenza: el cuadrado d0_0 (Catedral de Sigüenza, Plaza Mayor, Plaza de las Cruces)."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [219.0, 231.4]
+look_at = [219.0, 191.4]
+
+[[district]]
+at = [0, 0]
+kind = "free"
+cars = 0

@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/siguenza/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 9
+points = [[254.3, 254.3], [254.3, 32.8], [112.1, 93.2], [135.5, 156.4], [158.2, 244.2], [164.6, 245.1], [229.7, 230.3], [233.1, 232.2], [239.1, 241.6], [240.8, 254.3]]
+
+[[route.pause]]
+point = 6
+seconds = 8.0
+facing_deg = 345
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 9
+points = [[254.3, 1.7], [1.7, 1.7], [1.7, 121.2], [102.6, 83.8], [254.3, 19.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 8
+points = [[1.7, 254.3], [106.1, 254.3], [109.5, 250.7], [147.0, 244.6], [125.0, 159.5], [101.9, 97.4], [1.7, 134.1]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 2
+points = [[173.3, 254.3], [229.8, 254.3], [228.8, 245.6], [226.4, 242.1]]

@@ -33,6 +33,11 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Palma | [palma.md](docs/aprendizaje/palma.md) | Hacer una ciudad desde cero |
 | Murcia | [murcia.md](docs/aprendizaje/murcia.md) | Traer una ciudad de otro juego |
 | Santander | [santander.md](docs/aprendizaje/santander.md) | Traer una ciudad hecha de datos |
+| Guadalajara | [guadalajara.md](docs/aprendizaje/guadalajara.md) | Ciudad desde Catastro + IGN + OSM con monumento propio (Palacio del Infantado) |
+| Sigüenza | [siguenza.md](docs/aprendizaje/siguenza.md) | Ciudad desde Catastro + IGN + OSM con catedral (anillo con claustro) |
+| Brihuega | [brihuega.md](docs/aprendizaje/brihuega.md) | Distrito que no es d0_0 (d0_1) y Ayuntamiento propio |
+| Pastrana | [pastrana.md](docs/aprendizaje/pastrana.md) | Distrito d1_0 (columna 1): XOFF en la caja y en el relief |
+| Molina de Aragón | [molina_de_aragon.md](docs/aprendizaje/molina_de_aragon.md) | Monumento sin castillo en Catastro: Convento de Santa Clara |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

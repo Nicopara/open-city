@@ -1,0 +1,18 @@
+# Guadalajara — distrito d0_0 (Palacio del Infantado, Plaza de España, Iglesia de Santiago)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver LEEME.md y docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Guadalajara"
+description = "Centro histórico de Guadalajara: el cuadrado d0_0 (Palacio del Infantado, Plaza de España, Iglesia de Santiago)."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [131.0, 34.0]
+look_at = [146.0, 106.0]
+
+[[district]]
+at = [0, 0]
+kind = "free"
+cars = 0

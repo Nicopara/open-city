@@ -13,6 +13,10 @@ Archivo generado por `cargo run -p city_tools -- credits` a partir de los `manif
 
 ## 2. Ciudades
 
+### Brihuega (`brihuega`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
+
+
 ### El Burgo de Osma (`burgo_de_osma`)
 javierabad01 (Pucela), Colaboradores de OpenStreetMap. Licencia ODbL-1.0. Calles, caminos y árboles: © colaboradores de OpenStreetMap (ODbL). Plantas y alturas de los edificios: Dirección General del Catastro. Terreno: Modelo Digital del Terreno del IGN; suelos, marcas y copas medidos sobre la ortofoto PNOA máxima actualidad (CC-BY 4.0 scne.es). Todo a través de Pucela, proyecto propio, con sus casas y monumentos hechos por código. Tiendas y encargos, inventados. Las fachadas de la Catedral, Santa Cristina, el Hospital de San Agustín y la Puerta de San Miguel llevan fotos de Wikimedia Commons de Zarateman (CC0), José Luis Filpo Cabana (CC BY 4.0) y M.Peinado (CC BY 2.0), retocadas; las demás portadas de monumentos son dibujo propio, con medidas tomadas mirando fotos CC BY-SA que no están en la ciudad. Lista completa: LEEME.md, en esta carpeta.
 
@@ -73,6 +77,14 @@ Proyecto Open City. Licencia CC0-1.0. Inventada para el proyecto.
 | `d1_0_m02_06` | Proyecto Open City | CC0-1.0 | Planta inventada; geometría generada por city_procgen |
 | `d1_0_m04_06` | Proyecto Open City | CC0-1.0 | Planta inventada; geometría generada por city_procgen |
 | `d1_0_m10_06` | Proyecto Open City | CC0-1.0 | Planta inventada; geometría generada por city_procgen |
+
+### Guadalajara (`guadalajara`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
+
+
+### Molina de Aragón (`molina_de_aragon`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
+
 
 ### Murcia (`murcia`)
 Proyecto Open City, mazarzycki (NubeCode), murcia3d, Fedeparg, murcia-3d, Dirección General del Catastro. Licencia CC-BY-4.0. Edificios de murcia3d (mazarzycki), con permiso, sobre plantas del Catastro; iglesias de San Bartolomé y San Lorenzo de murcia-3d (Fedeparg, Unlicense); casas en las que se entra, con planta y pisos del Catastro; calles y suelos trazados sobre la foto aérea oficial, con los nombres de CartoCiudad y las alturas del MDT05 y del MDSnE2,5 (PNOA, CartoCiudad, MDT05 y MDSnE2,5 CC-BY 4.0 scne.es); fotos de materiales de Poly Haven (CC0).
@@ -157,8 +169,16 @@ Proyecto Open City. Licencia CC-BY-4.0. Planta y mobiliario propios a partir de 
 | `d1_0_m14_06` | Proyecto Open City, Dirección General del Catastro (datos de huella y plantas) | CC-BY-4.0 | Huella y plantas del Catastro INSPIRE BU (D. G. del Catastro), atribución CC BY 4.0; geometría generada por city_procgen; sin datos OpenStreetMap |
 | `d1_0_m14_09` | Proyecto Open City, Dirección General del Catastro (datos de huella y plantas) | CC-BY-4.0 | Huella y plantas del Catastro INSPIRE BU (D. G. del Catastro), atribución CC BY 4.0; geometría generada por city_procgen; sin datos OpenStreetMap |
 
+### Pastrana (`pastrana`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
+
+
 ### Santander (`santander`)
 Proyecto Open City, Vuela Santander (diegoctal), Colaboradores de OpenStreetMap. Licencia ODbL-1.0. © colaboradores de OpenStreetMap (ODbL) · MDT05, MDT25, MDSnE2,5 y PNOA CC-BY 4.0 scne.es · Modelos 3D: Vuela Santander (CC BY 4.0); fachadas y trazado propios.
+
+
+### Sigüenza (`siguenza`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
 
 
 ## 3. Datos externos

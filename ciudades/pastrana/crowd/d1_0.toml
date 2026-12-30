@@ -1,0 +1,22 @@
+# Generado por tools/ciudades/pastrana/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[510.3, 1.7], [257.7, 1.7], [257.7, 254.3], [281.9, 254.3], [304.7, 223.0], [326.0, 210.3], [367.2, 172.8], [422.0, 133.9], [437.6, 129.6], [446.2, 132.6], [434.8, 109.2], [409.0, 71.7], [393.4, 56.4], [370.3, 42.4], [368.7, 37.0], [372.2, 33.0], [376.8, 33.6], [400.1, 47.6], [417.4, 64.6], [444.4, 103.6], [461.1, 138.5], [488.7, 153.0], [506.1, 169.3], [510.3, 169.4]]
+
+[[route.pause]]
+point = 5
+seconds = 8.0
+facing_deg = 328
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 6
+points = [[434.1, 254.3], [458.1, 210.7], [451.8, 146.4], [437.1, 141.0], [426.7, 144.1], [374.0, 181.4], [332.5, 219.2], [312.3, 231.3], [295.1, 254.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[510.3, 254.3], [510.3, 180.5], [501.0, 179.5], [482.4, 162.1], [463.4, 152.1], [469.1, 213.1], [446.5, 254.3]]

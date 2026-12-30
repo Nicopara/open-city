@@ -1,0 +1,18 @@
+# Brihuega — distrito d0_1 (Plaza Mayor, Castillo de Peña Bermeja, Arco-Puerta de la Guía, Ayuntamiento, Plaza del Coso)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Brihuega"
+description = "Casco histórico de Brihuega: el cuadrado d0_1 (Plaza Mayor, Castillo de Peña Bermeja, Arco-Puerta de la Guía, Plaza del Coso)."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [136.0, 384.0]
+look_at = [128.0, 384.0]
+
+[[district]]
+at = [0, 1]
+kind = "free"
+cars = 0

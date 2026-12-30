@@ -1767,14 +1767,14 @@ mod tests {
 
     #[test]
     fn cross_slots_use_shared_projection() {
-        let t = Vec2::new(0.0, -1.0);
-        let up = cross_slot_position(0, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
-        let down = cross_slot_position(2, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
-        // El de arriba (lado apuntado) queda más cerca del centro que el de abajo.
-        assert!(up.length() < down.length());
+        let t = Vec2::new(-1.0, 0.0);
+        let left = cross_slot_position(0, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
+        let right = cross_slot_position(4, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
+        // El de la izquierda (lado apuntado) queda más cerca del centro que el de la derecha.
+        assert!(left.length() < right.length());
         // reduced_motion lo deja sin deformar.
         let flat = cross_slot_position(0, 500.0, 1.0, t, sag_strength(true), 0.0);
-        assert!((flat.length() - CROSS_RADIUS * 500.0).abs() < 1e-4);
+        assert!((flat - dock_slot_norm(0, 0.0) * 500.0).length() < 1e-4);
     }
 
     fn wheel_app() -> App {

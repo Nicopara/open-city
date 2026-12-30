@@ -30,7 +30,8 @@ shader WESL), sin CEF.
 - **Mira de francotirador**: el `WeaponKind::Sniper` (tecla `4`) cambia la mira CS
   por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 50°→22°
   con zoom variable en rueda, iris de resorte, sombra de *eyebox*, retícula negra y cruz
-  roja con retroceso. El retroceso escala con el daño de la bala (`ScopeSpec::shot_damage`,
+  roja con retroceso. El iris entra desde fuera de la pantalla hacia dentro (la apertura arranca
+  en 1,30 y se cierra hasta la lente), igual que sale pero al revés. El retroceso escala con el daño de la bala (`ScopeSpec::shot_damage`,
   72 por defecto): a 72 el impulso de cruz, iris, zoom y *eyebox* sube un 60 % y la cruz y el
   *eyebox* tardan un 50 % más en asentarse; a 144 el impulso se duplica y la recuperación pasa
   a 2×, con topes para que el golpe no se recorte (36 < 72 < 144 crecen de forma monótona).

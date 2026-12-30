@@ -67,13 +67,14 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
             clear_r = target_clear - target_clear * 0.28 * overshoot;
             feather_r = target_feather - target_feather * 0.15 * overshoot;
         } else {
-            // Fase de estallido: se expande más allá de target_clear durante el retroceso.
-            blowout = clamp((1.0 - iris_spring) / 0.40, 0.0, 1.0);
-            clear_r = target_clear + target_clear * 0.38 * blowout;
-            feather_r = target_feather + target_feather * 0.25 * blowout;
+            // Entrada: la apertura viene de fuera de la pantalla (1.30) y se cierra
+            // hasta la lente, igual que la salida pero al revés.
+            let scope_alpha = clamp(iris_spring, 0.0, 1.0);
+            clear_r = mix(1.30, target_clear, scope_alpha);
+            feather_r = mix(0.35, target_feather, scope_alpha);
         }
     } else {
-        // Transición de salida/entrada: la apertura se abre más allá de la pantalla (1.30).
+        // Transición de salida: la apertura se abre hasta fuera de la pantalla (1.30).
         let unscope_alpha = clamp(iris_spring, 0.0, 1.0);
         clear_r = mix(1.30, target_clear, unscope_alpha);
         feather_r = mix(0.35, target_feather, unscope_alpha);

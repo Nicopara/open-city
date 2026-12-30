@@ -462,7 +462,8 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
 - **Shader y material** (`city_render/src/rifle_scope.{rs,wesl}`): `RifleScope` es un
   `FullscreenMaterial` con uniforms `a = (center.x, center.y, aspect, inner_radius)`,
   `b = (outer_radius, vignette_opacity, eyebox_x, eyebox_y)` y
-  `c = (signed_defocus, iris, cross_scale, lite)`. Dibuja bisel negro, pupila/iris con resorte,
+  `c = (signed_defocus, iris, cross_scale, lite)`. Dibuja bisel negro, pupila/iris con resorte
+  (entra desde fuera de la pantalla cerrando hasta la lente, igual que sale pero al revés),
   tubo, lente con distorsión y aberración cromática, retícula negra dinámica y cruz roja central;
   se ordena después de `FeelPostFx` y antes de `tonemapping`. En calidad Baja usa el modo `lite`
   (menos muestras de blur).

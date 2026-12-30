@@ -1370,6 +1370,11 @@ fn footsteps(
     }
 }
 
+/// Variación de tono mínima y determinista: ráfagas menos robóticas.
+fn shot_jitter(counter: u32) -> f32 {
+    0.97 + (counter.wrapping_mul(2654435761) % 7) as f32 * 0.01
+}
+
 fn shots(
     mut reader: MessageReader<ShotFired>,
     bank: Res<SoundBank>,
@@ -1380,8 +1385,7 @@ fn shots(
     let ear = player.single().map_or(Vec3::ZERO, |t| t.translation);
     for shot in reader.read() {
         *counter = counter.wrapping_add(1);
-        // Variación de tono mínima y determinista: ráfagas menos robóticas.
-        let jitter = 0.97 + ((*counter * 2654435761) % 7) as f32 * 0.01;
+        let jitter = shot_jitter(*counter);
         let (clip, volume) = match shot.kind {
             WeaponKind::Pistol => (Clip::Pistol, 0.72),
             WeaponKind::Rifle => (Clip::Rifle, 0.88),
@@ -1781,6 +1785,14 @@ mod tests {
         let near = crash(other, 20.0);
         assert!(near.len() == 2 && near[0] < own[0] * 0.6, "{near:?}");
         assert!(crash(other, 900.0).is_empty(), "a 900 m no se oye");
+    }
+
+    #[test]
+    fn shot_jitter_does_not_overflow_on_any_counter() {
+        for counter in [0u32, 1, 2, 7, 1_000, u32::MAX - 1, u32::MAX] {
+            let jitter = shot_jitter(counter);
+            assert!(jitter.is_finite() && (0.97..1.04).contains(&jitter), "{counter}: {jitter}");
+        }
     }
 
     #[test]

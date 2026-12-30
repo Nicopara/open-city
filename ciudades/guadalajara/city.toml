@@ -46,3 +46,18 @@ cars = 0
 at = [11, 8]
 kind = "free"
 cars = 0
+
+[[district]]
+at = [12, 12]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [12, 9]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [10, 10]
+kind = "free"
+cars = 0

@@ -1,0 +1,167 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d10_10 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2710.5, 2791.6, 2718.7, 2796.8],
+    [2701.8, 2761.6, 2710.0, 2766.8],
+    [2713.1, 2798.8, 2721.3, 2804.6],
+    [2717.4, 2809.4, 2725.6, 2815.2],
+    [2696.4, 2777.5, 2703.3, 2785.6],
+    [2703.9, 2784.7, 2711.9, 2791.9],
+    [2709.2, 2791.3, 2717.2, 2798.5],
+    [2679.0, 2715.7, 2687.2, 2720.7],
+    [2682.7, 2734.4, 2690.4, 2737.6],
+    [2682.7, 2735.0, 2690.4, 2738.2],
+    [2689.7, 2730.8, 2697.9, 2737.5],
+    [2680.0, 2714.4, 2688.2, 2721.1],
+    [2617.1, 2560.8, 2625.3, 2566.6],
+    [2676.5, 2707.7, 2684.7, 2713.5],
+    [2694.0, 2772.6, 2702.2, 2778.6],
+    [2699.1, 2761.1, 2707.3, 2767.1],
+    [2698.5, 2742.4, 2706.4, 2749.7],
+    [2694.3, 2737.1, 2702.2, 2744.4],
+    [2689.3, 2734.7, 2694.7, 2742.9],
+    [2687.6, 2735.3, 2693.0, 2743.5],
+    [2701.0, 2754.8, 2708.6, 2758.0],
+    [2701.1, 2751.6, 2708.7, 2754.8],
+    [2705.7, 2743.6, 2711.5, 2751.8],
+    [2809.4, 2702.2, 2815.2, 2710.4],
+]
+
+[[node]]
+id = "n0"
+at = [2696.5, 2779.3]
+
+[[node]]
+id = "n1"
+at = [2705.4, 2785.2]
+
+[[node]]
+id = "n2"
+at = [2686.5, 2740.6]
+
+[[node]]
+id = "n3"
+at = [2686.6, 2732.0]
+
+[[node]]
+id = "n4"
+at = [2682.1, 2714.3]
+
+[[node]]
+id = "n5"
+at = [2715.7, 2798.0]
+
+[[node]]
+id = "n6"
+at = [2704.8, 2760.4]
+
+[[node]]
+id = "n7"
+at = [2704.9, 2749.2]
+
+[[node]]
+id = "n8"
+at = [2695.8, 2737.6]
+
+[[node]]
+id = "n9"
+at = [2619.7, 2560.0]
+
+[[node]]
+id = "n10"
+at = [2723.0, 2816.0]
+
+[[node]]
+id = "n11"
+at = [2816.0, 2704.8]
+
+[[street]]
+name = "Avenida de Castilla"
+through = ["n5", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Avenida de Castilla (tramo 2)"
+through = ["n5", "n10"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Avenida de Castilla (tramo 3)"
+through = ["n0", "n1", "n5"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle Cifuentes"
+through = ["n4", "n3", "n2"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle Cifuentes (tramo 2)"
+through = ["n8", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle Cifuentes (tramo 3)"
+through = ["n9", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Glorieta Víctimas del Terrorismo"
+through = ["n0", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Glorieta Víctimas del Terrorismo (tramo 2)"
+through = ["n7", "n8"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Glorieta Víctimas del Terrorismo (tramo 3)"
+through = ["n8", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Glorieta Víctimas del Terrorismo (tramo 4)"
+through = ["n6", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Paseo del Doctor Fernández Iparraguirre"
+through = ["n7", "n11"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2560.0, 2560.0, 5.0, 5.0], [2560.0, 2816.0, 5.0, 5.0], [2718.2, 2816.0, 5.0, 5.0], [2711.8, 2800.3, 5.0, 5.0], [2702.3, 2788.5, 4.5, 4.5], [2693.7, 2782.8, 1.0, 1.0], [2692.4, 2780.9, 1.0, 1.0], [2692.4, 2777.6, 1.5, 1.5], [2700.3, 2759.4, 4.0, 4.0], [2700.4, 2750.7, 4.0, 4.0], [2694.2, 2742.8, 3.5, 3.5], [2686.4, 2745.1, 1.0, 1.0], [2684.0, 2744.4, 1.0, 1.0], [2682.3, 2742.4, 1.0, 1.0], [2682.1, 2732.6, 4.5, 4.5], [2677.8, 2715.7, 5.0, 5.0], [2615.2, 2560.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2816.0, 2560.0, 5.0, 5.0], [2624.6, 2560.0, 5.0, 5.0], [2686.1, 2712.3, 5.0, 5.0], [2699.5, 2735.1, 5.0, 5.0], [2706.8, 2744.3, 5.0, 5.0], [2816.0, 2701.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[2816.0, 2816.0, 5.0, 5.0], [2816.0, 2708.9, 5.0, 5.0], [2709.4, 2751.5, 3.5, 3.5], [2709.3, 2759.8, 3.5, 3.5], [2720.0, 2796.5, 5.0, 5.0], [2727.5, 2816.0, 5.0, 5.0]]

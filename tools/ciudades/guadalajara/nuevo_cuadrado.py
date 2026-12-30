@@ -55,7 +55,11 @@ def main() -> None:
 
     # 1. ficha del dossier
     ficha = ROOT / "reconstructor" / "data" / f"guadalajara_{dist}.json"
-    if not ficha.exists():
+    try:
+        ok = ficha.exists() and bool(json.loads(ficha.read_text(encoding="utf-8")))
+    except (ValueError, OSError):
+        ok = False
+    if not ok:
         ficha.write_text(json.dumps({
             "id": f"guadalajara_{dist}", "title": f"Guadalajara — {dist} (cuadrado del casco)",
             "lat": round(lat_c, 6), "lon": round(lon_c, 6), "radius": 190, "epsg": 25830}, ensure_ascii=False, indent=2),

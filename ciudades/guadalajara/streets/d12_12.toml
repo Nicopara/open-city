@@ -1,0 +1,44 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d12_12 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3071.5, 3184.8, 3078.7, 3192.8],
+    [3183.1, 3274.8, 3190.3, 3282.8],
+    [3189.3, 3279.8, 3196.5, 3287.8],
+    [3242.2, 3321.5, 3249.4, 3329.5],
+]
+
+[[node]]
+id = "n0"
+at = [3189.8, 3281.3]
+
+[[node]]
+id = "n1"
+at = [3072.0, 3186.3]
+
+[[node]]
+id = "n2"
+at = [3248.9, 3328.0]
+
+[[street]]
+name = "Autovía del Nordeste"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[street]]
+name = "Autovía del Nordeste (tramo 2)"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3328.0, 3328.0, 5.0, 5.0], [3328.0, 3072.0, 5.0, 5.0], [3072.0, 3072.0, 5.0, 5.0], [3072.0, 3178.3, 1.5, 1.5], [3075.0, 3178.9, 1.0, 1.0], [3077.0, 3180.1, 1.0, 1.0], [3194.8, 3275.0, 5.0, 5.0], [3253.9, 3321.7, 1.5, 1.5], [3256.3, 3324.8, 1.5, 1.5], [3256.9, 3328.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3072.0, 3328.0, 5.0, 5.0], [3236.0, 3328.0, 5.0, 5.0], [3184.8, 3287.5, 5.0, 5.0], [3072.0, 3196.6, 5.0, 5.0]]

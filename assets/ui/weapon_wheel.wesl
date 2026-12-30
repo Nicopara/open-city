@@ -8,7 +8,7 @@ import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 // x = apertura (muelle), y = sacudida/error (muelle)
 @group(1) @binding(0) var<uniform> anim: vec4<f32>;
 // x = número de sectores, y = máscara de arquetipos vacíos, z = seleccionado, w = máscara de bloqueados
-@group(1) @binding(1) var<uniform> layout: vec4<f32>;
+@group(1) @binding(1) var<uniform> layout_data: vec4<f32>;
 // Calor (muelle) de los sectores 0..15, en cuatro vec4
 @group(1) @binding(2) var<uniform> hot_a: vec4<f32>;
 @group(1) @binding(3) var<uniform> hot_b: vec4<f32>;
@@ -21,8 +21,10 @@ import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
 const TAU: f32 = 6.28318530718;
 const MAX_SLOTS: f32 = 16.0;
-const R_IN: f32 = 0.33;
-const R_OUT: f32 = 0.80;
+// Anillo grande: 60vmin de diámetro interior y 90vmin exterior (1 = media
+// dimensión menor de la pantalla). Debe coincidir con Rust.
+const R_IN: f32 = 0.60;
+const R_OUT: f32 = 0.90;
 
 /// Proyección 2.5D compartida con Rust (`weapon_wheel::project_25d`). El lado
 /// apuntado por `t` se hunde (se encoge hacia el centro) y el opuesto se levanta.
@@ -74,17 +76,17 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(0.0);
     }
 
-    let slots = clamp(layout.x, 1.0, MAX_SLOTS);
+    let slots = clamp(layout_data.x, 1.0, MAX_SLOTS);
     let dv = TAU / slots;
     let half_w = dv * 0.42;
-    let empty_mask = u32(layout.y);
-    let locked_mask = u32(layout.w);
+    let empty_mask = u32(layout_data.y);
+    let locked_mask = u32(layout_data.w);
 
     var col = vec4<f32>(0.0);
 
     // Velo radial suave detrás de la rueda para que se lea sobre la ciudad.
-    let halo = (1.0 - outside(r, 0.88, 0.06)) * outside(r, 0.28, 0.06);
-    col = blend_over(col, vec4<f32>(0.012, 0.038, 0.058, 0.22 * halo));
+    let halo = (1.0 - outside(r, 0.95, 0.04)) * outside(r, 0.56, 0.05);
+    col = blend_over(col, vec4<f32>(0.012, 0.038, 0.058, 0.24 * halo));
 
     let heat = array<f32, 16>(
         hot_a.x, hot_a.y, hot_a.z, hot_a.w,
@@ -137,15 +139,15 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    // Aro tenue del centro (el disco y los textos los dibuja Bevy).
-    let hub_ring = 1.0 - outside(abs(r - 0.26), 0.005, aa);
-    col = blend_over(col, vec4<f32>(0.55, 0.90, 1.00, 0.22 * hub_ring));
+    // Aro tenue en el borde del círculo central (el disco y los textos los dibuja Bevy).
+    let hub_ring = 1.0 - outside(abs(r - 0.585), 0.006, aa);
+    col = blend_over(col, vec4<f32>(0.55, 0.90, 1.00, 0.28 * hub_ring));
 
     // Marca del puntero en el aro exterior.
     if cursor.y > 0.5 {
         let d = abs(wrap_angle(theta - cursor.x)) * r;
-        let tip = (1.0 - outside(d, 0.045, aa)) * outside(r, 0.80, aa) * (1.0 - outside(r, 0.90, aa));
-        col = blend_over(col, vec4<f32>(0.86, 0.98, 1.00, 0.90 * tip));
+        let tip = (1.0 - outside(d, 0.050, aa)) * outside(r, 0.90, aa) * (1.0 - outside(r, 0.98, aa));
+        col = blend_over(col, vec4<f32>(0.86, 0.98, 1.00, 0.95 * tip));
     }
 
     col.a = col.a * alpha;

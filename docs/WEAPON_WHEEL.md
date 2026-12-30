@@ -51,6 +51,17 @@ cambian **Mirilla** y **Cargador**; Boca y Empuñadura ya están en el modelo.
   actual, y las micro-barras de Daño, Cadencia, Precisión y Manejo se animan
   con `FloatSpring` al previsualizar.
 
+## Tamaño e información
+
+La rueda ocupa el 90 % de la dimensión menor de la pantalla (`vmin`): corona
+exterior de 90vmin, banda de sectores de 60 a 90vmin y círculo central de
+58vmin. Tipografía, bordes y separaciones escalan con `vmin`. Cada sector
+muestra el nombre del arquetipo, el arma, cargador/reserva e indicadores
+`• • •`/estado. El centro enseña arma, arquetipo, recarga, las cuatro barras de
+stats con valor numérico y delta `+`/`−` en vivo, y las cuatro ranuras de
+accesorios en cruz con el accesorio activo y sus ventajas y desventajas
+explícitas (o la comparativa al previsualizar el siguiente).
+
 ## Movimiento y 2.5D
 
 Al abrir, un `FloatSpring` (11 Hz, ζ 0.72 al abrir y 0.95 al cerrar) lleva la

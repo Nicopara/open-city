@@ -223,10 +223,75 @@ struct WheelUi {
     mag: Entity,
     reserve: Entity,
     status: Entity,
+    icon_prev: Entity,
+    icon_curr: Entity,
+    icon_next: Entity,
+    icons: [Handle<Image>; 4],
     labels: Vec<LabelEntities>,
     slots: Vec<CrossSlotEntities>,
     bars: Vec<BarEntities>,
     reveal: BakedCurve,
+}
+
+fn weapon_icon_path(kind: WeaponKind) -> &'static str {
+    match kind {
+        WeaponKind::Launcher => "ui/launcher.png",
+        WeaponKind::Rifle => "ui/rifle.png",
+        WeaponKind::Pistol => "ui/pistol.png",
+        WeaponKind::Sniper => "ui/sniper.png",
+    }
+}
+
+/// Busca el índice del arquetipo anterior (`dir < 0`) o siguiente (`dir > 0`)
+/// que contenga al menos un arma.
+fn step_weapon_slot(from: usize, dir: i32) -> usize {
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    if count == 0 {
+        return 0;
+    }
+    let step = if dir >= 0 { 1i32 } else { -1i32 };
+    for offset in 1..=count {
+        let idx = (from as i32 + step * offset as i32).rem_euclid(count as i32) as usize;
+        if let SlotContent::Weapons(ws) = ARCHETYPES[idx].content
+            && !ws.is_empty()
+        {
+            return idx;
+        }
+    }
+    from.min(count - 1)
+}
+
+/// Arma anterior (`dir < 0`) o siguiente (`dir > 0`) para los fantasmas:
+/// si el arquetipo actual tiene varias armas, usa las de ese arquetipo; si no,
+/// usa la de los arquetipos con arma vecinos.
+fn neighbor_weapon(slot: usize, cycles: &[usize; MAX_SLOTS], dir: i32) -> Option<WeaponKind> {
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    if count == 0 {
+        return None;
+    }
+    let idx = slot.min(count - 1);
+    if let SlotContent::Weapons(ws) = ARCHETYPES[idx].content
+        && ws.len() > 1
+    {
+        let next = (cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
+        return Some(ws[next]);
+    }
+    let other = step_weapon_slot(idx, dir);
+    if let SlotContent::Weapons(ws) = ARCHETYPES[other].content
+        && !ws.is_empty()
+    {
+        let c = cycles[other] % ws.len();
+        return Some(ws[c]);
+    }
+    None
+}
+
+fn sync_wheel_open(wheel: Res<WheelState>, wheel_open: Option<ResMut<crate::weapon::WeaponWheelOpen>>) {
+    if let Some(mut open) = wheel_open
+        && open.0 != wheel.open
+    {
+        open.0 = wheel.open;
+    }
 }
 
 #[derive(Resource)]
@@ -301,7 +366,15 @@ impl Plugin for WeaponWheelPlugin {
         app.init_resource::<WheelState>()
             .add_plugins(UiMaterialPlugin::<WeaponWheelMaterial>::default())
             .add_systems(Startup, spawn_wheel)
-            .add_systems(Update, (toggle_wheel, spin_wheel.after(toggle_wheel), update_wheel_ui.after(spin_wheel)));
+            .add_systems(
+                Update,
+                (
+                    toggle_wheel,
+                    sync_wheel_open.after(toggle_wheel),
+                    spin_wheel.after(toggle_wheel),
+                    update_wheel_ui.after(spin_wheel),
+                ),
+            );
     }
 }
 
@@ -342,7 +415,18 @@ fn label_width_vmin(count: usize) -> f32 {
 
 // --- Spawn -------------------------------------------------------------------
 
-fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelMaterial>>, mut wheel: ResMut<WheelState>) {
+fn spawn_wheel(
+    mut commands: Commands,
+    mut materials: ResMut<Assets<WeaponWheelMaterial>>,
+    asset_server: Res<AssetServer>,
+    mut wheel: ResMut<WheelState>,
+) {
+    let icons = [
+        asset_server.load(weapon_icon_path(WeaponKind::Launcher)),
+        asset_server.load(weapon_icon_path(WeaponKind::Rifle)),
+        asset_server.load(weapon_icon_path(WeaponKind::Pistol)),
+        asset_server.load(weapon_icon_path(WeaponKind::Sniper)),
+    ];
     let count = ARCHETYPES.len().min(MAX_SLOTS);
     let material = materials.add(WeaponWheelMaterial {
         anim: Vec4::ZERO,
@@ -420,6 +504,41 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
         .id();
     let kicker = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(header))).id();
     let name = commands.spawn((wheel_text("", 1.25, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
+    // Icono del arma activa con fantasmas translúcidos de anterior y siguiente.
+    let icon_row = commands
+        .spawn((
+            Node {
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                column_gap: Val::VMin(2.4),
+                ..default()
+            },
+            ChildOf(header),
+        ))
+        .id();
+    let ghost_color = Color::srgba(0.68, 0.84, 0.90, 0.22);
+    let icon_prev = commands
+        .spawn((
+            ImageNode { image: icons[WeaponKind::Sniper.index()].clone(), color: ghost_color, ..default() },
+            Node { width: Val::VMin(7.5), height: Val::VMin(7.5), ..default() },
+            ChildOf(icon_row),
+        ))
+        .id();
+    let icon_curr = commands
+        .spawn((
+            ImageNode { image: icons[WeaponKind::Pistol.index()].clone(), color: Color::WHITE, ..default() },
+            Node { width: Val::VMin(13.0), height: Val::VMin(13.0), ..default() },
+            ChildOf(icon_row),
+        ))
+        .id();
+    let icon_next = commands
+        .spawn((
+            ImageNode { image: icons[WeaponKind::Rifle.index()].clone(), color: ghost_color, ..default() },
+            Node { width: Val::VMin(7.5), height: Val::VMin(7.5), ..default() },
+            ChildOf(icon_row),
+        ))
+        .id();
     let ammo_row = commands
         .spawn((
             Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Baseline, column_gap: Val::VMin(0.9), ..default() },
@@ -572,6 +691,10 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
         mag,
         reserve,
         status,
+        icon_prev,
+        icon_curr,
+        icon_next,
+        icons,
         labels,
         slots,
         bars,
@@ -905,31 +1028,30 @@ fn spin_wheel(
         wheel.pointer_active = false;
     }
 
-    // Rueda del ratón o Q/E: ciclar armas dentro del arquetipo (el 2.5D apunta
-    // al centro del sector activo cuando no se usa el ratón).
+    // Rueda del ratón o Q/E: ciclar armas dentro del arquetipo si tiene varias;
+    // si solo tiene una (o el hueco está vacío), salta al tab con arma anterior/siguiente.
     let mut keyboard_used = false;
-    let spec = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
-    if let SlotContent::Weapons(ws) = spec.content {
-        if ws.len() > 1 {
-            let mut dir = 0i32;
-            if keys.just_pressed(KeyCode::KeyQ) {
-                dir -= 1;
-            }
-            if keys.just_pressed(KeyCode::KeyE) {
-                dir += 1;
-            }
-            if scroll.abs() > 1e-4 {
-                dir += if scroll > 0.0 { 1 } else { -1 };
-            }
-            if dir != 0 {
-                let idx = wheel.slot.min(MAX_SLOTS - 1);
-                wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
-                tick(&sfx, &mut commands, 0.35);
-                keyboard_used = true;
-            }
-        } else if keys.just_pressed(KeyCode::KeyQ) || keys.just_pressed(KeyCode::KeyE) || scroll.abs() > 1e-4 {
-            keyboard_used = true;
+    let mut dir = 0i32;
+    if keys.just_pressed(KeyCode::KeyQ) {
+        dir -= 1;
+    }
+    if keys.just_pressed(KeyCode::KeyE) {
+        dir += 1;
+    }
+    if scroll.abs() > 1e-4 {
+        dir += if scroll > 0.0 { 1 } else { -1 };
+    }
+    if dir != 0 {
+        let idx = wheel.slot.min(count.saturating_sub(1));
+        if let SlotContent::Weapons(ws) = ARCHETYPES[idx].content
+            && ws.len() > 1
+        {
+            wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
+        } else {
+            wheel.slot = step_weapon_slot(idx, dir.signum());
         }
+        tick(&sfx, &mut commands, 0.35);
+        keyboard_used = true;
     }
     if dpad_pressed || keyboard_used {
         wheel.pointer = sector_dir(wheel.slot, count);
@@ -1001,6 +1123,7 @@ fn update_wheel_ui(
     mut vis: Query<&mut Visibility>,
     mut backgrounds: Query<&mut BackgroundColor>,
     mut nodes: Query<&mut Node>,
+    mut images: Query<&mut ImageNode>,
 ) {
     if !wheel.open && !wheel.closing {
         return;
@@ -1121,8 +1244,36 @@ fn update_wheel_ui(
     // Misma escala 0.05 → 1.0 que el shader para no desalinear etiquetas ni ranuras.
     let open_scale = 0.05 + 0.95 * open_val;
 
-    // --- centro abstracto: solo número + 4 barras puras ---
+    // --- centro abstracto: fantasmas + icono activo + número + 4 barras puras ---
     let selected = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
+    let ghost_tint = Color::srgba(0.68, 0.84, 0.90, 0.22);
+    let set_icon = |images: &mut Query<&mut ImageNode>,
+                    vis: &mut Query<&mut Visibility>,
+                    entity: Entity,
+                    kind: Option<WeaponKind>,
+                    tint: Color| {
+        if let Some(k) = kind {
+            if let Ok(mut img) = images.get_mut(entity) {
+                img.image = ui.icons[k.index()].clone();
+                img.color = tint;
+            }
+            if let Ok(mut v) = vis.get_mut(entity) {
+                *v = Visibility::Inherited;
+            }
+        } else if let Ok(mut v) = vis.get_mut(entity) {
+            *v = Visibility::Hidden;
+        }
+    };
+    let prev_kind = neighbor_weapon(wheel.slot, &wheel.cycles, -1);
+    let next_kind = neighbor_weapon(wheel.slot, &wheel.cycles, 1);
+    let curr_tint = match selected_kind {
+        Some(k) if !ammo.owned[k.index()] => Color::srgba(0.95, 0.55, 0.45, 0.45),
+        Some(_) => Color::WHITE,
+        None => Color::NONE,
+    };
+    set_icon(&mut images, &mut vis, ui.icon_prev, prev_kind, ghost_tint);
+    set_icon(&mut images, &mut vis, ui.icon_curr, selected_kind, curr_tint);
+    set_icon(&mut images, &mut vis, ui.icon_next, next_kind, ghost_tint);
     set_text(&mut texts, ui.kicker, "");
     set_text(&mut texts, ui.status, "");
     match selected.content {
@@ -1688,6 +1839,10 @@ mod tests {
             mag: ids[0],
             reserve: ids[0],
             status: ids[0],
+            icon_prev: ids[0],
+            icon_curr: ids[0],
+            icon_next: ids[0],
+            icons: std::array::from_fn(|_| Handle::default()),
             labels: (0..MAX_SLOTS)
                 .map(|i| LabelEntities {
                     group: ids[1 + i % 2],

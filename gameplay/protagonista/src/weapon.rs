@@ -714,12 +714,17 @@ impl FxRng {
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ArmsSet;
 
+/// ¿Está abierta la rueda de armas? Bloquea apuntado y disparo.
+#[derive(Resource, Default, Debug, Clone, Copy)]
+pub struct WeaponWheelOpen(pub bool);
+
 pub struct WeaponPlugin;
 
 impl Plugin for WeaponPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(crate::bullet_marks::BulletMarksPlugin)
             .init_resource::<Attachments>()
+            .init_resource::<WeaponWheelOpen>()
             .add_message::<SelectWeapon>()
             .init_resource::<SparkAssets>()
             .init_resource::<crate::config::DestructionConfig>()
@@ -838,6 +843,7 @@ pub fn update_aiming(
     mut weapons: Query<(&WeaponGroup, &mut Visibility)>,
     player: Query<&Transform, (With<PlayerCharacter>, Without<WeaponGroup>)>,
     attachments: Option<Res<Attachments>>,
+    wheel_open: Option<Res<WeaponWheelOpen>>,
     mut selects: MessageReader<SelectWeapon>,
     mut notice: MessageWriter<Notice>,
 ) {
@@ -900,13 +906,15 @@ pub fn update_aiming(
     {
         notice.write(Notice(format!("Recargando {}", grip.kind.short_label().to_lowercase())));
     }
+    let wheel_blocking = wheel_open.is_some_and(|w| w.0);
     let demo = demo().filter(|d| time.elapsed_secs() >= d.1);
-    aiming.0 = demo.is_some()
-        || grip.demo
-        || (*mode == CameraMode::ThirdPerson
-            && !grip.unarmed
-            && driving.0.is_none()
-            && (mouse.pressed(MouseButton::Right) || keys.pressed(KeyCode::KeyR)));
+    aiming.0 = !wheel_blocking
+        && (demo.is_some()
+            || grip.demo
+            || (*mode == CameraMode::ThirdPerson
+                && !grip.unarmed
+                && driving.0.is_none()
+                && (mouse.pressed(MouseButton::Right) || keys.pressed(KeyCode::KeyR))));
     // Depuración/capturas: la demo apunta a la fachada objetivo, siempre igual.
     if let Some((target, ..)) = demo && let (Ok(mut c), Ok(pt)) = (cam.single_mut(), player.single()) {
         let dir = target - (pt.translation + Vec3::Y * 1.6);
@@ -944,18 +952,22 @@ pub fn fire(
     mut materials: ResMut<Assets<StandardMaterial>>,
     player: Query<(Entity, &Transform), With<PlayerCharacter>>,
     cam: Query<&Transform, With<MainCamera>>,
-    (grip, cue, bloom, scripted, attachments): (
+    (grip, cue, bloom, scripted, attachments, wheel_open): (
         Res<GripState>,
         Option<Res<crate::game::FireCue>>,
         Option<Res<crate::feel::FeelBloom>>,
         Option<Res<crate::game::Scripted>>,
         Option<Res<Attachments>>,
+        Option<Res<WeaponWheelOpen>>,
     ),
     mut ammo: ResMut<Ammo>,
     (mut crimes, mut shots, mut notice): (MessageWriter<crate::crime::Crime>, MessageWriter<ShotFired>, MessageWriter<Notice>),
     people: Query<(&Transform, Option<&Pedestrian>), Or<(With<Pedestrian>, With<RocketboxPed>)>>,
 ) {
     *cooldown = (*cooldown - time.delta_secs()).max(0.0);
+    if wheel_open.is_some_and(|w| w.0) {
+        return;
+    }
     let demo_fire = !*demo_fired && demo().is_some_and(|d| cue.map_or(time.elapsed_secs() >= d.2, |c| c.0));
     if demo_fire {
         *demo_fired = true;

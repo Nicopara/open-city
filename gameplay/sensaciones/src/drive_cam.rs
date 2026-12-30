@@ -34,6 +34,20 @@ const VERTICAL_SNAP_M: f32 = 3.0;
 /// Límites de la adaptación parcial a la pendiente del terreno y al cabeceo/balanceo del coche.
 const MAX_TILT_PITCH_RAD: f32 = 0.24;
 const MAX_TILT_ROLL_RAD: f32 = 0.14;
+/// Frenada suave: muelle lento y casi crítico (sin tirón).
+const BRAKE_SPRING_HZ: f32 = 1.2;
+const BRAKE_SPRING_DAMPING: f32 = 0.95;
+/// FOV lento (sin rebote): subida y bajada.
+const FOV_UP_HZ: f32 = 1.5;
+const FOV_DOWN_HZ: f32 = 1.8;
+const FOV_DAMPING: f32 = 1.0;
+/// Distancia al foco: el mismo muelle lento al acercar y al alejar.
+const DISTANCE_HZ: f32 = 2.2;
+const DISTANCE_DAMPING: f32 = 0.9;
+/// Retraso longitudinal al acelerar (m): la cámara se queda atrás y luego sigue.
+pub const LAG_MAX_M: f32 = 1.4;
+const LAG_SPRING_HZ: f32 = 1.3;
+const LAG_SPRING_DAMPING: f32 = 0.9;
 
 /// Intensidad de la cámara de acción (Ajustes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -211,6 +225,8 @@ pub struct DriveCamFrame {
     pub focus_height_m: f32,
     /// Desplazamiento lateral del foco sobre el eje derecho del coche (m).
     pub lateral_m: f32,
+    /// Retraso longitudinal del foco detrás del coche (m): crece al acelerar y vuelve después.
+    pub lag_m: f32,
     /// Campo de visión vertical (rad).
     pub fov_rad: f32,
     /// Velocidad normalizada hacia delante (`0..1.25`).
@@ -233,6 +249,7 @@ impl Default for DriveCamFrame {
             focus_y_m: 0.6,
             focus_height_m: 0.6,
             lateral_m: 0.0,
+            lag_m: 0.0,
             fov_rad: BASE_FOV_DEG.to_radians(),
             speed_ratio: 0.0,
             brake_blend: 0.0,
@@ -257,6 +274,8 @@ pub struct DriveCamera {
     brake: FloatSpring,
     push: FloatSpring,
     nitro: FloatSpring,
+    lag: FloatSpring,
+    prev_car_y: f32,
     rumble: f32,
     rumble_time: f32,
     prev_gear: i8,
@@ -287,6 +306,8 @@ impl DriveCamera {
             brake: FloatSpring::new(0.0),
             push: FloatSpring::new(0.0),
             nitro: FloatSpring::new(0.0),
+            lag: FloatSpring::new(0.0),
+            prev_car_y: 0.0,
             rumble: 0.0,
             rumble_time: 0.0,
             prev_gear: 1,
@@ -323,12 +344,20 @@ impl DriveCamera {
         };
         let nitro_target = if input.nitro && input.speed_ms >= -0.5 { 1.0 } else { 0.0 };
         let rumble_target = speed_rumble_envelope(input.speed_ms, input.max_speed_ms, input.grounded);
+        // Retraso longitudinal: solo aceleración hacia delante (frenar o ir marcha atrás no).
+        let lag_target = {
+            let accel = (input.accel_ms2.max(0.0) / 8.0).clamp(0.0, 1.0);
+            let gate = if input.speed_ms >= -0.2 { 1.0 } else { 0.0 };
+            LAG_MAX_M * (gain * accel * gate).clamp(0.0, 1.0)
+        };
 
         let first = !self.initialized;
         if first {
             self.brake.reset(brake_target);
             self.push.reset(push_target);
             self.nitro.reset(nitro_target);
+            self.lag.reset(lag_target);
+            self.prev_car_y = input.car_y;
             self.rumble = rumble_target;
             self.rumble_time = 0.0;
             self.prev_gear = input.gear;
@@ -337,7 +366,7 @@ impl DriveCamera {
             self.gear_pulse_strength = 0.0;
             self.gear_pulse_dir = 0.0;
         } else {
-            self.brake.step(brake_target, 6.0, 1.0, dt);
+            self.brake.step(brake_target, BRAKE_SPRING_HZ, BRAKE_SPRING_DAMPING, dt);
             self.push.step(push_target, 3.0, 0.78, dt);
             self.nitro.step(nitro_target, 3.6, 0.72, dt);
             self.rumble += (rumble_target - self.rumble) * (1.0 - (-dt * 4.0).exp());
@@ -476,9 +505,8 @@ impl DriveCamera {
             * (0.25 + 0.75 * forward_ratio))
         .clamp(-0.55, 0.55);
 
-        let follow_hz = (1.55 + gain * (0.35 + 0.85 * forward_ratio + 2.2 * brake_v)).clamp(1.2, 6.0);
-        let fov_hz = if fov_target < self.fov.value { 4.0 } else { 2.6 };
-        let dist_hz = if dist_target < self.distance.value { 4.5 } else { 2.2 };
+        let follow_hz = (1.55 + gain * (0.35 + 0.85 * forward_ratio + 0.6 * brake_v)).clamp(1.2, 3.2);
+        let fov_hz = if fov_target < self.fov.value { FOV_DOWN_HZ } else { FOV_UP_HZ };
 
         if first {
             self.fov.reset(fov_target);
@@ -495,12 +523,24 @@ impl DriveCamera {
             let err = wrap_pi(yaw_target - cur_yaw);
             self.yaw.step(cur_yaw + err, follow_hz, 0.78, dt);
             self.yaw.value = wrap_pi(self.yaw.value);
-            self.fov.step(fov_target, fov_hz, 0.76, dt);
-            self.distance.step(dist_target, dist_hz, 0.82, dt);
+            self.fov.step(fov_target, fov_hz, FOV_DAMPING, dt);
+            self.distance.step(dist_target, DISTANCE_HZ, DISTANCE_DAMPING, dt);
             self.pitch.step(pitch_target, 3.2, 0.80, dt);
             self.roll.step(roll_target, 2.8, 0.78, dt);
             self.lateral.step(lat_target, 2.6, 0.80, dt);
             self.height.step(height_target, 4.0, 0.85, dt);
+            // Retraso longitudinal: si hay teletransporte/salto grande se engancha a 0.
+            if (input.car_y - self.prev_car_y).abs() > VERTICAL_SNAP_M {
+                self.lag.reset(0.0);
+            } else {
+                self.lag.step(lag_target, LAG_SPRING_HZ, LAG_SPRING_DAMPING, dt);
+                if self.lag.value < 0.0 {
+                    self.lag.reset(0.0);
+                } else if self.lag.value > LAG_MAX_M {
+                    self.lag.reset(LAG_MAX_M);
+                }
+            }
+            self.prev_car_y = input.car_y;
             // Muelle vertical independiente sobre la Y del coche: absorbe badenes y aterrizajes.
             if (input.car_y - self.vertical.value).abs() > VERTICAL_SNAP_M {
                 self.vertical.reset(input.car_y);
@@ -524,6 +564,7 @@ impl DriveCamera {
             focus_y_m: focus_y,
             focus_height_m: focus_y - input.car_y,
             lateral_m: self.lateral.value,
+            lag_m: self.lag.value,
             fov_rad: self.fov.value.clamp(45_f32.to_radians(), 96_f32.to_radians()),
             speed_ratio: forward_ratio,
             brake_blend: brake_v,
@@ -650,6 +691,111 @@ mod tests {
         let mut rev = setup(false, -4.0);
         let rev_f = run(&mut cam3, &mut rev, 0.6);
         assert!(rev_f.brake_blend < 0.05, "marcha atrás no pega: {}", rev_f.brake_blend);
+    }
+
+    #[test]
+    fn braking_blend_distance_and_fov_move_smoothly_without_overshoot() {
+        let mut cam = DriveCamera::new();
+        let mut cruise_in = cruise(DriveCamIntensity::Normal);
+        let _ = cam.step(&cruise_in);
+        let cruise_f = run(&mut cam, &mut cruise_in, 2.0);
+        let brake_in = DriveCamInput {
+            speed_ms: 35.0,
+            max_speed_ms: 56.0,
+            throttle: -1.0,
+            brake: 1.0,
+            ..Default::default()
+        };
+        let mut frames = Vec::new();
+        for _ in 0..150 {
+            frames.push(cam.step(&brake_in));
+        }
+        let settled = *frames.last().unwrap();
+        assert!((frames[147].brake_blend - settled.brake_blend).abs() < 1e-3, "asentado");
+        assert!(settled.brake_blend > 0.99, "{}", settled.brake_blend);
+        assert!(frames[17].brake_blend > 0.2 && frames[17].brake_blend < 0.9, "frena con muelle, no de golpe: {}", frames[17].brake_blend);
+
+        let mut prev_brake = cruise_f.brake_blend;
+        let mut prev_dist = cruise_f.distance_m;
+        let mut prev_fov = cruise_f.fov_rad;
+        let (mut max_db, mut max_dd, mut max_df) = (0.0_f32, 0.0_f32, 0.0_f32);
+        for f in &frames {
+            max_db = max_db.max((f.brake_blend - prev_brake).abs());
+            max_dd = max_dd.max((f.distance_m - prev_dist).abs());
+            max_df = max_df.max((f.fov_rad - prev_fov).abs());
+            assert!(f.brake_blend >= prev_brake - 1e-4, "brake monótono: {prev_brake} -> {}", f.brake_blend);
+            assert!(f.brake_blend <= 1.0 + 1e-4, "sin sobreimpulso: {}", f.brake_blend);
+            assert!(f.distance_m <= prev_dist + 0.01, "distancia baja: {prev_dist} -> {}", f.distance_m);
+            assert!(f.distance_m >= settled.distance_m - 0.03, "sin pasarse: {} vs {}", f.distance_m, settled.distance_m);
+            assert!(f.fov_rad <= prev_fov + 1e-4, "fov baja monótono: {prev_fov} -> {}", f.fov_rad);
+            assert!(f.fov_rad >= settled.fov_rad - 1e-3, "sin sobreimpulso de FOV: {} vs {}", f.fov_rad, settled.fov_rad);
+            prev_brake = f.brake_blend;
+            prev_dist = f.distance_m;
+            prev_fov = f.fov_rad;
+        }
+        assert!(max_db < 0.10, "salto de frenada: {max_db}");
+        assert!(max_dd < 0.25, "salto de distancia: {max_dd}");
+        assert!(max_df < 0.03, "salto de FOV: {max_df}");
+    }
+
+    #[test]
+    fn acceleration_lags_the_camera_behind_and_recovers() {
+        let dt = 1.0 / 60.0;
+        let mut cam = DriveCamera::new();
+        let mut cruise_in = DriveCamInput {
+            speed_ms: 20.0,
+            max_speed_ms: 56.0,
+            throttle: 1.0,
+            dt,
+            ..Default::default()
+        };
+        let _ = cam.step(&cruise_in);
+        let cruising = run(&mut cam, &mut cruise_in, 1.0);
+        assert!(cruising.lag_m.abs() < 0.02, "sin aceleración no hay retraso: {}", cruising.lag_m);
+
+        // Acelerar fuerte: crece acotado y no aparece de golpe.
+        let accel = DriveCamInput { accel_ms2: 8.0, ..cruise_in };
+        let first = cam.step(&accel);
+        assert!(first.lag_m < LAG_MAX_M * 0.15, "no instantáneo: {}", first.lag_m);
+        let mut max_lag = 0.0_f32;
+        for _ in 0..120 {
+            let f = cam.step(&accel);
+            assert!(f.lag_m >= 0.0 && f.lag_m <= LAG_MAX_M + 1e-4, "acotado: {}", f.lag_m);
+            max_lag = max_lag.max(f.lag_m);
+        }
+        assert!(max_lag > LAG_MAX_M * 0.85, "crece cerca del tope: {max_lag}");
+        assert!(max_lag <= LAG_MAX_M + 1e-4);
+
+        // Al dejar de acelerar vuelve cerca de 0 con muelle.
+        let mut coast = DriveCamInput { accel_ms2: 0.0, throttle: 0.0, ..cruise_in };
+        let after = run(&mut cam, &mut coast, 3.0);
+        assert!(after.lag_m < 0.05, "vuelve cerca de 0: {}", after.lag_m);
+
+        // Frenar no genera retraso hacia delante; marcha atrás tampoco.
+        let mut brake = DriveCamInput {
+            speed_ms: 35.0,
+            accel_ms2: -8.0,
+            throttle: -1.0,
+            brake: 1.0,
+            dt,
+            ..Default::default()
+        };
+        let mut cam2 = DriveCamera::new();
+        let _ = cam2.step(&brake);
+        let braked = run(&mut cam2, &mut brake, 1.0);
+        assert!(braked.lag_m < 0.01, "frenar no retrasa hacia delante: {}", braked.lag_m);
+        let mut rev = DriveCamInput { speed_ms: -3.0, accel_ms2: 8.0, throttle: 1.0, dt, ..Default::default() };
+        let mut cam3 = DriveCamera::new();
+        let _ = cam3.step(&rev);
+        let reversed = run(&mut cam3, &mut rev, 1.0);
+        assert!(reversed.lag_m < 0.01, "marcha atrás no: {}", reversed.lag_m);
+
+        // Un salto grande (teletransporte) engancha el retraso a 0 sin NaN.
+        let mut jump = DriveCamInput { car_y: 4.0, ..accel };
+        let f = cam.step(&jump);
+        assert!(f.lag_m.abs() < 1e-4 && f.lag_m.is_finite());
+        jump.car_y = 0.0;
+        let _ = cam.step(&jump);
     }
 
     #[test]

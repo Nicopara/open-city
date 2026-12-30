@@ -359,7 +359,7 @@ pub fn probar(
                 && r.saw_body_hidden
                 && r.saw_crosshair_hidden
                 && r.saw_hud_hidden
-                && (r.wide_fov_deg - 60.0).abs() < 2.5,
+                && (r.wide_fov_deg - 50.0).abs() < 2.5,
             &format!(
                 "mira abierta: activa={}, visor={}, cuerpo oculto={}, mira CS oculta={}, HUD oculta={}, FOV {:.1}°",
                 r.saw_scope_active,

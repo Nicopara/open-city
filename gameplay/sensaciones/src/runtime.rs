@@ -904,6 +904,7 @@ pub struct FeelRuntime {
     walk_bob_speed: f32,
     ads_hold: [f32; 5],
     stance_vignette: f32,
+    speed_vignette: f32,
     pub postfx_quality_tier: u32,
     pub last_output: FeelStepOutput,
 }
@@ -952,6 +953,7 @@ impl FeelRuntime {
             walk_bob_speed: 0.0,
             ads_hold: [0.0; 5],
             stance_vignette: 0.0,
+            speed_vignette: 0.0,
             postfx_quality_tier: 2,
             last_output: FeelStepOutput::default(),
         }
@@ -1014,6 +1016,11 @@ impl FeelRuntime {
 
     pub fn set_stance_vignette(&mut self, v: f32) {
         self.stance_vignette = v.clamp(0.0, 1.0);
+    }
+
+    /// Viñeta al coger velocidad con el coche (0..1); se suma a las demás como postura/ADS.
+    pub fn set_speed_vignette(&mut self, v: f32) {
+        self.speed_vignette = v.clamp(0.0, 1.0);
     }
 
     // ---------------------------------------------------------------- API principal
@@ -1635,6 +1642,15 @@ impl FeelRuntime {
                 [0.0; 4],
             );
         }
+        if self.speed_vignette > 0.001 {
+            self.channels.add_postfx(
+                0.0,
+                Vec2::splat(0.5),
+                0.0,
+                self.speed_vignette,
+                [0.0; 4],
+            );
+        }
         if self.ads_hold[0] > 0.001 {
             self.channels.add_postfx(
                 self.ads_hold[4] * self.ads_hold[0],
@@ -1999,6 +2015,41 @@ mod tests {
         assert_eq!(f.step(0.016, &basis).postfx.vignette, 0.0);
         f.set_stance_vignette(2.0);
         assert!((f.step(0.016, &basis).postfx.vignette - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn speed_vignette_merges_with_stance_and_ads_and_clears() {
+        let mut f = FeelRuntime::new();
+        let basis = CameraBasis::default();
+        f.set_speed_vignette(0.4);
+        let s = f.step(0.016, &basis);
+        assert!(
+            (s.postfx.vignette - 0.4).abs() < 1e-4,
+            "viñeta de velocidad sola: {}",
+            s.postfx.vignette
+        );
+
+        f.set_stance_vignette(0.08);
+        f.set_ads_hold_modulation(1.0, 1.0, 0.28, 0.0, 0.0);
+        let s = f.step(0.016, &basis);
+        assert!(
+            (s.postfx.vignette - 0.76).abs() < 1e-4,
+            "se suma a postura y ADS: {}",
+            s.postfx.vignette
+        );
+
+        f.set_speed_vignette(2.0);
+        assert_eq!(f.step(0.016, &basis).postfx.vignette, 1.0, "se satura en 1");
+
+        f.set_speed_vignette(-1.0);
+        f.set_stance_vignette(0.0);
+        f.set_ads_hold_modulation(0.0, 1.0, 0.0, 0.0, 0.0);
+        let s = f.step(0.016, &basis);
+        assert_eq!(s.postfx.vignette, 0.0, "se limpia al poner 0");
+
+        f.set_speed_vignette(0.5);
+        f.reset();
+        assert_eq!(f.step(0.016, &basis).postfx.vignette, 0.0, "reset lo limpia");
     }
 
     #[test]

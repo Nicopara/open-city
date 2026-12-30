@@ -27,7 +27,8 @@ pub struct FeelPostFx {
     pub flash: Vec4,
     /// RGB del arco direccional.
     pub dir_color: Vec4,
-    /// x: nivel de calidad (0 baja, 1 media, 2 alta, 3 épica), y: multiplicador global de calidad.
+    /// x: nivel de calidad (0 baja, 1 media, 2 alta, 3 épica), y: multiplicador global de calidad,
+    /// z: aspecto de la ventana (ancho/alto; ≤ 0 usa 16:9), w: libre.
     pub quality: Vec4,
 }
 

@@ -3,13 +3,13 @@
 //! Se guardan en `ajustes.json`, junto a las partidas (`crate::save_files::folder`), un momento
 //! después de cambiarlos. Lo que falte, esté mal escrito o se salga de lo permitido vuelve a su
 //! valor de fábrica sin tocar lo demás. Los modos automáticos (`crate::modes`) ni los leen ni los
-//! escriben, salvo que se les dé una carpeta con `OC_SAVES`. Lo que se fije con una variable (`OC_VOLUME`, `OC_MUTE`, `OC_SACUDIDA`, `OC_CALIDAD`, `OC_CAMARA_ACCION`, `OC_CAMARA_INTENSIDAD`)
+//! escriben, salvo que se les dé una carpeta con `OC_SAVES`. Lo que se fije con una variable (`OC_VOLUME`, `OC_MUTE`, `OC_SACUDIDA`, `OC_CALIDAD`, `OC_FOV`, `OC_CAMARA_ACCION`, `OC_CAMARA_INTENSIDAD`)
 //! vale para esa vez y no se guarda, salvo que se cambie jugando.
 //!
 //! El volumen y la sacudida viven donde siempre ([`SoundBank`], [`CameraShake`]) porque también se
 //! cambian con M, +/− y K; aquí se copian para guardarlos.
 
-pub use gameplay::settings::{MOUSE_RANGE, Settings};
+pub use gameplay::settings::{FOV_RANGE, MOUSE_RANGE, Settings};
 use crate::quality::Quality;
 use crate::save_files;
 use crate::shake::CameraShake;
@@ -45,6 +45,10 @@ fn load() -> Files {
         volume: env("OC_VOLUME").and_then(|v| v.parse::<f32>().ok()).map_or(stored.volume, |v| v.clamp(0.0, 1.0)),
         muted: stored.muted || std::env::var_os("OC_MUTE").is_some(),
         shake: env("OC_SACUDIDA").map_or(stored.shake, |v| v != "0"),
+        fov: env("OC_FOV")
+            .and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| FOV_RANGE.contains(v))
+            .unwrap_or(stored.fov),
         action_camera: env("OC_CAMARA_ACCION").map_or(stored.action_camera, |v| v != "0"),
         action_camera_intensity: env("OC_CAMARA_INTENSIDAD")
             .and_then(|v| DriveCamIntensity::from_key(&v))

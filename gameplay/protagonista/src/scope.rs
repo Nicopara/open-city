@@ -7,7 +7,8 @@
 //!   persona a pie + sin menú/pausa + arma en la mano), aplica la rueda al zoom variable,
 //!   dispara la patada del retroceso con `ShotFired` y avanza los muelles. Saca
 //!   [`ScopeView`] para que la cámara y la mira CS lean el FOV y el estado `scoped`.
-//! - [`sync_scope`] (PostUpdate): inserta/actualiza o quita el componente `RifleScope`.
+//! - [`sync_scope`] (PostUpdate): actualiza `RifleScope` in situ, lo inserta si falta o lo
+//!   quita cuando la mira se cierra.
 //!
 //! Reset duro al cambiar de arma o salir de la vista local; sin mira y con el fundido a
 //! cero no se toca nada.
@@ -289,9 +290,9 @@ fn sync_scope(
     view: Res<ScopeView>,
     settings: Option<Res<Settings>>,
     mut commands: Commands,
-    cam: Query<(Entity, Option<&RifleScope>), With<MainCamera>>,
+    mut cam: Query<(Entity, Option<&mut RifleScope>), With<MainCamera>>,
 ) {
-    let Ok((e, current)) = cam.single() else { return };
+    let Ok((e, current)) = cam.single_mut() else { return };
     if !view.frame.active {
         if current.is_some() {
             commands.entity(e).remove::<RifleScope>();
@@ -305,9 +306,17 @@ fn sync_scope(
         b: Vec4::new(f.outer_radius, f.vignette_opacity, f.eyebox.x, f.eyebox.y),
         c: Vec4::new(f.signed_defocus, f.iris, f.cross_scale, if lite { 1.0 } else { 0.0 }),
     };
-    let changed = current.is_none_or(|c| c.a != next.a || c.b != next.b || c.c != next.c);
-    if changed {
-        commands.entity(e).insert(next);
+    match current {
+        Some(mut current) => {
+            if current.a != next.a || current.b != next.b || current.c != next.c {
+                current.a = next.a;
+                current.b = next.b;
+                current.c = next.c;
+            }
+        }
+        None => {
+            commands.entity(e).insert(next);
+        }
     }
 }
 
@@ -348,6 +357,66 @@ mod tests {
         });
     }
 
+    #[derive(Resource, Default)]
+    struct ScopeWatch {
+        added: u32,
+        present: u32,
+        changed_frames: u32,
+        last: Option<RifleScope>,
+    }
+
+    fn watch_scope(
+        mut w: ResMut<ScopeWatch>,
+        added: Query<(), Added<RifleScope>>,
+        current: Query<&RifleScope, With<MainCamera>>,
+    ) {
+        if !added.is_empty() {
+            w.added += 1;
+        }
+        if let Ok(c) = current.single() {
+            w.present += 1;
+            if w.last.is_some_and(|l| l.a != c.a || l.b != c.b || l.c != c.c) {
+                w.changed_frames += 1;
+            }
+            w.last = Some(*c);
+        } else {
+            w.last = None;
+        }
+    }
+
+    #[test]
+    fn zoom_keeps_rifle_scope_hanging_and_mutates_it_in_place() {
+        let mut app = app_with_scope();
+        app.init_resource::<ScopeWatch>();
+        app.add_systems(Last, watch_scope);
+        for _ in 0..30 {
+            app.update();
+        }
+        assert!(cam_scope(&mut app).is_some(), "la lente está colgada al abrir");
+        let last = cam_scope(&mut app);
+        {
+            let mut w = app.world_mut().resource_mut::<ScopeWatch>();
+            w.added = 0;
+            w.present = 0;
+            w.changed_frames = 0;
+            w.last = last;
+        }
+        for _ in 0..9 {
+            wheel(&mut app, 1.0);
+            app.update();
+            assert!(cam_scope(&mut app).is_some(), "la lente sigue colgada en cada fotograma de zoom");
+        }
+        for _ in 0..120 {
+            app.update();
+            assert!(cam_scope(&mut app).is_some(), "la lente sigue colgada mientras asienta el zoom");
+        }
+        let w = app.world().resource::<ScopeWatch>();
+        assert!(w.present >= 129, "presente todos los fotogramas de zoom: {}", w.present);
+        assert_eq!(w.added, 0, "no se vuelve a insertar mientras dura el zoom");
+        assert!(w.changed_frames >= 5, "los uniformes se actualizan in situ: {}", w.changed_frames);
+        assert!(app.world().resource::<ScopeView>().zoom_norm > 0.9);
+    }
+
     #[test]
     fn aiming_with_sniper_opens_the_scope_and_hangs_the_material() {
         let mut app = app_with_scope();
@@ -358,7 +427,7 @@ mod tests {
         assert!(view.active && view.frame.active, "mira abierta");
         assert!(view.frame.vignette_opacity > 0.9 && view.frame.iris > 0.9);
         assert!(view.frame.hide_body);
-        assert!((view.target_fov_rad.to_degrees() - 60.0).abs() < 1.5, "{}", view.target_fov_rad.to_degrees());
+        assert!((view.target_fov_rad.to_degrees() - 50.0).abs() < 1.5, "{}", view.target_fov_rad.to_degrees());
         let mat = cam_scope(&mut app).expect("RifleScope colgado de la cámara");
         assert!(mat.a.z > 1.0 && mat.b.y > 0.9 && mat.c.y > 0.9);
         assert_eq!(mat.c.w, 0.0, "calidad alta: sin modo lite");

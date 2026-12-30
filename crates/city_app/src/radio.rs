@@ -451,6 +451,7 @@ fn spawn_panel(mut commands: Commands, radio: Res<Radio>) {
 fn show_panel(
     time: Res<Time<Real>>,
     paused: Option<Res<crate::hud::Paused>>,
+    scope: Option<Res<crate::scope::ScopeView>>,
     mut radio: ResMut<Radio>,
     mut panel: Query<&mut Visibility, With<Panel>>,
     mut names: Query<(&StationLabel, &mut TextColor)>,
@@ -461,7 +462,8 @@ fn show_panel(
         radio.last_song = now;
         radio.shown_s = SHOWN_S;
     }
-    let show = radio.shown_s > 0.0 && radio.car.is_some() && !crate::hud::is_paused(&paused);
+    let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
+    let show = radio.shown_s > 0.0 && radio.car.is_some() && !crate::hud::is_paused(&paused) && !scoped;
     if show {
         radio.shown_s -= time.delta_secs();
     }

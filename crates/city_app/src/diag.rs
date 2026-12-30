@@ -311,7 +311,7 @@ impl Plugin for DiagPlugin {
             use crate::{player, prueba_protagonista as pp};
             app.insert_resource(EscenaPrueba)
                 .init_resource::<pp::Protagonista>()
-                .add_systems(Update, (pp::posar.after(player::player_input).before(player::third_person_camera), pp::retratar.after(player::third_person_camera), pp::anotar.after(pp::posar)));
+                .add_systems(Update, (pp::posar.after(player::player_input).after(player::step_sprint).before(player::third_person_camera), pp::retratar.after(player::third_person_camera), pp::anotar.after(pp::posar)));
         } else if crate::prueba_flotan::activa() {
             app.insert_resource(EscenaPrueba)
                 .init_resource::<crate::prueba_flotan::Flotan>()
@@ -320,7 +320,7 @@ impl Plugin for DiagPlugin {
             use crate::{boarding::enter_exit_vehicle, player::player_input, prueba_reglas as pr};
             app.insert_resource(EscenaPrueba)
                 .init_resource::<pr::Reglas>()
-                .add_systems(Update, (pr::probar.before(teclas).before(enter_exit_vehicle).before(crate::weapon::ExplosionSet), pr::andar.after(player_input)));
+                .add_systems(Update, (pr::probar.before(teclas).before(enter_exit_vehicle).before(crate::weapon::ExplosionSet), pr::andar.after(player_input).after(crate::player::step_sprint)));
         } else if prueba_retardo() {
             app.insert_resource(EscenaPrueba)
                 .init_resource::<Retardo>()
@@ -329,7 +329,7 @@ impl Plugin for DiagPlugin {
         } else if prueba_explosion() {
             app.insert_resource(EscenaPrueba).init_resource::<Reaccion>().add_systems(Last, contar_explosiones).add_systems(Update, probar_reaccion.before(teclas).before(crate::weapon::ExplosionSet));
         } else if prueba_paseo() {
-            app.insert_resource(EscenaPrueba).add_systems(Update, probar_paseo.after(crate::player::player_input).before(teclas));
+            app.insert_resource(EscenaPrueba).add_systems(Update, probar_paseo.after(crate::player::player_input).after(crate::player::step_sprint).before(teclas));
         } else if prueba_monumento() {
             app.insert_resource(EscenaPrueba).add_systems(Update, probar_monumento.before(teclas));
         } else if prueba_derrumbe() {
@@ -1420,14 +1420,14 @@ fn probar_paseo(
     time: Res<Time>,
     real: Res<Time<Real>>,
     mut vida: ResMut<PlayerHealth>,
-    mut jugador: Query<(&mut city_physics::character::MoveIntent, &mut Transform), With<city_physics::character::PlayerCharacter>>,
+    mut jugador: Query<(&mut city_physics::character::MoveIntent, &mut Transform, Option<&mut city_physics::character::MoveBlend>), With<city_physics::character::PlayerCharacter>>,
     mut st: Local<(usize, f32, String)>,
     mut salir: MessageWriter<AppExit>,
 ) {
     use bevy::render::view::screenshot::{save_to_disk, Screenshot};
     const LIMITE_S: f32 = 13.0;
     *vida = PlayerHealth::default();
-    let Ok((mut intent, mut t)) = jugador.single_mut() else { return };
+    let Ok((mut intent, mut t, mut blend)) = jugador.single_mut() else { return };
     if real.elapsed_secs_f64() < CALENTAMIENTO_S {
         return;
     }
@@ -1444,6 +1444,11 @@ fn probar_paseo(
     }
     let falta = Vec2::new(x, z) - t.translation.xz();
     *intent = city_physics::character::MoveIntent { direction: Vec3::new(falta.x, 0.0, falta.y).normalize_or_zero(), run: true, jump: false, crouch: false };
+    // Captura: corre a plena velocidad sin esperar el armado del sprint.
+    if let Some(b) = blend.as_deref_mut() {
+        b.run = 1.0;
+        b.crouch = 0.0;
+    }
     let tarda = ahora - st.1 > LIMITE_S;
     if falta.length() < 0.8 || tarda {
         let _ = std::fs::create_dir_all("logs");

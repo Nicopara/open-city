@@ -15,7 +15,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, MouseWheel};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 use city_feel::{DriveCamInput, DriveCamera, FloatSpring};
-use city_physics::character::{MoveIntent, PlayerCharacter, FLOAT_HEIGHT_M, FOLIAGE};
+use city_physics::character::{MoveBlend, MoveIntent, PlayerCharacter, FLOAT_HEIGHT_M, FOLIAGE};
 use city_physics::vehicle::{Vehicle, VehicleIntent, VehicleSpec};
 use city_stream::{PortalPart, PortalPartKind, ViewerPos};
 
@@ -40,6 +40,22 @@ pub const FOV_SPEED_START_MS: f32 = 1.8;
 pub const FOV_SPEED_FULL_MS: f32 = 5.0;
 /// Máximo que abre el FOV al correr (rad; 8°).
 pub const FOV_SPEED_BOOST_RAD: f32 = 8.0 * std::f32::consts::PI / 180.0;
+/// Muelle crítico lento del FOV (a pie, ADS, mira y cámara clásica de conducción):
+/// cualquier cambio de estado es una transición casi imperceptible y sin rebote.
+pub const FOV_SPRING_HZ: f32 = 1.4;
+pub const FOV_SPRING_DAMPING: f32 = 1.0;
+
+/// Agachado a pie: rapidez del peso 0..1 (1/s); ~0,4 s de transición.
+pub const CROUCH_RATE: f32 = 6.0;
+/// Correr con compromiso (estilo Destiny 2):
+/// - pulsar Mayús arma el sprint; si se suelta antes de `SPRINT_WINDUP_S`, no pasa nada.
+/// - al completar el armado queda comprometido `SPRINT_COMMIT_S`: aunque se suelte,
+///   el peso sigue subiendo.
+/// - el peso sube 0→1 en `SPRINT_ENTER_S` y baja en `SPRINT_EXIT_S`, con smoothstep.
+pub const SPRINT_WINDUP_S: f32 = 0.18;
+pub const SPRINT_COMMIT_S: f32 = 0.28;
+pub const SPRINT_ENTER_S: f32 = 0.55;
+pub const SPRINT_EXIT_S: f32 = 0.45;
 
 /// Agachado a pie: `on` lo alterna la tecla C; `weight` suaviza 0..1 para la
 /// cámara, la animación y la viñeta.
@@ -47,6 +63,50 @@ pub const FOV_SPEED_BOOST_RAD: f32 = 8.0 * std::f32::consts::PI / 180.0;
 pub struct Crouching {
     pub on: bool,
     pub weight: f32,
+}
+
+/// Fase del sprint a pie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SprintPhase {
+    /// Sin correr: el peso baja hacia 0.
+    #[default]
+    Idle,
+    /// Mayús pulsado, esperando el armado; si se suelta antes, no se corre.
+    Windup,
+    /// Corriendo: el peso sube hacia 1 y el compromiso corre en cuenta atrás.
+    Engaged,
+}
+
+/// Estado del sprint con compromiso: `weight` es el peso suavizado que lee la
+/// física (`MoveBlend.run`).
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct Sprint {
+    pub phase: SprintPhase,
+    /// Tiempo en el armado (s) o compromiso restante (s).
+    pub timer: f32,
+    progress: f32,
+    pub weight: f32,
+    /// Duraciones ajustables (por defecto las constantes).
+    pub windup_s: f32,
+    pub commit_s: f32,
+}
+
+impl Default for Sprint {
+    fn default() -> Self {
+        Self {
+            phase: SprintPhase::Idle,
+            timer: 0.0,
+            progress: 0.0,
+            weight: 0.0,
+            windup_s: SPRINT_WINDUP_S,
+            commit_s: SPRINT_COMMIT_S,
+        }
+    }
+}
+
+fn smoothstep01(x: f32) -> f32 {
+    let t = x.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 /// Muelles de la transición de apuntado de la cámara: FOV, distancia y hombro.
@@ -94,6 +154,8 @@ impl Plugin for PlayerPlugin {
         app.init_resource::<CameraMode>()
             .init_resource::<Driving>()
             .init_resource::<Crouching>()
+            .init_resource::<Sprint>()
+            .init_resource::<crate::ads_blur::AdsMaskState>()
             .init_resource::<crate::respawn::RespawnGrace>()
             .add_message::<ToggleDoor>()
             .add_message::<Notice>()
@@ -102,11 +164,12 @@ impl Plugin for PlayerPlugin {
             .add_systems(
                 Update,
                 (
+                    ensure_move_blend,
                     attach_player_visual,
                     cursor_grab,
                     toggle_camera_mode,
                     (crate::boarding::enter_exit_vehicle, crate::boarding::leave_wreck, crate::boarding::thrown_off, crate::boarding::right_overturned).chain(),
-                    (player_input, step_crouch, wade_through_hedges).chain(),
+                    (player_input, step_crouch, wade_through_hedges, step_sprint).chain(),
                     crate::respawn::settle,
                     interact,
                     smooth_player_facing,
@@ -116,7 +179,24 @@ impl Plugin for PlayerPlugin {
                     .chain()
                     .run_if(crate::game::not_paused),
             )
-            .add_systems(PostUpdate, show_notices);
+            .add_systems(
+                PostUpdate,
+                (
+                    show_notices,
+                    crate::ads_blur::tag_player_meshes.before(TransformSystems::Propagate),
+                    crate::ads_blur::step_ads_blur
+                        .after(crate::feel::apply_camera)
+                        .before(TransformSystems::Propagate),
+                ),
+            );
+    }
+}
+
+/// El cuerpo físico del jugador necesita `MoveBlend` para que la velocidad
+/// salga de los pesos suavizados de agachado y sprint.
+fn ensure_move_blend(mut commands: Commands, players: Query<Entity, (With<PlayerCharacter>, Without<MoveBlend>)>) {
+    for e in &players {
+        commands.entity(e).insert(MoveBlend::default());
     }
 }
 
@@ -216,16 +296,109 @@ pub fn player_input(
     }
 }
 
-/// Suaviza el peso de agachado hacia su objetivo (10 Hz, dt real).
-pub fn step_crouch(real: Option<Res<Time<Real>>>, time: Res<Time>, mut crouching: ResMut<Crouching>) {
+/// Suaviza el peso de agachado hacia su objetivo (`CROUCH_RATE` Hz, dt real)
+/// y lo escribe en `MoveBlend.crouch` para que la física frene con la misma curva.
+pub fn step_crouch(
+    real: Option<Res<Time<Real>>>,
+    time: Res<Time>,
+    mut crouching: ResMut<Crouching>,
+    mut players: Query<&mut MoveBlend, With<PlayerCharacter>>,
+) {
     let dt = real.map_or_else(|| time.delta_secs(), |r| r.delta_secs()).clamp(0.0, 0.05);
     let target = f32::from(crouching.on);
-    crouching.weight += (target - crouching.weight) * (1.0 - (-dt * 10.0).exp());
+    crouching.weight += (target - crouching.weight) * (1.0 - (-dt * CROUCH_RATE).exp());
+    for mut blend in &mut players {
+        blend.crouch = crouching.weight;
+    }
+}
+
+/// Sprint con armado y compromiso: el peso suavizado (smoothstep) se escribe en
+/// `MoveBlend.run` y la velocidad real de Tnua sale de ahí. Se cancela al soltar
+/// el movimiento, agacharse, apuntar, conducir o salir de tercera persona; al
+/// soltar apuntarse/agacharse, si Mayús sigue pulsado vuelve a armarse.
+pub fn step_sprint(
+    real: Option<Res<Time<Real>>>,
+    time: Res<Time>,
+    mut sprint: ResMut<Sprint>,
+    mut players: Query<(&MoveIntent, Option<&mut MoveBlend>), With<PlayerCharacter>>,
+    aiming: Option<Res<crate::weapon::Aiming>>,
+    driving: Option<Res<Driving>>,
+    mode: Option<Res<CameraMode>>,
+) {
+    let dt = real.map_or_else(|| time.delta_secs(), |r| r.delta_secs()).clamp(0.0, 0.05);
+    let aiming_now = aiming.is_some_and(|a| a.0);
+    let driving_now = driving.is_some_and(|d| d.0.is_some());
+    let third_person = mode.is_none_or(|m| *m == CameraMode::ThirdPerson);
+
+    for (intent, blend) in &mut players {
+        let moving = intent.direction.x.hypot(intent.direction.z) > 1e-4;
+        let crouching = intent.crouch;
+        let hard_cancel = aiming_now || driving_now || !third_person || crouching;
+        let can_hold = intent.run && moving && !hard_cancel;
+
+        let (mut phase, mut timer) = (sprint.phase, sprint.timer);
+        match phase {
+            SprintPhase::Idle => {
+                if can_hold {
+                    phase = SprintPhase::Windup;
+                    timer = 0.0;
+                }
+            }
+            SprintPhase::Windup => {
+                if can_hold {
+                    timer += dt;
+                    if timer >= sprint.windup_s {
+                        phase = SprintPhase::Engaged;
+                        timer = sprint.commit_s;
+                    }
+                } else {
+                    phase = SprintPhase::Idle;
+                    timer = 0.0;
+                }
+            }
+            SprintPhase::Engaged => {
+                if hard_cancel {
+                    phase = SprintPhase::Idle;
+                    timer = 0.0;
+                } else if can_hold {
+                    timer = (timer - dt).max(0.0);
+                } else if timer > 0.0 {
+                    // Comprometido: aunque se suelten Mayús o las teclas, sigue subiendo.
+                    timer = (timer - dt).max(0.0);
+                    if timer <= 0.0 {
+                        phase = SprintPhase::Idle;
+                    }
+                } else {
+                    phase = SprintPhase::Idle;
+                }
+            }
+        }
+        sprint.phase = phase;
+        sprint.timer = timer;
+
+        if phase == SprintPhase::Engaged {
+            sprint.progress = (sprint.progress + dt / SPRINT_ENTER_S).min(1.0);
+        } else {
+            sprint.progress = (sprint.progress - dt / SPRINT_EXIT_S).max(0.0);
+        }
+        sprint.weight = smoothstep01(sprint.progress);
+        if let Some(mut blend) = blend {
+            blend.run = sprint.weight;
+        }
+    }
 }
 
 /// Cuánto baja el punto de mira de la cámara según el peso de agachado (m, ≤ 0).
 pub fn crouch_camera_offset(weight: f32) -> f32 {
     -CROUCH_CAMERA_DROP_M * weight.clamp(0.0, 1.0)
+}
+
+/// Foco de la cámara en coche: la Y suavizada del coche, el desplazamiento lateral
+/// sobre su eje derecho y el retraso longitudinal `lag_m` detrás de su rumbo horizontal.
+pub fn driving_focus(car: Vec3, focus_y_m: f32, lateral_m: f32, lag_m: f32, heading_yaw: f32) -> Vec3 {
+    let forward_h = Vec3::new(-heading_yaw.sin(), 0.0, -heading_yaw.cos());
+    let right = Vec3::new(heading_yaw.cos(), 0.0, -heading_yaw.sin());
+    Vec3::new(car.x, focus_y_m, car.z) + right * lateral_m - forward_h * lag_m
 }
 
 /// Grados de FOV que suma la velocidad horizontal a pie (estilo Destiny 2):
@@ -320,18 +493,26 @@ fn spawn_notice_text(mut commands: Commands) {
     ));
 }
 
-fn show_notices(time: Res<Time>, mut reader: MessageReader<Notice>, mut q: Query<(&mut Text, &mut NoticeText, &mut Visibility)>) {
+fn show_notices(
+    time: Res<Time>,
+    scope: Option<Res<crate::scope::ScopeView>>,
+    mut reader: MessageReader<Notice>,
+    mut q: Query<(&mut Text, &mut NoticeText, &mut Visibility)>,
+) {
     let Ok((mut text, mut n, mut vis)) = q.single_mut() else { return };
     let now = time.elapsed_secs();
     if let Some(Notice(msg)) = reader.read().last() {
         info!("{msg}");
         text.0 = msg.clone();
         n.until = now + 3.0;
-        *vis = Visibility::Inherited;
     } else if n.until > 0.0 && now > n.until {
         text.0.clear();
         n.until = 0.0;
-        *vis = Visibility::Hidden;
+    }
+    let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
+    let want = if n.until > 0.0 && !scoped { Visibility::Inherited } else { Visibility::Hidden };
+    if *vis != want {
+        *vis = want;
     }
 }
 
@@ -531,8 +712,8 @@ pub fn third_person_camera(
             let frame = rig.camera.step(&input);
             c.yaw = frame.yaw;
             c.pitch = frame.pitch;
-            let right = Vec3::new(heading_yaw.cos(), 0.0, -heading_yaw.sin());
-            let focus = Vec3::new(vt.translation.x, frame.focus_y_m, vt.translation.z) + right * frame.lateral_m;
+            let focus = driving_focus(vt.translation, frame.focus_y_m, frame.lateral_m, frame.lag_m, heading_yaw);
+
             let rot = Quat::from_euler(EulerRot::YXZ, frame.yaw, frame.pitch, frame.roll);
             let filter = SpatialQueryFilter::from_excluded_entities([pe, target_e]).with_mask(!FOLIAGE);
             let at = obstacles.place(focus, focus, rot, frame.distance_m, dt_real, &mut rig.reach, &filter);
@@ -576,7 +757,7 @@ pub fn third_person_camera(
         }
         let dt = time.delta_secs();
         let (hz, damping) = (crate::weapon::AIM_SPRING_HZ, crate::weapon::AIM_SPRING_DAMPING);
-        let fov_now = springs.fov.step(want_fov, hz, damping, dt);
+        let fov_now = springs.fov.step(want_fov, FOV_SPRING_HZ, FOV_SPRING_DAMPING, dt);
         if let Projection::Perspective(p) = &mut *proj {
             p.fov = fov_now;
         }
@@ -659,7 +840,7 @@ pub fn third_person_camera(
     }
     let dt = time.delta_secs();
     let (hz, damping) = (crate::weapon::AIM_SPRING_HZ, crate::weapon::AIM_SPRING_DAMPING);
-    let fov_now = springs.fov.step(want_fov, hz, damping, dt);
+    let fov_now = springs.fov.step(want_fov, FOV_SPRING_HZ, FOV_SPRING_DAMPING, dt);
     if let Projection::Perspective(p) = &mut *proj {
         p.fov = fov_now;
     }
@@ -819,6 +1000,7 @@ mod tests {
     use std::time::Duration;
 
     const HZ: f64 = 60.0;
+    const HZ32: f32 = 60.0;
 
     fn key_app() -> App {
         let mut app = App::new();
@@ -828,9 +1010,38 @@ mod tests {
             .init_resource::<Driving>()
             .init_resource::<Crouching>()
             .add_systems(Update, (player_input, step_crouch).chain());
-        app.world_mut().spawn((MoveIntent::default(), PlayerCharacter));
+        app.world_mut().spawn((MoveIntent::default(), PlayerCharacter, MoveBlend::default()));
         app.world_mut().spawn((MainCamera { yaw: 0.0, pitch: 0.0 }, Transform::default()));
         app
+    }
+
+    fn sprint_app() -> App {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / HZ)))
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<CameraMode>()
+            .init_resource::<Driving>()
+            .init_resource::<Crouching>()
+            .init_resource::<Sprint>()
+            .insert_resource(crate::weapon::Aiming(false))
+            .add_systems(Update, (player_input, step_crouch, step_sprint).chain());
+        app.world_mut().spawn((MoveIntent::default(), PlayerCharacter, MoveBlend::default()));
+        app.world_mut().spawn((MainCamera { yaw: 0.0, pitch: 0.0 }, Transform::default()));
+        app
+    }
+
+    fn press(app: &mut App, key: KeyCode) {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);
+    }
+
+    fn release(app: &mut App, key: KeyCode) {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().reset(key);
+    }
+
+    fn blend(app: &mut App) -> MoveBlend {
+        let w = app.world_mut();
+        *w.query_filtered::<&MoveBlend, With<PlayerCharacter>>().single(w).unwrap()
     }
 
     fn tap(app: &mut App, key: KeyCode) {
@@ -891,12 +1102,146 @@ mod tests {
         }
         let w = app.world().resource::<Crouching>().weight;
         assert!((w - 1.0).abs() < 0.01, "sube a 1: {w}");
+        assert!((blend(&mut app).crouch - w).abs() < 1e-6, "MoveBlend.crouch sigue al peso");
         app.world_mut().resource_mut::<Crouching>().on = false;
         for _ in 0..(1.5 * HZ) as u32 {
             app.update();
         }
         let w = app.world().resource::<Crouching>().weight;
         assert!(w < 0.01, "baja a 0: {w}");
+        assert!((blend(&mut app).crouch - w).abs() < 1e-6);
+        // Transición suave: a los 0,4 s ya está casi agachado, sin saltos.
+        app.world_mut().resource_mut::<Crouching>().on = true;
+        let mut prev = 0.0;
+        let mut max_step = 0.0_f32;
+        for _ in 0..(0.4 * HZ) as u32 {
+            app.update();
+            let w = app.world().resource::<Crouching>().weight;
+            max_step = max_step.max((w - prev).abs());
+            prev = w;
+        }
+        assert!(prev > 0.85 && max_step < 0.11, "peso {prev}, salto máximo {max_step}");
+    }
+
+    #[test]
+    fn sprint_needs_windup_and_ignores_quick_taps() {
+        let mut app = sprint_app();
+        press(&mut app, KeyCode::KeyW);
+        press(&mut app, KeyCode::ShiftLeft);
+        for _ in 0..5 {
+            app.update();
+        }
+        assert_eq!(blend(&mut app).run, 0.0, "un toque corto no arranca el sprint");
+        release(&mut app, KeyCode::ShiftLeft);
+        for _ in 0..(0.5 * HZ) as usize {
+            app.update();
+        }
+        assert_eq!(blend(&mut app).run, 0.0);
+        // Mantener: arma, compromete y sube hasta 1 con pasos suaves y monótonos.
+        press(&mut app, KeyCode::ShiftLeft);
+        let mut prev = 0.0;
+        let mut max_step = 0.0_f32;
+        for _ in 0..(1.2 * HZ) as usize {
+            app.update();
+            let w = blend(&mut app).run;
+            max_step = max_step.max((w - prev).abs());
+            assert!(w >= prev - 1e-6, "sube monótono: {prev} -> {w}");
+            prev = w;
+        }
+        assert!(prev > 0.99, "peso completo: {prev}");
+        assert!(max_step < 0.06, "sin saltos de peso: {max_step}");
+    }
+
+    #[test]
+    fn sprint_commits_after_release_then_falls_smoothly() {
+        let mut app = sprint_app();
+        press(&mut app, KeyCode::KeyW);
+        press(&mut app, KeyCode::ShiftLeft);
+        for _ in 0..((SPRINT_WINDUP_S + 0.02) * HZ32).floor() as usize {
+            app.update();
+        }
+        app.update();
+        let before = blend(&mut app).run;
+        assert!(before > 0.0, "ya ha entrado en el sprint: {before}");
+        release(&mut app, KeyCode::ShiftLeft);
+        release(&mut app, KeyCode::KeyW);
+        // Comprometido: aunque se suelten Mayús y las teclas, el peso sigue subiendo.
+        for _ in 0..((SPRINT_COMMIT_S * 0.5) * HZ32) as usize {
+            app.update();
+        }
+        let during = blend(&mut app).run;
+        assert!(during > before, "compromiso: {before} -> {during}");
+        // Pasado el compromiso, al no haber Mayús ni teclas baja suave hasta 0 sin saltos.
+        for _ in 0..((SPRINT_COMMIT_S * 0.6) * HZ32) as usize {
+            app.update();
+        }
+        let mut prev = blend(&mut app).run;
+        let mut max_drop = 0.0_f32;
+        for _ in 0..((SPRINT_EXIT_S + 0.5) * HZ32) as usize {
+            app.update();
+            let w = blend(&mut app).run;
+            max_drop = max_drop.max((prev - w).abs());
+            assert!(w <= prev + 1e-4, "no repunta: {prev} -> {w}");
+            prev = w;
+        }
+        assert!(prev < 0.02, "vuelve a andar: {prev}");
+        assert!(max_drop < 0.07, "sin saltos de peso: {max_drop}");
+    }
+
+    #[test]
+    fn sprint_cancels_on_aim_crouch_driving_or_fly_and_rewinds() {
+        let mut app = sprint_app();
+        press(&mut app, KeyCode::KeyW);
+        press(&mut app, KeyCode::ShiftLeft);
+        for _ in 0..(1.0 * HZ) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run > 0.99, "corriendo: {}", blend(&mut app).run);
+        // Apuntar lo cancela suavemente.
+        app.world_mut().resource_mut::<crate::weapon::Aiming>().0 = true;
+        let mut prev = blend(&mut app).run;
+        for _ in 0..((SPRINT_EXIT_S + 0.3) * HZ32) as usize {
+            app.update();
+            let w = blend(&mut app).run;
+            assert!(w <= prev + 1e-6, "baja: {prev} -> {w}");
+            prev = w;
+        }
+        assert!(prev < 0.02, "cancelado apuntando: {prev}");
+        // Soltar el apuntado con Mayús aún pulsado vuelve a armar.
+        app.world_mut().resource_mut::<crate::weapon::Aiming>().0 = false;
+        for _ in 0..((SPRINT_WINDUP_S + SPRINT_ENTER_S + 0.3) * HZ32) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run > 0.95, "vuelve a armar: {}", blend(&mut app).run);
+        // Agacharse también lo quita (y el agachado frena suavemente).
+        tap(&mut app, KeyCode::KeyC);
+        for _ in 0..(1.0 * HZ) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run < 0.02, "agachado no corre: {}", blend(&mut app).run);
+        assert!(blend(&mut app).crouch > 0.95);
+        tap(&mut app, KeyCode::KeyC);
+        for _ in 0..((SPRINT_WINDUP_S + SPRINT_ENTER_S + 0.3) * HZ32) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run > 0.95, "al levantarse vuelve a armar: {}", blend(&mut app).run);
+        // Conducir y salir de tercera persona también lo rebajan.
+        let car = app.world_mut().spawn_empty().id();
+        app.insert_resource(Driving(Some(car)));
+        for _ in 0..((SPRINT_EXIT_S + 0.3) * HZ32) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run < 0.02, "conduciendo no corre: {}", blend(&mut app).run);
+        app.insert_resource(Driving(None));
+        for _ in 0..((SPRINT_WINDUP_S + SPRINT_ENTER_S + 0.3) * HZ32) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run > 0.95);
+        app.insert_resource(CameraMode::Fly);
+        for _ in 0..((SPRINT_EXIT_S + 0.3) * HZ32) as usize {
+            app.update();
+        }
+        assert!(blend(&mut app).run < 0.02, "en cámara libre no corre: {}", blend(&mut app).run);
     }
 
     #[test]
@@ -924,6 +1269,19 @@ mod tests {
         assert!((crouch_camera_offset(1.0) + 0.45).abs() < 1e-6);
         assert!((CAM_TARGET_OFFSET_M + crouch_camera_offset(1.0) - 0.15).abs() < 1e-6);
         assert_eq!(crouch_camera_offset(2.0), crouch_camera_offset(1.0), "tope 1");
+    }
+
+    #[test]
+    fn driving_focus_lags_behind_the_car() {
+        let car = Vec3::new(10.0, 0.0, -4.0);
+        // Rumbo 0: avance hacia -Z; retrasarse es hacia +Z.
+        let focus = driving_focus(car, 0.6, 0.0, 1.2, 0.0);
+        assert!((focus.z - (-4.0 + 1.2)).abs() < 1e-5, "detrás del coche: {focus:?}");
+        assert!((focus.y - 0.6).abs() < 1e-5 && (focus.x - 10.0).abs() < 1e-5);
+        // Rumbo π/2: avance hacia -X; el retraso suma +X y el lateral va sobre el eje derecho (-Z).
+        let focus = driving_focus(car, 0.6, 0.5, 1.0, std::f32::consts::FRAC_PI_2);
+        assert!((focus.x - 11.0).abs() < 1e-5, "detrás con rumbo girado: {focus:?}");
+        assert!((focus.z - (-4.5)).abs() < 1e-5, "lateral derecho: {focus:?}");
     }
 
     fn camera_app() -> App {
@@ -978,6 +1336,43 @@ mod tests {
     fn set_speed(app: &mut App, v: Vec3) {
         let w = app.world_mut();
         w.query_filtered::<&mut LinearVelocity, With<PlayerCharacter>>().single_mut(w).unwrap().0 = v;
+    }
+
+    #[test]
+    fn fov_spring_is_slow_without_overshoot() {
+        let mut app = camera_app();
+        let base = std::f32::consts::FRAC_PI_3;
+        run_frames(&mut app, 30);
+        assert!((camera_view(&mut app).0 - base).abs() < 1e-3);
+        // Escalón al correr: sube monótono y nunca pasa del objetivo.
+        set_speed(&mut app, Vec3::new(0.0, 0.0, -5.0));
+        let target = base + FOV_SPEED_BOOST_RAD;
+        let mut prev = camera_view(&mut app).0;
+        let mut slow_start = 0.0;
+        for i in 0..(1.5 * HZ) as usize {
+            app.update();
+            let fov = camera_view(&mut app).0;
+            assert!(fov >= prev - 1e-6, "sube monótono: {prev} -> {fov}");
+            assert!(fov <= target + 1e-5, "sin sobreimpulso: {fov} > {target}");
+            if i == 5 {
+                slow_start = fov;
+            }
+            prev = fov;
+        }
+        assert!(prev > base + 0.05, "no salta de golpe al primer fotograma: {slow_start}");
+        assert!(slow_start < target - 0.04, "arranque suave: {slow_start} vs {target}");
+        assert!((prev - target).abs() < 0.01, "asienta en 1,5 s: {prev} vs {target}");
+        // Al parar: baja monótono, sin rebote por debajo.
+        set_speed(&mut app, Vec3::ZERO);
+        let mut prev = camera_view(&mut app).0;
+        for _ in 0..(1.5 * HZ) as usize {
+            app.update();
+            let fov = camera_view(&mut app).0;
+            assert!(fov <= prev + 1e-6, "baja monótono: {prev} -> {fov}");
+            assert!(fov >= base - 1e-5, "sin rebote: {fov} < {base}");
+            prev = fov;
+        }
+        assert!((prev - base).abs() < 0.01);
     }
 
     #[test]

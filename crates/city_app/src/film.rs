@@ -418,7 +418,7 @@ pub(crate) fn direct(
     driving: Res<Driving>,
     mut life: ResMut<crate::hud::PlayerHealth>,
     mut cars: Query<(&mut Transform, &mut LinearVelocity, &mut AngularVelocity, &mut VehicleIntent, &city_physics::vehicle::VehicleSpec), Without<PlayerCharacter>>,
-    mut lead: Query<(&mut Transform, &mut LinearVelocity, &mut MoveIntent), With<PlayerCharacter>>,
+    mut lead: Query<(&mut Transform, &mut LinearVelocity, &mut MoveIntent, Option<&mut city_physics::character::MoveBlend>), With<PlayerCharacter>>,
     mut fired: Local<usize>,
     (mut called, visual, mut alert, mut chase): (Local<bool>, Option<Res<CarVisual>>, ResMut<Alert>, ResMut<Chase>),
 ) {
@@ -452,12 +452,18 @@ pub(crate) fn direct(
         } else if script.car.is_some() {
             *intent = VehicleIntent { brake: true, ..default() };
         }
-    } else if let Ok((mut at, mut speed, mut intent)) = lead.single_mut() {
+    } else if let Ok((mut at, mut speed, mut intent, mut blend)) = lead.single_mut() {
         if let Some(feet) = script.lead.filter(|_| !film.rolling) {
             (at.translation, speed.0) = (feet + Vec3::Y * (crate::city::ground(feet) + FLOAT_HEIGHT_M), Vec3::ZERO);
         }
         if film.rolling && !script.walk.is_empty() {
-            *intent = script.step_at(t, at.translation);
+            let step = script.step_at(t, at.translation);
+            *intent = step;
+            // Captura: la rampa del sprint no debe frenar el guion.
+            if let Some(b) = blend.as_deref_mut() {
+                b.run = f32::from(step.run);
+                b.crouch = 0.0;
+            }
         }
     }
     while film.rolling && let Some((_, from, to)) = script.missiles.get(*fired).filter(|m| t >= m.0) {

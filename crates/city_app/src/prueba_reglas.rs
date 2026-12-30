@@ -86,9 +86,14 @@ fn mira(mc: &mut MainCamera, ojo: &mut Transform) {
 }
 
 /// El paseo del jugador, después de leer el teclado.
-pub fn andar(r: Res<Reglas>, mut q: Query<&mut MoveIntent, With<PlayerCharacter>>) {
-    if let Ok(mut i) = q.single_mut() {
-        *i = MoveIntent { direction: r.andar, run: (15..=16).contains(&r.paso), jump: false, crouch: false };
+pub fn andar(r: Res<Reglas>, mut q: Query<(&mut MoveIntent, Option<&mut city_physics::character::MoveBlend>), With<PlayerCharacter>>) {
+    if let Ok((mut i, mut blend)) = q.single_mut() {
+        let run = (15..=16).contains(&r.paso);
+        *i = MoveIntent { direction: r.andar, run, jump: false, crouch: false };
+        if let Some(b) = blend.as_deref_mut() {
+            b.run = f32::from(run);
+            b.crouch = 0.0;
+        }
     }
 }
 

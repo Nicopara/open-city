@@ -10,7 +10,7 @@ struct FeelPostFx {
     vignette: vec4<f32>,
     flash: vec4<f32>,
     dir_color: vec4<f32>,
-    // x: nivel de calidad (0..3), y: multiplicador global de calidad.
+    // x: nivel de calidad (0..3), y: multiplicador global de calidad, z: aspecto de pantalla.
     quality: vec4<f32>,
 };
 
@@ -60,8 +60,12 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     }
 
     if (fx.vignette.x > 0.002) {
-        let vig = smoothstep(0.32, 1.05, dist);
-        col = col * (1.0 - vig * fx.vignette.x * 0.72);
+        // Distancia radial normalizada al aspecto: las esquinas valen 1 y el centro 0.
+        let aspect = select(16.0 / 9.0, fx.quality.z, fx.quality.z > 0.0);
+        let vig_vec = vec2<f32>((uv.x - fx.blur.y) * aspect, uv.y - fx.blur.z);
+        let vig_d = length(vig_vec) / length(vec2<f32>(aspect * 0.5, 0.5));
+        let vig = smoothstep(0.30, 1.0, vig_d);
+        col = col * (1.0 - vig * fx.vignette.x * 0.9);
     }
 
     if (fx.flash.a > 0.001) {

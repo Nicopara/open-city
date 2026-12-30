@@ -89,8 +89,8 @@ impl Default for ScopeSpec {
         Self {
             uses_scope: true,
             variable_zoom: true,
-            wide_fov_deg: 60.0,
-            narrow_fov_deg: 28.0,
+            wide_fov_deg: 50.0,
+            narrow_fov_deg: 22.0,
             ads_fov_deg: 60.0,
             radius_wide: 0.23,
             // Radio estrecho de referencia a 16:9; en `step` se deriva del área
@@ -605,9 +605,9 @@ mod tests {
     #[test]
     fn fov_ramps_from_wide_to_narrow() {
         let spec = ScopeSpec::default();
-        assert!((target_fov(&spec, 0.0) - 60.0).abs() < 1e-4);
-        assert!((target_fov(&spec, 0.5) - 44.0).abs() < 1e-4);
-        assert!((target_fov(&spec, 1.0) - 28.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 0.0) - 50.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 0.5) - 36.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 1.0) - 22.0).abs() < 1e-4);
         let bad = ScopeSpec { wide_fov_deg: 0.0, ads_fov_deg: 55.0, ..spec };
         assert_eq!(target_fov(&bad, 0.5), 55.0);
         let clamp_low = ScopeSpec { wide_fov_deg: 2.0, narrow_fov_deg: 1.5, ..spec };

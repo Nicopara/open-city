@@ -21,13 +21,22 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
   Secuencias (`FeelSequence`) y presets por nombre (`FeelRuntime::trigger_preset`).
 - **Post-FX de pantalla**: `FeelPostFx` (`city_render/src/feel_postfx.wesl`) en un `FullscreenMaterial`
   de Bevy: desenfoque radial por calidad (Baja/Media/Alta → 4/8/16 muestras), aberración cromática,
-  viñeta, destello de impacto y arco direccional de daño. Se ordena después de `SpeedBlur` y antes
-  de `tonemapping`, y solo se inserta en la cámara mientras algún efecto esté activo.
+  viñeta, destello de impacto y arco direccional de daño. La viñeta normaliza la distancia radial
+  al aspecto de la ventana (`quality.z`, respaldo 16:9) para que las esquinas valgan 1 y se
+  oscurezcan de verdad (`1 − vig·fuerza·0,9`; ADS 0,28 → ~25 %). Se ordena después de `SpeedBlur` y
+  antes de `tonemapping`, y solo se inserta en la cámara mientras algún efecto esté activo;
+  mientras lo está, `sync_postfx` muta el componente in situ (sin reinsertarlo cada fotograma).
 - **Viñetas, FOV a pie y agacharse**: viñeta al apuntar (0,28, `ADS_VIGNETTE_STRENGTH`; se
-  anula mientras la mira del francotirador está activa) y al agacharse (0,08, `CROUCH_VIGNETTE`,
-  escalada por el peso de `Crouching`). FOV dinámico a pie: +8° al correr (`speed_fov_boost_rad`,
-  rampa suave 1,8→5,0 m/s; sin boost apuntando o con la mira), suavizado por un muelle crítico
-  lento (`FOV_SPRING_HZ = 1,4`, `FOV_SPRING_DAMPING = 1,0`) sin sobreimpulso. El aterrizaje duro
+  anula mientras la mira del francotirador está activa), al agacharse (0,08, `CROUCH_VIGNETTE`,
+  escalada por el peso de `Crouching`) y al coger velocidad con el coche
+  (`driving_speed_vignette`: 0 bajo el 35 % de la velocidad máxima, hasta 0,38 al 95 %; escala con
+  la máxima y entra/sale a 2,5 Hz). FOV dinámico a pie: `speed_fov_boost_rad(speed, base_fov)`
+  (+8° al correr a 60° de base, escala con el FOV elegido; rampa suave 1,8→5,0 m/s; sin boost
+  apuntando o con la mira). El FOV base sale de `Settings.fov` (60..=110°, por defecto 60°,
+  Ajustes → Campo de visión (FOV), clave `"fov"` y `OC_FOV`). Agacharse estrecha la vista con su
+  propio offset (−4° a 60° escalado con el FOV base) y su muelle crítico (1,8 Hz). Todo se suaviza
+  con el muelle crítico único (`FOV_SPRING_HZ = 2,4`, `FOV_SPRING_DAMPING = 1,0`) sin
+  sobreimpulso. El aterrizaje duro
   del coche añade desenfoque radial proporcional a la dureza (0 a 0,30 desde 3,5 m/s, 0,3 s).
 - **Conmoción auditiva**: filtro paso bajo de corte vivo (`MuffledClip` + `LiveLowPass` sobre
   `BltFilter` de rodio) para los efectos del juego y motor/derrape/ambiente/sirena/lluvia, con curva
@@ -60,11 +69,16 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
     (`prueba_protagonista`, `film.rs`, paseo) fuerzan `MoveBlend` para no esperar la rampa.
   - `figures.rs` no cambia: sus umbrales de velocidad (`RUN_FROM`/`RUN_UNTIL`) mezclan
     idle→andar→correr solos con la velocidad real que produce la rampa.
-- **FOV suave**: `AimCameraSprings.fov` usa `FOV_SPRING_HZ = 1,4` y `FOV_SPRING_DAMPING = 1,0`
-  (crítico, sin sobreimpulso) tanto a pie/ADS/mira como en la cámara clásica de conducción; el
-  objetivo `want_fov` no cambia (`speed_fov_boost_rad` + apuntado/mira). Distancia y hombro del
-  apuntado siguen con `AIM_SPRING_HZ/DAMPING` (5,0, 0,7). Cualquier cambio de estado es una
-  transición lenta y monótona.
+- **FOV suave y transición ADS única**: `AimCameraSprings` (FOV, distancia, hombro y FOV de
+  agachado), `GripState.aim_spring`, el desenfoque y la viñeta ADS usan el mismo muelle crítico
+  (`AIM_SPRING_HZ = 2,4`, `AIM_SPRING_DAMPING = 1,0`; `FOV_SPRING_HZ/DAMPING` son alias de esas
+  constantes), tanto a pie/ADS/mira como en la cámara clásica de conducción. Así cámara, FOV,
+  arma, blur y viñeta se mueven en una sola transición monótona, sin escalones ni sobreimpulso.
+  El objetivo `want_fov` combina el FOV base de `Settings.fov`, el boost de velocidad escalado, el
+  offset de agachado (`crouch_fov_offset_rad`, muelle crítico propio a `CROUCH_FOV_SPRING_HZ = 1,8`)
+  y el apuntado/mira. Cámara ADS normal: distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525)
+  y FOV 0,68 rad (~39°); el lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado
+  (−0,85, 0,18). El zoom de la mira conserva sus propios muelles.
 - **Cámara de acción al conducir** (`city_feel::DriveCamera`): seguimiento con inercia, FOV que
   sube con velocidad/aceleración/nitro y baja al frenar, acercamiento y rigidez al frenar («pegarse
   detrás»), retraso longitudinal al acelerar (la cámara se queda detrás y luego sigue), balanceo y
@@ -169,7 +183,7 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
 
 ## Viñetas, FOV a pie y agacharse
 
-- **Viñeta ADS**: `weapon::GripState::aim_weight()` (muelle 5 Hz/0,7) alimenta
+- **Viñeta ADS**: `weapon::GripState::aim_weight()` (muelle crítico 2,4 Hz/1,0) alimenta
   `set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,28`; se desvanece sola al soltar y se
   anula mientras `ScopeView.active` está activo (el visor dibuja su propia viñeta).
 - **Viñeta de agachado**: `player::Crouching { on, weight }` (C a pie, peso suavizado a 6 Hz, ~0,4 s
@@ -179,12 +193,21 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
   existente y respeta `OC_FEEL=0`. `Crouching.weight` se escribe también en `MoveBlend.crouch` para
   que la velocidad frene con la misma curva. Agachado: 1,2 m/s, sin salto, cámara −0,45 m y clip
   `crouch` del protagonista; se levanta al conducir o salir de tercera persona.
-- **FOV dinámico a pie y muelle lento**: `speed_fov_boost_rad` (0 por debajo de 1,8 m/s,
-  smoothstep hasta +8° a 5,0 m/s, solo velocidad horizontal) se suma al FOV base en
+- **Viñeta de velocidad en coche**: `driving_speed_vignette(speed_ms, max_speed_ms)` en
+  `collect_driving_cues` (0 por debajo del 35 % de la velocidad máxima, smoothstep hasta
+  `SPEED_VIGNETTE_MAX = 0,38` al 95 %; misma fracción da la misma viñeta y a igualdad de km/h un
+  coche más rápido da menos). Se suaviza a 2,5 Hz (`DrivingCueTimers`), se pasa cada fotograma a
+  `FeelRuntime::set_speed_vignette` y se suma con postura/ADS; sin coche vuelve a 0.
+- **FOV dinámico a pie y muelle lento**: `speed_fov_boost_rad(speed_ms, base_fov_rad)` (0 por
+  debajo de 1,8 m/s, smoothstep hasta `FOV_SPEED_BOOST_RAD` a 5,0 m/s, solo velocidad horizontal;
+  escala con el FOV base: 8° a 60°, 12° a 90°, factor acotado 0,5..=2×) se suma al FOV base en
   `third_person_camera` si no se apunta, no se apunta con el lanzamisiles y la mira no está activa.
-  `AimCameraSprings.fov` lo suaviza con `FOV_SPRING_HZ = 1,4` y `FOV_SPRING_DAMPING = 1,0`
-  (crítico, sin sobreimpulso): la respuesta al escalón es monótona y se asienta en ~1,5 s. La
-  cámara clásica de conducción usa el mismo muelle para su FOV.
+  El FOV base sale de `Settings.fov` (`FOV_RANGE = 60..=110°`, pasos de 5°, por defecto 60°).
+  `AimCameraSprings.fov` lo suaviza con `FOV_SPRING_HZ = 2,4` y `FOV_SPRING_DAMPING = 1,0`
+  (crítico, sin sobreimpulso): la respuesta al escalón es monótona. Agacharse añade
+  `crouch_fov_offset_rad` (−4° a 60° escalado con el FOV base, según `Crouching.weight`) con su
+  propio `crouch_fov` crítico a 1,8 Hz antes del muelle final; se anula con la mira abierta.
+  La cámara clásica de conducción usa el mismo muelle para su FOV.
 - **Blur radial al aterrizar**: en `collect_driving_cues`, con `impact = (-min_vy).clamp(1,5,
   12,0)` se calcula `harsh = ((impact − 3,5) / 8,5).clamp(0,1)`; si `harsh > 0` se lanza un
   `RadialBlur` de `0,30 · harsh` durante 0,3 s: nada en aterrizajes suaves (< 3,5 m/s), ~0,15 a
@@ -224,7 +247,7 @@ no se aplica (el cuerpo ya se oculta).
 
 | Tecla o variable | Qué hace |
 | --- | --- |
-| `C` (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m y viñeta de postura (~0,08); transición de ~0,4 s (6 Hz); se levanta al conducir o en cámara libre |
+| `C` (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m, viñeta de postura (~0,08) y FOV −4° suaves; transición de ~0,4 s (6 Hz); se levanta al conducir o en cámara libre |
 | Mayús (a pie) | Correr con armado (`0,18 s`), compromiso (`0,28 s`) y rampa smoothstep (`0,55 s` subir / `0,45 s` bajar); un toque corto no dispara la acción |
 | `1`–`4` / `5` | Armas: lanzamisiles, rifle, pistola, francotirador (con mira) / manos vacías |
 | `K` / ajustes de sacudida / `OC_SACUDIDA=0` | Enciende o apaga la sacudida de cámara (unificado con `CameraShake`); también apaga el rumor de velocidad y su vibración de mando |
@@ -235,6 +258,7 @@ no se aplica (el cuerpo ya se oculta).
 | `OC_REDUCE_FLASHES=1` | Reduce la intensidad de los destellos de pantalla (accesibilidad) |
 | `OC_FEEL_BLOOM=0` | Apaga la dispersión de tiro por ráfaga |
 | Ajustes → Cámara de acción / Intensidad | Enciende/apaga la cámara de acción y elige Suave/Normal/Marcada (la intensidad también escala el rumor de alta velocidad; apagada no hay rumor) |
+| Ajustes → Campo de visión (FOV) / `"fov"` / `OC_FOV=60..110` | FOV vertical a pie (grados, pasos de 5°, por defecto 60°); el boost al correr y el estrechamiento al agacharse escalan con él |
 | `OC_CAMARA_ACCION=0`, `OC_CAMARA_INTENSIDAD=suave\|normal\|marcada` | Fija la cámara de acción para ese arranque |
 | `OC_PRUEBA=feel OC_TITULO=0` | Ejecuta la prueba automática completa: deja `logs/feel.txt` y `logs/feel-*.png` y sale |
 | `OC_PRUEBA=scope OC_TITULO=0` | Prueba la mira del francotirador, zoom, lente al 33 %, HUD oculta/restaurada, patada, viñetas ADS/agachado y blur radial; deja `logs/scope.txt`, `logs/scope-*.png` y `logs/showcase-*.png` y sale |
@@ -264,15 +288,17 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 - Retroceso del arma: muelles `FloatSpring` de empuje en Z y subida de boca sobre el modelo del arma
   y las manos (por IK). Dispersión de ráfaga opcional (`FeelBloom`, máximo 1,6° en disco, decae rápido;
   `OC_FEEL_BLOOM=0` la apaga).
-- Apuntado (ADS): el peso del arma y la transición de cámara (FOV, distancia y hombro) los mueve un
-  `FloatSpring` (5 Hz, amortiguación 0,7), con un ligero rebote al entrar y al salir en vez de una
-  interpolación lineal.
+- Apuntado (ADS): el peso del arma, la transición de cámara (FOV, distancia y hombro), el
+  desenfoque y la viñeta los mueven el mismo `FloatSpring` crítico (2,4 Hz, amortiguación 1,0):
+  una transición monótona sin escalones ni rebote. La cámara pasa al hombro izquierdo/arriba
+  (−0,75, 0,525) a 1,8 m y FOV 0,68 rad (~39°); el lanzamisiles usa (−0,85, 0,18), 3,05 m y 0,90 rad.
 - Conducción: golpe de nitro al arrancar (FOV + blur radial breve), microimpulso de cambio de marcha,
   vibración leve de neumáticos en derrape (`drift`), compresión de suspensión al aterrizar de un salto
   (con `grounded` y velocidad vertical; si la caída supera 3,5 m/s añade blur radial 0..0,30 según la
   dureza), golpes/baches (`Bump`), rumor continuo de alta velocidad
-  (cámara en la cámara de acción y haptics en el mando) y pulso de entrada de la cámara lenta `C`
-  con curva `AnticipationDip`.
+  (cámara en la cámara de acción y haptics en el mando), viñeta de velocidad que crece con la
+  velocidad normalizada por la máxima del coche (`driving_speed_vignette`, suavizada a 2,5 Hz) y
+  pulso de entrada de la cámara lenta `C` con curva `AnticipationDip`.
 - Choques del coche que conduces (`CollisionStart` por encima de 5 m/s, con cooldown) y piezas que caen:
   las grandes generan un `Shockwave` (con anillo color polvo) cuyo frente sacude la cámara al llegar,
   con guarda anti-duplicado que no vuelve a empujar cuerpos dentro del radio de una `Explosion` reciente
@@ -284,7 +310,8 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 ## Pruebas
 
 - `cargo test -p city_feel`: comprobaciones numéricas de referencia, curvas, muelles
-  independientes de FPS, prioridad de hitstop y tokens, cooldown, post-FX, haptics, ondas y
+  independientes de FPS, prioridad de hitstop y tokens, cooldown, post-FX, haptics, ondas,
+  viñeta de velocidad que se suma a postura/ADS y se limpia, y
   cámara de acción de conducción (FOV, frenada suave sin sobreimpulso, retraso longitudinal al
   acelerar acotado y recuperado, derrape, cambios de marcha, intensidad, FPS y
   rumor de velocidad: umbral 50→88 % de la velocidad máxima, coches con distinta punta, suelo/aire,
@@ -292,9 +319,13 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 - `cargo test -p city_physics`: `MoveBlend`/`speed_scale_blended` continuo y `feed_character` con
   o sin componente.
 - `cargo test -p gameplay --lib`: sprint (toque corto, armado, compromiso, rampa monótona sin
-  saltos, cancelación por apuntar/agacharse/conducir/cámara libre y re-armado), FOV crítico lento
-  sin sobreimpulso, viñeta ADS 0,28, `blur_strength`/`CharacterBlur` según `aim_weight` y
-  `ScopeView`, capas y materiales del jugador, y la HUD oculta/restaurada con la mira.
+  saltos, cancelación por apuntar/agacharse/conducir/cámara libre y re-armado), muelle crítico
+  único del apuntado/cámara (FOV, distancia y hombro monótonos y sincronizados), FOV de agacharse
+  y boost escalado con el FOV base, `Settings.fov` (rango/roundtrip/almacenaje), viñeta ADS 0,28
+  y viñeta de velocidad en coche (monótona, umbral, escala con la máxima e integración),
+  mutación in situ de `RifleScope`/`FeelPostFx`/`CharacterBlur` sin reinserciones cada fotograma,
+  `blur_strength`/`CharacterBlur` según `aim_weight` y `ScopeView`, capas y materiales del jugador,
+  y la HUD oculta/restaurada con la mira.
 - `cargo test -p city_app --lib feel`: restauración limpia de cámara, composición del reloj,
   inserción/eliminación del material post-FX, paso bajo de conmoción (bypass transparente y atenuación)
   y envolvente de haptics de alta velocidad (cero bajo el umbral, en el aire o sin cámara de acción;

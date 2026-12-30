@@ -18,7 +18,7 @@ use crate::city::Card;
 use crate::hud::{Clock, Paused};
 use crate::quality::Quality;
 use crate::savegame::{LoadGameRequest, SaveGameRequest, SaveOutcome};
-use crate::settings::{Settings, MOUSE_RANGE};
+use crate::settings::{FOV_RANGE, Settings, MOUSE_RANGE};
 use crate::shake::CameraShake;
 use crate::sound::SoundBank;
 use avian3d::prelude::{Physics, PhysicsTime};
@@ -63,6 +63,7 @@ pub enum Item {
     Fullscreen,
     Volume,
     Mouse,
+    Fov,
     InvertY,
     Shake,
     ActionCamera,
@@ -81,6 +82,7 @@ impl Item {
                 | Item::Fullscreen
                 | Item::Volume
                 | Item::Mouse
+                | Item::Fov
                 | Item::InvertY
                 | Item::Shake
                 | Item::ActionCamera
@@ -138,6 +140,7 @@ impl Menu {
                 Fullscreen,
                 Volume,
                 Mouse,
+                Fov,
                 InvertY,
                 Shake,
                 ActionCamera,
@@ -316,6 +319,7 @@ fn input(
             Item::Fullscreen => settings.fullscreen = !settings.fullscreen,
             Item::InvertY => settings.invert_y = !settings.invert_y,
             Item::Mouse => settings.mouse = slide(settings.mouse, to, 0.1, MOUSE_RANGE),
+            Item::Fov => settings.fov = slide(settings.fov, to, 5.0, FOV_RANGE),
             Item::Volume => {
                 if let Some(bank) = &mut bank {
                     let v = bank.volume().0;
@@ -429,7 +433,7 @@ fn input(
             exit.write(AppExit::Success);
         }
         // Intro en el volumen o el ratón no hace nada: van con las flechas o la barra.
-        Some(item @ (Item::Quality | Item::Fullscreen | Item::InvertY | Item::Shake | Item::ActionCamera | Item::ActionCameraIntensity | Item::CrosshairColor | Item::CrosshairOutline | Item::CrosshairStyle)) => {
+        Some(item @ (Item::Quality | Item::Fullscreen | Item::Fov | Item::InvertY | Item::Shake | Item::ActionCamera | Item::ActionCameraIntensity | Item::CrosshairColor | Item::CrosshairOutline | Item::CrosshairStyle)) => {
             change(&mut menu, item, Change::Step(1))
         }
         Some(Item::Volume | Item::Mouse) | None => {}
@@ -592,6 +596,11 @@ mod tests {
         assert_eq!(slide(0.8, Change::To(0.0), 0.1, MOUSE_RANGE), 0.2);
         assert_eq!(slide(0.8, Change::To(0.52), 0.05, 0.0..=1.0), 0.5);
         assert_eq!(slide(0.8, Change::To(1.0), 0.1, MOUSE_RANGE), 3.0);
+        // Campo de visión: pasos de 5° dentro de 60..=110.
+        assert_eq!(step(60.0, 1, 5.0, FOV_RANGE), 65.0);
+        assert_eq!(step(110.0, 1, 5.0, FOV_RANGE), 110.0);
+        assert_eq!(step(60.0, -1, 5.0, FOV_RANGE), 60.0);
+        assert_eq!(slide(65.0, Change::To(0.5), 5.0, FOV_RANGE), 85.0);
     }
 
     /// Las teclas de verdad, por el sistema entero.
@@ -663,7 +672,7 @@ mod tests {
             app.world_mut().resource_mut::<ButtonInput<KeyCode>>().reset(k);
         }
         app.world_mut().resource_mut::<Menu>().open(Screen::Settings);
-        for _ in 0..6 {
+        for _ in 0..7 {
             tap(&mut app, KeyCode::ArrowDown);
         }
         assert_eq!(app.world().resource::<Menu>().selected(), Some(Item::ActionCamera));
@@ -703,8 +712,8 @@ mod tests {
             app.world_mut().resource_mut::<ButtonInput<KeyCode>>().reset(k);
         }
         app.world_mut().resource_mut::<Menu>().open(Screen::Settings);
-        // Calidad, Pantalla, Volumen, Ratón, Invertir, Sacudida, Cámara, Intensidad → Color de la mira.
-        for _ in 0..8 {
+        // Calidad, Pantalla, Volumen, Ratón, FOV, Invertir, Sacudida, Cámara, Intensidad → Color de la mira.
+        for _ in 0..9 {
             tap(&mut app, KeyCode::ArrowDown);
         }
         assert_eq!(app.world().resource::<Menu>().selected(), Some(Item::CrosshairColor));
@@ -726,5 +735,42 @@ mod tests {
             app.world().resource::<Settings>().crosshair_style,
             city_crosshair::ReticleBehaviour::Dynamic
         );
+    }
+
+    #[test]
+    fn keyboard_changes_fov_setting_in_five_degree_steps() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .init_resource::<Menu>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<AccumulatedMouseMotion>()
+            .init_resource::<Settings>()
+            .add_message::<crate::menu_view::Clicked>()
+            .add_message::<SaveGameRequest>()
+            .add_message::<LoadGameRequest>()
+            .add_systems(Update, input);
+        fn tap(app: &mut App, k: KeyCode) {
+            app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(k);
+            app.update();
+            app.world_mut().resource_mut::<ButtonInput<KeyCode>>().reset(k);
+        }
+        app.world_mut().resource_mut::<Menu>().open(Screen::Settings);
+        app.world_mut().resource_mut::<Menu>().select(Item::Fov);
+        assert_eq!(app.world().resource::<Settings>().fov, 60.0);
+        for _ in 0..3 {
+            tap(&mut app, KeyCode::ArrowRight);
+        }
+        assert_eq!(app.world().resource::<Settings>().fov, 75.0);
+        tap(&mut app, KeyCode::Enter);
+        assert_eq!(app.world().resource::<Settings>().fov, 80.0, "Intro también suma un escalón");
+        for _ in 0..10 {
+            tap(&mut app, KeyCode::ArrowRight);
+        }
+        assert_eq!(app.world().resource::<Settings>().fov, 110.0, "tope superior");
+        for _ in 0..20 {
+            tap(&mut app, KeyCode::ArrowLeft);
+        }
+        assert_eq!(app.world().resource::<Settings>().fov, 60.0, "tope inferior");
     }
 }

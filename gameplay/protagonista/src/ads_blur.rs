@@ -98,10 +98,10 @@ pub fn step_ads_blur(
     driving: Option<Res<Driving>>,
     mode: Option<Res<CameraMode>>,
     settings: Option<Res<Settings>>,
-    cam: Query<(Entity, &Transform, &Projection, Option<&CharacterBlur>), With<MainCamera>>,
+    mut cam: Query<(Entity, &Transform, &Projection, Option<&mut CharacterBlur>), With<MainCamera>>,
     mut mask_cams: Query<(&mut Transform, &mut Projection, &mut Camera), (With<AdsMaskCamera>, Without<MainCamera>)>,
 ) {
-    let Ok((cam_entity, cam_tf, cam_proj, existing)) = cam.single() else { return };
+    let Ok((cam_entity, cam_tf, cam_proj, existing)) = cam.single_mut() else { return };
     let third_person = mode.as_ref().is_none_or(|m| **m == CameraMode::ThirdPerson);
     let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
     let aim_weight = grip.as_ref().map_or(0.0, |g| g.aim_weight());
@@ -129,8 +129,15 @@ pub fn step_ads_blur(
         params: Vec4::new(strength, radius_px, aspect, height_px as f32),
         flags: Vec4::new(lite, high, 0.0, 0.0),
     };
-    if existing.is_none_or(|current| *current != blur) {
-        commands.entity(cam_entity).insert(blur);
+    match existing {
+        Some(mut current) => {
+            if *current != blur {
+                *current = blur;
+            }
+        }
+        None => {
+            commands.entity(cam_entity).insert(blur);
+        }
     }
 
     // Sin ventana (pruebas sin gráfica) no hay imagen de máscara que gestionar.
@@ -314,6 +321,65 @@ mod tests {
         app.insert_resource(GripState::test_with_aim(0.0));
         app.update();
         assert!(blur_of(&mut app).is_none(), "en cadera no hay desenfoque");
+    }
+
+    #[derive(Resource, Default)]
+    struct BlurWatch {
+        added: u32,
+        present: u32,
+        changed: u32,
+        last: Option<CharacterBlur>,
+    }
+
+    fn watch_blur(
+        mut w: ResMut<BlurWatch>,
+        added: Query<(), Added<CharacterBlur>>,
+        current: Query<&CharacterBlur, With<MainCamera>>,
+    ) {
+        if !added.is_empty() {
+            w.added += 1;
+        }
+        if let Ok(c) = current.single() {
+            w.present += 1;
+            if w.last != Some(*c) {
+                w.changed += 1;
+            }
+            w.last = Some(*c);
+        } else {
+            w.last = None;
+        }
+    }
+
+    #[test]
+    fn blur_mutates_in_place_while_aim_weight_changes() {
+        let mut app = app_with_ads();
+        app.init_resource::<BlurWatch>();
+        app.add_systems(Last, watch_blur);
+        app.update();
+        assert!(blur_of(&mut app).is_some());
+        let last = blur_of(&mut app);
+        {
+            let mut w = app.world_mut().resource_mut::<BlurWatch>();
+            w.added = 0;
+            w.present = 0;
+            w.changed = 0;
+            w.last = last;
+        }
+        for i in 1..=10 {
+            let s = 1.0 - i as f32 * 0.05;
+            app.insert_resource(GripState::test_with_aim(s));
+            app.update();
+            assert!(blur_of(&mut app).is_some(), "sigue colgado mientras cambia la fuerza");
+        }
+        let w = app.world().resource::<BlurWatch>();
+        assert!(w.present >= 10, "presente todos los fotogramas: {}", w.present);
+        assert_eq!(w.added, 0, "no se reinserta mientras cambia la fuerza");
+        assert!(w.changed >= 8, "la fuerza se actualiza in situ: {}", w.changed);
+
+        // Al quedarse en cadera se quita una sola vez.
+        app.insert_resource(GripState::test_with_aim(0.0));
+        app.update();
+        assert!(blur_of(&mut app).is_none(), "en cadera se quita");
     }
 
     #[test]

@@ -117,6 +117,7 @@ En Linux, lo que prepara la tarjeta gráfica NVIDIA se guarda en `~/.cache/open-
 | `OC_TURISTA=1` | Entra directo en el modo turista, sin pantalla de inicio |
 | `OC_PANTALLA=inicio\|ciudades\|pausa\|controles\|ajustes` | Arranca con esa pantalla abierta, para capturas |
 | `OC_CALIDAD=baja\|media\|alta` | Fija la calidad gráfica sin guardarla |
+| `OC_FOV=60..110` | Fija el campo de visión vertical a pie (grados) sin guardarlo |
 | `OC_LUZ=0`, `OC_DESGASTE=0` | Sin la luz calculada de cada rincón, sin el desgaste de las fachadas ([ASPECTO.md](ASPECTO.md)) |
 | `OC_HORNEAR=1` | Calcula la luz de la ciudad entera y sale. No hace falta: jugando se calcula sola. Con `=jugando`, también en mediciones y capturas |
 | `OC_PRUEBA=guardado` con `OC_PRUEBA_CASOS=rompe` y después `=carga` | Rompe, guarda y carga; la segunda, en otro arranque. Las dos con la misma `OC_SAVES`. Resultado en `logs/guardado-*.txt` |

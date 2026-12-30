@@ -28,7 +28,7 @@ shader WESL), sin CEF.
   persona está bajo la línea de puntería a menos de 60 m (sin pared en medio), dorado
   reservado para un futuro bloqueo de objetivos (`locked`).
 - **Mira de francotirador**: el `WeaponKind::Sniper` (tecla `4`) cambia la mira CS
-  por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 60°→28°
+  por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 50°→22°
   con zoom variable en rueda, iris de resorte, sombra de *eyebox*, retícula negra y cruz
   roja con retroceso. El retroceso escala con el daño de la bala (`ScopeSpec::shot_damage`,
   72 por defecto): a 72 el impulso de cruz, iris, zoom y *eyebox* sube un 60 % y la cruz y el

@@ -300,9 +300,10 @@ impl WeaponKind {
 /// Arma equipada y estado del agarre que consume el IK en PostUpdate:
 /// objetivos de mano y direcciones en espacio de la raíz visual, con
 /// pesos suavizados de apuntado y de agarre (transición al cambiar).
-/// Muelle del apuntado (peso del arma y transición de cámara).
-pub const AIM_SPRING_HZ: f32 = 5.0;
-pub const AIM_SPRING_DAMPING: f32 = 0.7;
+/// Muelle crítico del apuntado: peso del arma, cámara (FOV, distancia, hombro),
+/// desenfoque y viñeta ADS se mueven con el mismo muelle, sin sobreimpulso.
+pub const AIM_SPRING_HZ: f32 = 2.4;
+pub const AIM_SPRING_DAMPING: f32 = 1.0;
 
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct GripState {
@@ -2295,20 +2296,24 @@ mod tests {
     }
 
     #[test]
-    fn aiming_follows_a_spring_curve_and_settles() {
+    fn aiming_follows_a_critical_spring_curve_without_overshoot() {
         let dt = 1.0 / 60.0;
         let mut aim = FloatSpring::new(0.0);
-        let mut max = 0.0_f32;
+        let mut prev = 0.0;
         for _ in 0..60 {
-            max = max.max(aim.step(1.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt));
+            let v = aim.step(1.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt);
+            assert!(v >= prev - 1e-6, "sube monótono: {prev} -> {v}");
+            assert!(v <= 1.0 + 1e-5, "crítico sin sobreimpulso: {v}");
+            prev = v;
         }
-        assert!(max > 1.01, "el apuntado se pasa un poco del objetivo: {max}");
-        assert!((aim.value - 1.0).abs() < 0.01, "y se asienta: {}", aim.value);
-        let mut min = 2.0_f32;
+        assert!(prev > 0.99 && (aim.value - 1.0).abs() < 0.01, "y se asienta: {}", aim.value);
+        let mut prev = 1.0;
         for _ in 0..60 {
-            min = min.min(aim.step(0.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt));
+            let v = aim.step(0.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt);
+            assert!(v <= prev + 1e-6, "baja monótono: {prev} -> {v}");
+            assert!(v >= -1e-5, "al soltar tampoco rebota: {v}");
+            prev = v;
         }
-        assert!(min < -0.01, "al soltar también rebota un poco: {min}");
         assert!(aim.value.abs() < 0.01, "y vuelve al reposo: {}", aim.value);
     }
 
@@ -2316,8 +2321,8 @@ mod tests {
     fn sniper_reuses_rifle_mount_and_carries_the_scope() {
         let spec = WeaponKind::Sniper.scope_spec().expect("el francotirador lleva mira");
         assert!(spec.uses_scope && spec.variable_zoom);
-        assert!((spec.wide_fov_deg - 60.0).abs() < 1e-4);
-        assert!((spec.narrow_fov_deg - 28.0).abs() < 1e-4);
+        assert!((spec.wide_fov_deg - 50.0).abs() < 1e-4);
+        assert!((spec.narrow_fov_deg - 22.0).abs() < 1e-4);
         assert_eq!(spec.shot_damage, 72.0);
         assert_eq!(spec.shot_damage, WeaponKind::Sniper.bullet_damage().unwrap_or(72.0));
         for kind in [WeaponKind::Launcher, WeaponKind::Rifle, WeaponKind::Pistol] {

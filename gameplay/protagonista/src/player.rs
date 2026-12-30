@@ -38,12 +38,17 @@ const CROUCH_CAMERA_DROP_M: f32 = 0.45;
 /// y llega al máximo a la de correr.
 pub const FOV_SPEED_START_MS: f32 = 1.8;
 pub const FOV_SPEED_FULL_MS: f32 = 5.0;
-/// Máximo que abre el FOV al correr (rad; 8°).
+/// Máximo que abre el FOV al correr (rad; 8° con el FOV base de 60°).
 pub const FOV_SPEED_BOOST_RAD: f32 = 8.0 * std::f32::consts::PI / 180.0;
-/// Muelle crítico lento del FOV (a pie, ADS, mira y cámara clásica de conducción):
-/// cualquier cambio de estado es una transición casi imperceptible y sin rebote.
-pub const FOV_SPRING_HZ: f32 = 1.4;
-pub const FOV_SPRING_DAMPING: f32 = 1.0;
+/// Muelle crítico del FOV (a pie, ADS, mira y cámara clásica de conducción): el mismo
+/// que el apuntado del arma y la cámara, para una sola transición suave sin rebote.
+pub const FOV_SPRING_HZ: f32 = crate::weapon::AIM_SPRING_HZ;
+pub const FOV_SPRING_DAMPING: f32 = crate::weapon::AIM_SPRING_DAMPING;
+/// FOV que estrecha la vista al agacharse (rad; −4° con el FOV base de 60°).
+pub const CROUCH_FOV_RAD: f32 = 4.0 * std::f32::consts::PI / 180.0;
+/// Muelle crítico propio del FOV de agachado.
+pub const CROUCH_FOV_SPRING_HZ: f32 = 1.8;
+pub const CROUCH_FOV_SPRING_DAMPING: f32 = 1.0;
 
 /// Agachado a pie: rapidez del peso 0..1 (1/s); ~0,4 s de transición.
 pub const CROUCH_RATE: f32 = 6.0;
@@ -109,7 +114,7 @@ fn smoothstep01(x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Muelles de la transición de apuntado de la cámara: FOV, distancia y hombro.
+/// Muelles de la transición de apuntado de la cámara: FOV, distancia, hombro y agachado.
 #[derive(Default)]
 pub struct AimCameraSprings {
     ready: bool,
@@ -117,6 +122,7 @@ pub struct AimCameraSprings {
     distance: FloatSpring,
     shoulder_x: FloatSpring,
     shoulder_y: FloatSpring,
+    crouch_fov: FloatSpring,
 }
 
 /// Vehículo que conduce el jugador (`None` = a pie).
@@ -401,12 +407,33 @@ pub fn driving_focus(car: Vec3, focus_y_m: f32, lateral_m: f32, lag_m: f32, head
     Vec3::new(car.x, focus_y_m, car.z) + right * lateral_m - forward_h * lag_m
 }
 
-/// Grados de FOV que suma la velocidad horizontal a pie (estilo Destiny 2):
+/// FOV (rad) que suma la velocidad horizontal a pie (estilo Destiny 2):
 /// 0 por debajo de `FOV_SPEED_START_MS`, rampa suave hasta `FOV_SPEED_BOOST_RAD`
-/// a `FOV_SPEED_FULL_MS`.
-pub fn speed_fov_boost_rad(speed_ms: f32) -> f32 {
+/// escalado con el FOV base elegido (`8°` a 60°, `12°` a 90°; factor 0,5..=2).
+pub fn speed_fov_boost_rad(speed_ms: f32, base_fov_rad: f32) -> f32 {
+    if !speed_ms.is_finite() {
+        return 0.0;
+    }
+    let base = if base_fov_rad.is_finite() && base_fov_rad > 0.0 {
+        base_fov_rad
+    } else {
+        std::f32::consts::FRAC_PI_3
+    };
+    let scale = (base / std::f32::consts::FRAC_PI_3).clamp(0.5, 2.0);
     let t = ((speed_ms - FOV_SPEED_START_MS) / (FOV_SPEED_FULL_MS - FOV_SPEED_START_MS)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t) * FOV_SPEED_BOOST_RAD
+    t * t * (3.0 - 2.0 * t) * FOV_SPEED_BOOST_RAD * scale
+}
+
+/// FOV (rad, ≤ 0) que estrecha la vista al agacharse: escala con el FOV base
+/// (`−4°` a 60° de base) y el peso suavizado 0..1.
+pub fn crouch_fov_offset_rad(weight: f32, base_fov_rad: f32) -> f32 {
+    let base = if base_fov_rad.is_finite() && base_fov_rad > 0.0 {
+        base_fov_rad
+    } else {
+        std::f32::consts::FRAC_PI_3
+    };
+    let scale = (base / std::f32::consts::FRAC_PI_3).clamp(0.5, 2.0);
+    -CROUCH_FOV_RAD * scale * weight.clamp(0.0, 1.0)
 }
 
 /// Entre setos se pasa, pero sin correr.
@@ -754,6 +781,7 @@ pub fn third_person_camera(
             springs.distance.set(distance);
             springs.shoulder_x.set(0.0);
             springs.shoulder_y.set(0.0);
+            springs.crouch_fov.set(0.0);
         }
         let dt = time.delta_secs();
         let (hz, damping) = (crate::weapon::AIM_SPRING_HZ, crate::weapon::AIM_SPRING_DAMPING);
@@ -779,12 +807,13 @@ pub fn third_person_camera(
 
     // A pie: apuntado con el lanzamisiles la cámara se aleja y se abre.
     let launcher_aim = hooks.aiming.0 && hooks.grip.kind == crate::weapon::WeaponKind::Launcher;
+    let base_fov = settings.fov.to_radians();
     let target_e = pe;
     let target_pos = pt.translation;
     let distance = if launcher_aim {
         3.05
     } else if hooks.aiming.0 {
-        2.2
+        1.8
     } else {
         CAM_DISTANCE_M * *zoom
     };
@@ -795,9 +824,9 @@ pub fn third_person_camera(
         let scale = if scoped {
             let fov_deg = match &*proj {
                 Projection::Perspective(p) => p.fov.to_degrees(),
-                _ => 60.0,
+                _ => 50.0,
             };
-            let wide = hooks.grip.kind.scope_spec().map_or(60.0, |s| s.wide_fov_deg);
+            let wide = hooks.grip.kind.scope_spec().map_or(50.0, |s| s.wide_fov_deg);
             city_feel::look_sensitivity_scale(fov_deg, wide)
         } else {
             1.0
@@ -806,27 +835,33 @@ pub fn third_person_camera(
         c.yaw -= turn.x;
         c.pitch = (c.pitch - turn.y).clamp(-1.2, 0.9);
     }
-    // Apuntado: cámara al hombro derecho y FOV más cerrado. La transición
-    // (FOV, distancia y hombro) la mueve un muelle amortiguado de `city_feel`:
-    // se pasa un poco del objetivo al entrar y al salir, y se asienta.
+    // Apuntado: cámara al hombro izquierdo y algo más alta, y FOV más cerrado. La
+    // transición (FOV, distancia y hombro) usa el mismo muelle crítico que el arma:
+    // un solo movimiento suave, sin escalones ni sobreimpulso.
     let mut want_fov = if launcher_aim {
         0.90
     } else if scoped {
-        hooks.scope.as_ref().map_or(0.80, |s| s.target_fov_rad)
+        hooks.scope.as_ref().map_or(0.68, |s| s.target_fov_rad)
     } else if hooks.aiming.0 {
-        0.80
+        0.68
     } else {
-        std::f32::consts::FRAC_PI_3
+        base_fov
     };
     // Sin boost con la mira activa (mientras se apunta o se dispara con el visor).
     if !hooks.aiming.0 && !launcher_aim && !scoped {
         let speed_h = velocity.map_or(0.0, |v| v.0.with_y(0.0).length());
-        want_fov += speed_fov_boost_rad(speed_h);
+        want_fov += speed_fov_boost_rad(speed_h, base_fov);
     }
+    // Agacharse estrecha la vista con su propio muelle, sin tocar el FOV exacto del visor.
+    let crouch_fov_target = if scoped {
+        0.0
+    } else {
+        crouch_fov_offset_rad(hooks.crouch.weight, base_fov)
+    };
     let shoulder_want = if launcher_aim {
-        Vec3::new(0.85, 0.12, 0.0)
+        Vec3::new(-0.85, 0.18, 0.0)
     } else if hooks.aiming.0 {
-        Vec3::new(0.75, 0.35, 0.0)
+        Vec3::new(-0.75, 0.525, 0.0)
     } else {
         Vec3::ZERO
     };
@@ -837,10 +872,22 @@ pub fn third_person_camera(
         springs.distance.set(distance);
         springs.shoulder_x.set(shoulder_want.x);
         springs.shoulder_y.set(shoulder_want.y);
+        springs.crouch_fov.set(crouch_fov_target);
     }
     let dt = time.delta_secs();
     let (hz, damping) = (crate::weapon::AIM_SPRING_HZ, crate::weapon::AIM_SPRING_DAMPING);
-    let fov_now = springs.fov.step(want_fov, FOV_SPRING_HZ, FOV_SPRING_DAMPING, dt);
+    let crouch_fov_now = springs.crouch_fov.step(
+        crouch_fov_target,
+        CROUCH_FOV_SPRING_HZ,
+        CROUCH_FOV_SPRING_DAMPING,
+        dt,
+    );
+    let fov_now = springs.fov.step(
+        want_fov + crouch_fov_now,
+        FOV_SPRING_HZ,
+        FOV_SPRING_DAMPING,
+        dt,
+    );
     if let Projection::Perspective(p) = &mut *proj {
         p.fov = fov_now;
     }
@@ -1246,21 +1293,54 @@ mod tests {
 
     #[test]
     fn speed_fov_boost_is_zero_walking_and_tops_at_running() {
-        assert_eq!(speed_fov_boost_rad(0.0), 0.0);
-        assert_eq!(speed_fov_boost_rad(1.0), 0.0);
-        assert_eq!(speed_fov_boost_rad(FOV_SPEED_START_MS), 0.0);
+        let base = std::f32::consts::FRAC_PI_3;
+        assert_eq!(speed_fov_boost_rad(0.0, base), 0.0);
+        assert_eq!(speed_fov_boost_rad(1.0, base), 0.0);
+        assert_eq!(speed_fov_boost_rad(FOV_SPEED_START_MS, base), 0.0);
         let mut prev = 0.0;
         for i in 0..=50 {
             let v = FOV_SPEED_START_MS + (FOV_SPEED_FULL_MS - FOV_SPEED_START_MS) * i as f32 / 50.0;
-            let b = speed_fov_boost_rad(v);
+            let b = speed_fov_boost_rad(v, base);
             assert!(b >= prev - 1e-6, "monótono en {v}: {b} < {prev}");
             prev = b;
         }
         let top = 8.0_f32.to_radians();
-        assert!((speed_fov_boost_rad(FOV_SPEED_FULL_MS) - top).abs() < 1e-6, "tope 8° a 5 m/s");
-        assert!((speed_fov_boost_rad(10.0) - top).abs() < 1e-6, "tope 8° por encima");
-        let mid = speed_fov_boost_rad((FOV_SPEED_START_MS + FOV_SPEED_FULL_MS) * 0.5);
+        assert!((speed_fov_boost_rad(FOV_SPEED_FULL_MS, base) - top).abs() < 1e-6, "tope 8° a 5 m/s");
+        assert!((speed_fov_boost_rad(10.0, base) - top).abs() < 1e-6, "tope 8° por encima");
+        let mid = speed_fov_boost_rad((FOV_SPEED_START_MS + FOV_SPEED_FULL_MS) * 0.5, base);
         assert!(mid > 2.0_f32.to_radians() && mid < 6.0_f32.to_radians(), "mitad de la rampa: {mid}");
+        // El boost escala con el FOV elegido: 8° a 60° → 12° a 90° (clamp 0,5..=2×).
+        let base90 = 90.0_f32.to_radians();
+        assert!(
+            (speed_fov_boost_rad(FOV_SPEED_FULL_MS, base90) - 12.0_f32.to_radians()).abs() < 1e-5,
+            "a 90° el tope es 12°"
+        );
+        let boost60 = speed_fov_boost_rad(3.0, base);
+        let boost90 = speed_fov_boost_rad(3.0, base90);
+        assert!((boost90 / boost60 - 1.5).abs() < 1e-5, "escala 1,5× a mitad de rampa");
+        assert!(
+            speed_fov_boost_rad(FOV_SPEED_FULL_MS, 110.0_f32.to_radians())
+                > speed_fov_boost_rad(FOV_SPEED_FULL_MS, base90)
+        );
+        assert!(
+            (speed_fov_boost_rad(FOV_SPEED_FULL_MS, 300.0_f32.to_radians()) - 16.0_f32.to_radians()).abs()
+                < 1e-5,
+            "factor acotado en 2×"
+        );
+        assert_eq!(speed_fov_boost_rad(f32::NAN, base), 0.0);
+    }
+
+    #[test]
+    fn crouch_fov_offset_is_zero_at_zero_weight_and_scales_with_base_fov() {
+        let base = std::f32::consts::FRAC_PI_3;
+        assert_eq!(crouch_fov_offset_rad(0.0, base), 0.0);
+        assert_eq!(crouch_fov_offset_rad(-0.5, base), 0.0);
+        assert!((crouch_fov_offset_rad(1.0, base) + CROUCH_FOV_RAD).abs() < 1e-6);
+        assert!((crouch_fov_offset_rad(1.0, base).to_degrees() + 4.0).abs() < 1e-4);
+        let base90 = 90.0_f32.to_radians();
+        assert!((crouch_fov_offset_rad(1.0, base90) + CROUCH_FOV_RAD * 1.5).abs() < 1e-6);
+        assert!((crouch_fov_offset_rad(0.5, base) + CROUCH_FOV_RAD * 0.5).abs() < 1e-6);
+        assert!((crouch_fov_offset_rad(2.0, base) + CROUCH_FOV_RAD).abs() < 1e-6, "tope 1");
     }
 
     #[test]
@@ -1401,7 +1481,7 @@ mod tests {
         set_speed(&mut app, Vec3::new(0.0, 0.0, -5.0));
         run_frames(&mut app, (1.5 * HZ) as usize);
         let (aiming, _) = camera_view(&mut app);
-        assert!((aiming - 0.80).abs() < 0.02, "apuntando: {aiming}");
+        assert!((aiming - 0.68).abs() < 0.02, "apuntando: {aiming}");
     }
 
     #[test]
@@ -1424,6 +1504,110 @@ mod tests {
             (scoped - scope_fov).abs() < 0.02,
             "con mira manda el FOV del visor, sin boost: {scoped}"
         );
+    }
+
+    #[test]
+    fn ads_fov_and_camera_share_the_critical_aim_spring() {
+        assert_eq!(FOV_SPRING_HZ, crate::weapon::AIM_SPRING_HZ);
+        assert_eq!(FOV_SPRING_DAMPING, crate::weapon::AIM_SPRING_DAMPING);
+        assert_eq!(FOV_SPRING_DAMPING, 1.0, "crítico: sin rebote");
+    }
+
+    #[test]
+    fn ads_camera_moves_to_left_high_shoulder_closer_and_unified_fov() {
+        let mut app = camera_app();
+        let base = std::f32::consts::FRAC_PI_3;
+        run_frames(&mut app, 30);
+        let (fov0, pos0) = camera_view(&mut app);
+        assert!((fov0 - base).abs() < 1e-3);
+        assert!(pos0.x.abs() < 1e-3 && (pos0.z - CAM_DISTANCE_M).abs() < 0.05, "reposo: {pos0:?}");
+
+        app.insert_resource(crate::weapon::Aiming(true));
+        let mut prev_fov = fov0;
+        let mut prev_x = pos0.x;
+        let mut prev_y = pos0.y;
+        let mut prev_z = pos0.z;
+        for i in 0..(1.5 * HZ) as usize {
+            app.update();
+            let (fov, pos) = camera_view(&mut app);
+            assert!(fov <= prev_fov + 1e-6, "FOV baja monótono: {prev_fov} -> {fov}");
+            assert!(fov >= 0.68 - 1e-5, "FOV sin sobreimpulso: {fov}");
+            assert!(pos.x <= prev_x + 1e-6, "hombro izquierdo avanza monótono: {prev_x} -> {}", pos.x);
+            assert!(pos.x >= -0.75 - 1e-5, "hombro sin pasar del objetivo: {}", pos.x);
+            assert!(pos.y >= prev_y - 1e-6, "sube monótono: {prev_y} -> {}", pos.y);
+            assert!(pos.y <= 1.6 + 0.525 + 1e-5, "hombro sin sobrepasar: {}", pos.y);
+            assert!(pos.z <= prev_z + 1e-6, "se acerca monótono: {prev_z} -> {}", pos.z);
+            assert!(pos.z >= 1.8 - 1e-5, "distancia sin sobrepasar: {}", pos.z);
+            if i > 2 {
+                // FOV, distancia y hombro comparten muelle: avanzan sincronizados (la distancia
+                // pasa además por el barrido de obstáculos, que solo la retrasa un poco).
+                let p_fov = (fov - base) / (0.68 - base);
+                let p_x = pos.x / -0.75;
+                let p_y = (pos.y - 1.6) / 0.525;
+                let p_z = (pos.z - CAM_DISTANCE_M) / (1.8 - CAM_DISTANCE_M);
+                assert!((p_fov - p_x).abs() < 1e-3, "FOV y hombro X sincronizados: {p_fov} vs {p_x}");
+                assert!((p_fov - p_y).abs() < 1e-3, "FOV y hombro Y sincronizados: {p_fov} vs {p_y}");
+                assert!(p_z <= p_fov + 1e-3, "la distancia no se adelanta al FOV: {p_z} > {p_fov}");
+                assert!((p_fov - p_z).abs() < 0.2, "distancia y FOV en un solo movimiento: {p_fov} vs {p_z}");
+            }
+            prev_fov = fov;
+            prev_x = pos.x;
+            prev_y = pos.y;
+            prev_z = pos.z;
+        }
+        let (fov, pos) = camera_view(&mut app);
+        assert!((fov - 0.68).abs() < 0.01, "FOV ADS: {fov}");
+        assert!((pos.x + 0.75).abs() < 0.01, "hombro izquierdo: {}", pos.x);
+        assert!((pos.y - (1.6 + 0.525)).abs() < 0.01, "algo más alto: {}", pos.y);
+        assert!((pos.z - 1.8).abs() < 0.05, "más cerca: {} vs 1.8", pos.z);
+
+        // Al soltar vuelve monótono a la cadera, sin rebote.
+        app.world_mut().resource_mut::<crate::weapon::Aiming>().0 = false;
+        let mut prev_fov = fov;
+        let mut prev_z = pos.z;
+        for _ in 0..(2.0 * HZ) as usize {
+            app.update();
+            let (fov, pos) = camera_view(&mut app);
+            assert!(fov >= prev_fov - 1e-6 && fov <= base + 1e-5, "FOV vuelve: {prev_fov} -> {fov}");
+            assert!(
+                pos.z >= prev_z - 1e-6 && pos.z <= CAM_DISTANCE_M + 1e-3,
+                "distancia vuelve: {prev_z} -> {}",
+                pos.z
+            );
+            assert!(pos.x <= 1e-5, "hombro vuelve a 0 sin rebote: {}", pos.x);
+            prev_fov = fov;
+            prev_z = pos.z;
+        }
+        let (fov, pos) = camera_view(&mut app);
+        assert!((fov - base).abs() < 0.01 && pos.x.abs() < 0.02 && (pos.z - CAM_DISTANCE_M).abs() < 0.1);
+    }
+
+    #[test]
+    fn crouch_fov_spring_lowers_and_recovers_monotonically() {
+        let mut app = camera_app();
+        let base = std::f32::consts::FRAC_PI_3;
+        run_frames(&mut app, 30);
+        app.world_mut().resource_mut::<Crouching>().weight = 1.0;
+        let mut prev = camera_view(&mut app).0;
+        let target = base - CROUCH_FOV_RAD;
+        for _ in 0..(1.5 * HZ) as usize {
+            app.update();
+            let fov = camera_view(&mut app).0;
+            assert!(fov <= prev + 1e-6, "agacharse baja el FOV monótono: {prev} -> {fov}");
+            assert!(fov >= target - 1e-5, "sin pasar del objetivo: {fov} < {target}");
+            prev = fov;
+        }
+        assert!((prev - target).abs() < 0.005, "asienta en {:.2}°: {prev}", target.to_degrees());
+        app.world_mut().resource_mut::<Crouching>().weight = 0.0;
+        let mut prev = camera_view(&mut app).0;
+        for _ in 0..(1.5 * HZ) as usize {
+            app.update();
+            let fov = camera_view(&mut app).0;
+            assert!(fov >= prev - 1e-6, "al levantarse sube monótono: {prev} -> {fov}");
+            assert!(fov <= base + 1e-5, "sin sobreimpulso: {fov} > {base}");
+            prev = fov;
+        }
+        assert!((prev - base).abs() < 0.002);
     }
 
     #[test]

@@ -115,9 +115,9 @@ cuenta. `unscaled_dt` se limita internamente a `0.05 s` para evitar saltos enorm
 - **`FloatSpring`** (`spring.rs`): muelle con `value` y `velocity`; resuelve las tres ramas
   (subamortiguado, crítico, sobreamortiguado) con fórmulas exactas y `dt` limitado a `0.05`.
   Tiene `reset`, `set`, `impulse` y `step_value` estático. Se usa en el apuntado del arma y de la
-  cámara (`AIM_SPRING_HZ = 5.0`, `AIM_SPRING_DAMPING = 0.7`), en el FOV lento
-  (`FOV_SPRING_HZ = 1.4`, `FOV_SPRING_DAMPING = 1.0`, crítico sin sobreimpulso) y en la
-  verificación de FPS.
+  cámara (`AIM_SPRING_HZ = 2.4`, `AIM_SPRING_DAMPING = 1.0`, crítico sin sobreimpulso), en el FOV
+  (`FOV_SPRING_HZ/DAMPING` son esas mismas constantes), en el FOV de agacharse
+  (`CROUCH_FOV_SPRING_HZ = 1.8`, amortiguación `1.0`, crítico) y en la verificación de FPS.
 - **Curvas** (`curves.rs`): 14 curvas analíticas (`FovKick`, `RadialKick`, `UpwardsKick`,
   `RadialBlur`, `OvershootSnap`, `PunchDecay`, `AnticipationDip`, `DoublePulse`, `HitStopFreeze`,
   `RecoilKick`, `EaseOutExpo`, `SineBell`, `ConcussionMuffle`, `SpringDamped`) más
@@ -440,7 +440,7 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   3 huecos, con el francotirador vacío) y compra en la armería (900 $ con 15 balas; 150 $ por 10).
   `WeaponKind::scope_spec()` devuelve `Some(ScopeSpec { shot_damage: bullet_damage().unwrap_or(72.0),
   ..Default::default() })` solo para el francotirador: el daño del arma escala la patada.
-- **Reglas puras** (`city_feel::scope`, 17 tests): `ScopeSpec` (FOV amplio 60°, estrecho 28°,
+- **Reglas puras** (`city_feel::scope`, 17 tests): `ScopeSpec` (FOV amplio 50°, estrecho 22°,
   radios 0,23/0,432, pluma 0,20, viñeta 1,0, paso de zoom 0,12, kick de iris 0,12, kick de cruz
   0,75, muelle de cruz 240/16, `shot_damage = 72`, `heavy=false`), `ScopeState` (iris, opacidad de
   viñeta, zoom, escala de cruz, *eyebox* y muelles) y `ScopeFrame` (estado visible, radios,
@@ -470,10 +470,13 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   `CameraMode`, menú/pausa y la rueda; con el francotirador apuntando en tercera persona a pie
   activa `ScopeView`, aplica la rueda al zoom variable (9 pasos de 0,12 hasta 1,0), dispara la
   patada con `ShotFired` y avanza los muelles. `update_scope` va después de `weapon::update_aiming`
-  y antes de `player::third_person_camera`; `sync_scope` (PostUpdate) cuelga o quita `RifleScope`
-  de la `MainCamera`. Al cambiar de arma o salir de la vista local hace un reset duro.
+  y antes de `player::third_person_camera`; `sync_scope` (PostUpdate) actualiza `RifleScope` in
+  situ mientras la mira está abierta (solo lo inserta si falta o lo quita al cerrarse, sin
+  reinsertarlo cada fotograma de zoom). Al cambiar de arma o salir de la vista local hace un
+  reset duro.
 - **Cámara y cuerpo** (`player.rs`): con `ScopeView.active` el FOV de la cámara pasa a
-  `ScopeView.target_fov_rad`, la distancia es 2,2 y el hombro (0,75, 0,35); el giro del ratón se
+  `ScopeView.target_fov_rad` (50°→22°), la distancia es 1,8 y el hombro izquierdo/arriba
+  (−0,75, 0,525); el giro del ratón se
   multiplica por `look_sensitivity_scale(fov, wide_fov)`; la rueda no toca el zoom de cadera; y
   `frame.hide_body` oculta `PlayerVisualRoot` mientras el iris siga abierto. La mira CS se oculta
   con `ScopeView.active || frame.active`, la viñeta ADS de Feel (0,28) se anula mientras
@@ -490,10 +493,13 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
 
 ## 3. Cómo se conectan Feel y la mira
 
-- **Apuntado (ADS)**: `weapon.rs` y `player.rs` mueven el peso del arma y la transición de cámara
-  (FOV, distancia, hombro) con `city_feel::FloatSpring` a 5 Hz y amortiguación 0.7; el FOV usa
-  `FOV_SPRING_HZ = 1.4` / `FOV_SPRING_DAMPING = 1.0` (lento y crítico, sin sobreimpulso, también en
-  la cámara clásica de conducción). `Aiming.0` es la señal que enciende la mira y el apuntado de
+- **Apuntado (ADS)**: `weapon.rs` y `player.rs` mueven el peso del arma, la cámara (FOV,
+  distancia y hombro), el desenfoque y la viñeta con el mismo `FloatSpring` crítico
+  (`AIM_SPRING_HZ = 2.4`, `AIM_SPRING_DAMPING = 1.0`; `FOV_SPRING_HZ/DAMPING` son alias de esas
+  constantes): una sola transición suave y monótona, sin escalones ni sobreimpulso. La cámara ADS
+  normal pasa a distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525) y FOV 0,68 rad (~39°); el
+  lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado (−0,85, 0,18). El zoom de la mira
+  conserva sus muelles propios. `Aiming.0` es la señal que enciende la mira y el apuntado de
   la cámara a la vez. En tercera persona el personaje se ve desenfocado mientras apunta
   (`CharacterBlur`, ver el bloque de desenfoque más abajo).
 - **Disparos y aciertos**: un `ShotFired` abre el hueco de la mira y, a la vez, dispara el cue de
@@ -511,7 +517,7 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   apagado, y se aclara al recuperarse.
 - **Ajustes y pausa**: el menú pausa el juego y oculta la mira; los ajustes de la mira
   (`settings.rs`) se guardan junto al resto en `ajustes.json`, sin tocar la configuración de Feel.
-- **Viñeta ADS**: `GripState::aim_weight()` (muelle 5 Hz/0,7) alimenta
+- **Viñeta ADS**: `GripState::aim_weight()` (muelle 2,4 Hz/1,0) alimenta
   `FeelRuntime::set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,28`; se desvanece sola al
   soltar y se anula mientras `ScopeView.active` está activo. `step_feel` corre después de
   `weapon::update_aiming` y `scope::update_scope`.
@@ -521,10 +527,20 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   `StanceVignette(weight * CROUCH_VIGNETTE)` con `CROUCH_VIGNETTE = 0,08` →
   `FeelRuntime::set_stance_vignette`, que se suma a las demás viñetas. `step_crouch` suaviza el
   peso a 6 Hz (~0,4 s) y lo escribe en `MoveBlend.crouch`.
-- **FOV dinámico a pie**: `speed_fov_boost_rad` (0 por debajo de 1,8 m/s, smoothstep hasta +8° a
-  5,0 m/s, solo horizontal) se suma al FOV base en `third_person_camera` si no se apunta ni se usa
-  la mira; el muelle crítico lento (`1,4 Hz`, amortiguación `1,0`, sin rebote) lo suaviza. Conducir
-  no cambia (`DriveCamera` y la clásica mantienen su FOV).
+- **Viñeta de velocidad en coche**: `driving_speed_vignette(speed_ms, max_speed_ms)` en
+  `collect_driving_cues` (0 por debajo del 35 % de la velocidad máxima, smoothstep hasta 0,38 al
+  95 %; escala con la máxima: misma fracción da la misma viñeta y a igualdad de km/h un coche más
+  rápido da menos). Se suaviza a 2,5 Hz (`DrivingCueTimers`) y se pasa cada fotograma a
+  `FeelRuntime::set_speed_vignette`; sin coche baja a 0 y se suma a las demás viñetas.
+- **FOV dinámico a pie**: `speed_fov_boost_rad(speed_ms, base_fov_rad)` (0 por debajo de 1,8 m/s,
+  smoothstep hasta `FOV_SPEED_BOOST_RAD` a 5,0 m/s, solo horizontal; escala con el FOV base:
+  8° a 60°, 12° a 90°, factor acotado 0,5..=2×) se suma al FOV base en `third_person_camera` si
+  no se apunta ni se usa la mira. El FOV base sale del ajuste `Settings.fov` (60..=110° en pasos
+  de 5°, por defecto 60°, Ajustes → Campo de visión (FOV), clave `"fov"` y `OC_FOV`). El muelle
+  crítico (`FOV_SPRING_HZ = 2,4`, amortiguación `1,0`, sin rebote) lo suaviza. Agacharse añade
+  un offset propio (`crouch_fov_offset_rad`, −4° a 60° escalado con el FOV base) con su muelle
+  crítico (`CROUCH_FOV_SPRING_HZ = 1,8`, amortiguación `1,0`) antes del muelle final de FOV y
+  fuera del visor de la mira. Conducir no cambia (`DriveCamera` y la clásica mantienen su FOV).
 - **Sprint con compromiso**: `Sprint` (armado `0,18 s`, compromiso `0,28 s`, subida `0,55 s`,
   bajada `0,45 s`, smoothstep) escribe su peso en `MoveBlend.run`; `city_physics::character`
   mezcla con `speed_scale_blended` (`lerp(andar, correr, smoothstep(run))` y luego agachado). Se

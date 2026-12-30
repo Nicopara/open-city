@@ -930,7 +930,7 @@ fn spin_wheel(
         return;
     }
     let count = ARCHETYPES.len().min(MAX_SLOTS);
-    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.resolution.width(), w.resolution.height()));
+    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.width(), w.height()));
     let center = Vec2::new(win_w * 0.5, win_h * 0.5);
     let half = win_w.min(win_h) * 0.5;
     let reduced = settings.as_ref().is_some_and(|s| s.reduced_motion);
@@ -1247,7 +1247,7 @@ fn update_wheel_ui(
         mat.tilt = Vec4::new(tilt.x, tilt.y, sag, 0.0);
     }
 
-    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.resolution.width(), w.resolution.height()));
+    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.width(), w.height()));
     let min_dim = win_w.min(win_h);
     let half = min_dim * 0.5;
     let vmin_px = min_dim / 100.0;
@@ -1322,11 +1322,15 @@ fn update_wheel_ui(
         _ => {}
     }
     let hover_boost = preview.is_some() as u8 as f32 * 0.04;
-    // El círculo central acompaña el hundimiento 2.5D junto con el resto de la rueda.
-    let hub_offset = -tilt * (sag * 0.45) * open_scale * half;
-    let hub_half_px = 30.0 * vmin_px;
+    // El círculo central se mantiene concéntrico con `hub_ring` del shader
+    // usando `Percent(-50.0)` + un micro-desplazamiento sutil con el hundimiento 2.5D.
+    let hub_offset = -tilt * (sag * 0.08) * open_scale * half;
+    if let Ok(mut node) = nodes.get_mut(ui.hub) {
+        node.left = Val::Px(win_w * 0.5 + hub_offset.x);
+        node.top = Val::Px(win_h * 0.5 + hub_offset.y);
+    }
     if let Ok(mut tf) = transforms.get_mut(ui.hub) {
-        tf.translation = Val2::new(Val::Px(hub_offset.x - hub_half_px), Val::Px(hub_offset.y - hub_half_px));
+        tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
         tf.scale = Vec2::splat((open_scale * (1.0 + hover_boost)).max(0.001));
     }
     for (i, bar) in ui.bars.iter().enumerate() {
@@ -1386,8 +1390,12 @@ fn update_wheel_ui(
         if !visible {
             continue;
         }
+        if let Ok(mut node) = nodes.get_mut(label.group) {
+            node.left = Val::Px(win_w * 0.5 + pos.x);
+            node.top = Val::Px(win_h * 0.5 + pos.y);
+        }
         if let Ok(mut tf) = transforms.get_mut(label.group) {
-            tf.translation = Val2::new(Val::Px(pos.x - label_half_w), Val::Px(pos.y - label_half_h));
+            tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
             tf.scale = Vec2::splat((reveal * (1.0 + 0.14 * hot)).max(0.001));
         }
         let spec = &ARCHETYPES[i];
@@ -1496,8 +1504,12 @@ fn update_wheel_ui(
         if !visible {
             continue;
         }
+        if let Ok(mut node) = nodes.get_mut(entities.group) {
+            node.left = Val::Px(win_w * 0.5 + pos_px.x);
+            node.top = Val::Px(win_h * 0.5 + pos_px.y);
+        }
         if let Ok(mut tf) = transforms.get_mut(entities.group) {
-            tf.translation = Val2::new(Val::Px(pos_px.x - card_half_w), Val::Px(pos_px.y - card_half_h));
+            tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
             tf.scale = Vec2::splat((reveal * (1.0 + 0.10 * expand)).max(0.001));
         }
         let focused = wheel.hovered_slot == Some(i) || (pad_focus && wheel.focus_slot == i);

@@ -106,7 +106,7 @@ pub struct StanceVignette(pub f32);
 pub const CROUCH_VIGNETTE: f32 = 0.08;
 
 /// Fuerza sutil de la viñeta al apuntar (ADS), anulada mientras la mira está activa.
-pub const ADS_VIGNETTE_STRENGTH: f32 = 0.14;
+pub const ADS_VIGNETTE_STRENGTH: f32 = 0.28;
 
 /// Gira `dir` un ángulo uniforme en disco dentro de un cono de semiángulo `deg` (determinista por `seed`).
 pub fn apply_bloom(dir: Vec3, deg: f32, seed: u64) -> Vec3 {

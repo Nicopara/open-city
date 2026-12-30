@@ -79,6 +79,9 @@ impl Plugin for CharacterBlurPlugin {
                 character_blur_node
                     .in_set(Core3dSystems::PostProcess)
                     .after(fullscreen_material_system::<crate::feel_postfx::FeelPostFx>)
+                    // Antes del visor: si alguna vez coinciden, la mira se dibuja encima
+                    // y el orden no depende del planificador.
+                    .before(fullscreen_material_system::<crate::rifle_scope::RifleScope>)
                     .before(tonemapping),
             );
     }

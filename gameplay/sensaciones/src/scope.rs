@@ -562,7 +562,10 @@ pub fn step(
     } else {
         0.16
     };
-    let inner = radius_wide + (radius_narrow - radius_wide) * state.zoom_norm;
+    // El muelle del zoom puede sobreimpulsar un poco; la lente y el FOV efectivos
+    // no salen nunca de [0, 1] (si no, el 33 % de lente y los 22° de FOV se pasan).
+    let zoom_eff = state.zoom_norm.clamp(0.0, 1.0);
+    let inner = radius_wide + (radius_narrow - radius_wide) * zoom_eff;
     let feather = if has_scope { spec.feather } else { 0.20 };
     let outer = inner + feather.max(0.01);
     let strength = if has_scope { spec.vignette_strength } else { 1.0 };
@@ -573,7 +576,7 @@ pub fn step(
         -defocus_mult.max(0.001)
     };
     let target_fov_deg = if has_scope {
-        target_fov(spec, state.zoom_norm)
+        target_fov(spec, zoom_eff)
     } else {
         0.0
     };
@@ -588,7 +591,7 @@ pub fn step(
         signed_defocus,
         iris: state.iris,
         cross_scale: state.cross_scale,
-        zoom_norm: state.zoom_norm,
+        zoom_norm: zoom_eff,
         target_fov_deg,
         hide_body,
     }

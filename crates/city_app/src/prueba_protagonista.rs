@@ -7,7 +7,7 @@ use crate::hud::PlayerHealth;
 use crate::player::{CameraMode, MainCamera, PlayerVisualRoot};
 use crate::weapon::{GripState, WeaponKind};
 use bevy::prelude::*;
-use city_physics::character::{MoveIntent, PlayerCharacter};
+use city_physics::character::{MoveBlend, MoveIntent, PlayerCharacter};
 
 const CALLE: Vec3 = Vec3::new(401.0, 1.0, 193.2);
 const ARMAS: [WeaponKind; 4] = [WeaponKind::Pistol, WeaponKind::Rifle, WeaponKind::Sniper, WeaponKind::Launcher];
@@ -64,11 +64,11 @@ pub fn posar(
     mut salud: ResMut<PlayerHealth>,
     mut modo: ResMut<CameraMode>,
     mut agarre: ResMut<GripState>,
-    mut yo: Query<(&mut Transform, &mut MoveIntent), With<PlayerCharacter>>,
+    mut yo: Query<(&mut Transform, &mut MoveIntent, Option<&mut MoveBlend>), With<PlayerCharacter>>,
     mut cam: Query<&mut MainCamera>,
     mut salir: MessageWriter<AppExit>,
 ) {
-    let (Ok((mut yo, mut intent)), Ok(mut cam)) = (yo.single_mut(), cam.single_mut()) else { return };
+    let (Ok((mut yo, mut intent, mut blend)), Ok(mut cam)) = (yo.single_mut(), cam.single_mut()) else { return };
     *salud = PlayerHealth::default();
     *modo = CameraMode::ThirdPerson;
     if real.elapsed_secs() < 10.0 {
@@ -95,6 +95,11 @@ pub fn posar(
     // Un paso basta para que el que está quieto mire al frente.
     let mueve = anda || pasa < 0.1;
     *intent = MoveIntent { direction: if mueve { Vec3::NEG_X } else { Vec3::ZERO }, run: corre, jump: false, crouch: false };
+    // Captura: la velocidad va directa, sin esperar al armado del sprint.
+    if let Some(b) = blend.as_deref_mut() {
+        b.run = f32::from(corre);
+        b.crouch = 0.0;
+    }
     if pasa > ESPERA_S + tira().1 * VISTAS.len() as f32 {
         (r.caso, r.desde, r.fotos) = (r.caso + 1, None, 0);
     }

@@ -39,13 +39,23 @@ pub fn on_ground(ctrl: &CharacterController) -> bool {
 }
 
 /// Intención de movimiento del personaje, escrita por la capa de entrada.
-#[derive(Component, Debug, Default, Clone, Copy)]
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
 pub struct MoveIntent {
     /// Dirección horizontal en coordenadas de mundo (se normaliza).
     pub direction: Vec3,
     pub run: bool,
     pub jump: bool,
     pub crouch: bool,
+}
+
+/// Pesos suavizados (0..1) de carrera y agachado que aplica la capa de juego.
+/// Sin este componente se usan los booleanos de [`MoveIntent`].
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
+pub struct MoveBlend {
+    /// 0 = andar, 1 = correr a toda velocidad.
+    pub run: f32,
+    /// 0 = de pie, 1 = agachado.
+    pub crouch: f32,
 }
 
 #[derive(Component, Debug, Default)]
@@ -99,12 +109,30 @@ fn speed_scale(intent: &MoveIntent) -> f32 {
     }
 }
 
+fn smoothstep01(x: f32) -> f32 {
+    let t = x.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Escala de velocidad mezclada con pesos suavizados 0..1:
+/// `lerp(andar, correr, smoothstep(run))` y después `lerp(escala, agachado, smoothstep(crouch))`.
+/// Si los pesos no son finitos cae a la escala booleana de [`speed_scale`].
+pub fn speed_scale_blended(intent: &MoveIntent, blend: &MoveBlend) -> f32 {
+    if !blend.run.is_finite() || !blend.crouch.is_finite() {
+        return speed_scale(intent);
+    }
+    let walk = WALK_SPEED_MS / RUN_SPEED_MS;
+    let crouch = CROUCH_SPEED_MS / RUN_SPEED_MS;
+    let scale = walk + (1.0 - walk) * smoothstep01(blend.run);
+    scale + (crouch - scale) * smoothstep01(blend.crouch)
+}
+
 /// `desired_motion` en Tnua 0.33 es una fracción de `speed` (= velocidad de carrera).
-fn feed_character(mut q: Query<(&MoveIntent, &mut TnuaController<CharacterScheme>)>) {
-    for (intent, mut ctrl) in &mut q {
+fn feed_character(mut q: Query<(&MoveIntent, Option<&MoveBlend>, &mut TnuaController<CharacterScheme>)>) {
+    for (intent, blend, mut ctrl) in &mut q {
         ctrl.initiate_action_feeding();
         let dir = Vec3::new(intent.direction.x, 0.0, intent.direction.z).normalize_or_zero();
-        let scale = speed_scale(intent);
+        let scale = blend.map_or_else(|| speed_scale(intent), |blend| speed_scale_blended(intent, blend));
         ctrl.basis = TnuaBuiltinWalk { desired_motion: dir * scale, desired_forward: Dir3::new(dir).ok() };
         if intent.jump && !intent.crouch {
             ctrl.action(CharacterScheme::Jump(default()));
@@ -143,5 +171,46 @@ mod tests {
         let speed = ctrl.basis.desired_motion.length();
         assert!((speed - CROUCH_SPEED_MS / RUN_SPEED_MS).abs() < 1e-5, "escala agachado: {speed}");
         assert!(ctrl.basis.desired_motion.x > 0.0);
+    }
+
+    #[test]
+    fn blended_scale_mixes_walk_run_and_crouch_continuously() {
+        let walk = WALK_SPEED_MS / RUN_SPEED_MS;
+        let crouch = CROUCH_SPEED_MS / RUN_SPEED_MS;
+        let intent = MoveIntent { direction: Vec3::X, run: true, ..default() };
+        let at = |run: f32, crouch_w: f32| speed_scale_blended(&intent, &MoveBlend { run, crouch: crouch_w });
+        assert!((at(0.0, 0.0) - walk).abs() < 1e-6);
+        assert!((at(1.0, 0.0) - 1.0).abs() < 1e-6);
+        assert!((at(0.5, 0.0) - (walk + 1.0) * 0.5).abs() < 1e-6, "smoothstep(0.5) = 0.5");
+        assert!((at(1.0, 1.0) - crouch).abs() < 1e-6);
+        assert!((at(1.0, 0.5) - (1.0 + crouch) * 0.5).abs() < 1e-6);
+        let mut prev = at(0.0, 0.0);
+        for i in 1..=50 {
+            let s = at(i as f32 / 50.0, 0.0);
+            assert!(s >= prev - 1e-6 && s <= 1.0, "monótona y acotada: {prev} -> {s}");
+            prev = s;
+        }
+        // Pesos fuera de rango o no finitos: se acotan / vuelven a la escala booleana.
+        assert!((at(2.0, 0.0) - 1.0).abs() < 1e-6);
+        assert!((speed_scale_blended(&intent, &MoveBlend { run: f32::NAN, crouch: 0.0 }) - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn feed_character_uses_blended_scale_when_present() {
+        let mut app = App::new();
+        app.add_systems(Update, feed_character);
+        let e = app
+            .world_mut()
+            .spawn((
+                MoveIntent { direction: Vec3::X, run: true, jump: false, crouch: false },
+                MoveBlend { run: 0.5, crouch: 0.0 },
+                TnuaController::<CharacterScheme>::default(),
+            ))
+            .id();
+        app.update();
+        let ctrl = app.world().get::<TnuaController<CharacterScheme>>(e).unwrap();
+        let walk = WALK_SPEED_MS / RUN_SPEED_MS;
+        let expected = (walk + 1.0) * 0.5;
+        assert!((ctrl.basis.desired_motion.length() - expected).abs() < 1e-5);
     }
 }

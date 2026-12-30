@@ -30,9 +30,14 @@ shader WESL), sin CEF.
 - **Mira de francotirador**: el `WeaponKind::Sniper` (tecla `4`) cambia la mira CS
   por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 60°→28°
   con zoom variable en rueda, iris de resorte, sombra de *eyebox*, retícula negra y cruz
-  roja con retroceso. Mientras el visor está abierto (o cerrándose) la mira CS se oculta
-  (`ReticleState.scoped`), el cuerpo del jugador se oculta y el giro del ratón se escala
-  al FOV. Teclas de arma: `1` lanzamisiles, `2` rifle, `3` pistola, `4` francotirador,
+  roja con retroceso. A máximo zoom la lente ocupa **el 33 % de la superficie de pantalla**
+  (`MAX_ZOOM_LENS_AREA = 0,33`; radio derivado del aspecto con `lens_radius_for_area`, ≈0,432
+  en unidades de altura a 16:9, círculo de ≈933 px de diámetro a 1080p, en vez del 0,16
+  anterior). Mientras el visor está abierto (o cerrándose) se oculta toda la HUD (veto,
+  hora/estrellas, dinero/arma/munición, vida/chaleco/minimapa, velocidad/ayuda, emisora,
+  encargo, barra de persecución y avisos), la mira CS (`ReticleState.scoped`), el cuerpo del
+  jugador y el desenfoque de personaje; al cerrarse del todo la HUD vuelve. El giro del ratón
+  se escala al FOV. Teclas de arma: `1` lanzamisiles, `2` rifle, `3` pistola, `4` francotirador,
   `5` manos vacías.
 
 ## Controles y ajustes
@@ -75,15 +80,21 @@ su posición 0–7. `crosshair_style`: `dynamic`, `classic_static`, `hybrid`, `d
   jugador, objetivo bajo la mira y ajustes; teclas `O`/`N` con `Notice`.
 - `gameplay/sensaciones/src/scope.rs`: reglas puras de la mira: `ScopeSpec`, `ScopeState`,
   `ScopeFrame`, muelles armónicos exactos, FOV, sensibilidad, zoom, `should_be_scoped`,
-  patada de disparo y pruebas.
+  patada de disparo, `MAX_ZOOM_LENS_AREA` y `lens_radius_for_area(area, aspect)` (radio que
+  conserva la fracción de área con el `portrait_fit = min(1, aspect/0.65)` del shader) y pruebas.
 - `crates/city_render/src/rifle_scope.rs` + `rifle_scope.wesl`: componente
   `RifleScope` (`FullscreenMaterial`) con uniforms `a/b/c` y el shader de bisel,
   iris, lente, retícula y cruz roja; va después de `FeelPostFx` y antes de
   `tonemapping`, con modo `lite` en calidad Baja.
 - `gameplay/protagonista/src/scope.rs`: `ScopePlugin` (`ScopeView`, `update_scope` antes de
   `player::third_person_camera` y después de `weapon::update_aiming`, `sync_scope` en
-  PostUpdate que cuelga/quita `RifleScope` de la cámara). Reinicio duro al cambiar de
-  arma o salir de la vista local.
+  PostUpdate que cuelga/quita `RifleScope` de la cámara, y `hide_hud_when_scoped` que oculta las
+  raíces `HudRoot` mientras `active || frame.hide_body` y las restaura al cerrar del todo).
+  Reinicio duro al cambiar de arma o salir de la vista local.
+- `crates/city_app/src/hud.rs`: marca con `HudRoot` las raíces estáticas de la HUD (velo de
+  daño, hora/estrellas, dinero/arma/munición, vida/chaleco/minimapa, velocidad/ayuda); los hijos
+  quedan ocultos con la raíz. La HUD dinámica añade `!scoped` en sus condiciones de visibilidad
+  (`radio.rs` panel, `missions.rs` texto, `pursuit.rs` barra y `show_notices` de `player.rs`).
 - `crates/city_app/src/menu.rs` y `menu_view.rs`: filas de Ajustes para color, borde y
   comportamiento; `settings.rs` las guarda en `ajustes.json`.
 - `crates/city_app/src/prueba_crosshair.rs`: prueba visual automática.
@@ -100,9 +111,9 @@ OC_PRUEBA=scope OC_TITULO=0 ./target/release/open-city
 La prueba en juego real deja `logs/crosshair.txt` y capturas `logs/crosshair-*.png`:
 oculta en cadera, apuntando en reposo, ráfaga con el hueco abierto, recuperación,
 acierto desde cadera, acierto a la cabeza apuntando y cámara libre tapándola.
-`OC_PRUEBA=scope` recorre la mira del francotirador (abrir/cerrar, zoom con rueda,
-disparo), oculta la mira CS mientras el visor está abierto y guarda `logs/scope.txt`,
-`logs/scope-*.png` y `logs/showcase-*.png`.
+`OC_PRUEBA=scope` recorre la mira del francotirador (abrir/cerrar, zoom con rueda, lente al
+33 % de la pantalla, HUD oculta con el visor abierto y restaurada al cerrar, patada de disparo) y
+guarda `logs/scope.txt`, `logs/scope-*.png` y `logs/showcase-*.png`.
 
 El francotirador se compra en la armería (`900 $` con 15 balas; `10 balas de
 francotirador` por `150 $`) y las partidas antiguas de 3 huecos se cargan con el

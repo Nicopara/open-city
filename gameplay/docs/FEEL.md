@@ -23,11 +23,12 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
   de Bevy: desenfoque radial por calidad (Baja/Media/Alta → 4/8/16 muestras), aberración cromática,
   viñeta, destello de impacto y arco direccional de daño. Se ordena después de `SpeedBlur` y antes
   de `tonemapping`, y solo se inserta en la cámara mientras algún efecto esté activo.
-- **Viñetas, FOV a pie y agacharse**: viñeta sutil al apuntar (0,14, `ADS_VIGNETTE_STRENGTH`; se
+- **Viñetas, FOV a pie y agacharse**: viñeta al apuntar (0,28, `ADS_VIGNETTE_STRENGTH`; se
   anula mientras la mira del francotirador está activa) y al agacharse (0,08, `CROUCH_VIGNETTE`,
   escalada por el peso de `Crouching`). FOV dinámico a pie: +8° al correr (`speed_fov_boost_rad`,
-  rampa suave 1,8→5,0 m/s; sin boost apuntando o con la mira). El aterrizaje duro del coche añade
-  desenfoque radial proporcional a la dureza (0 a 0,30 desde 3,5 m/s, 0,3 s).
+  rampa suave 1,8→5,0 m/s; sin boost apuntando o con la mira), suavizado por un muelle crítico
+  lento (`FOV_SPRING_HZ = 1,4`, `FOV_SPRING_DAMPING = 1,0`) sin sobreimpulso. El aterrizaje duro
+  del coche añade desenfoque radial proporcional a la dureza (0 a 0,30 desde 3,5 m/s, 0,3 s).
 - **Conmoción auditiva**: filtro paso bajo de corte vivo (`MuffledClip` + `LiveLowPass` sobre
   `BltFilter` de rodio) para los efectos del juego y motor/derrape/ambiente/sirena/lluvia, con curva
   `ConcussionMuffle` y recuperación automática. En reposo es bypass literal (no colorea el sonido).
@@ -38,12 +39,38 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
   (`warp_oneshot_pitch` con `AudioSink::set_speed`), así un sonido empezado durante un hitstop no se
   queda grave al acabar; el motor y el derrape también multiplican su tono por `audio_pitch_scale`,
   y el zumbido de oído usa el mismo mecanismo.
+- **Movimiento con compromiso (`MoveBlend`, `Sprint`)**: `city_physics::character::MoveBlend
+  { run, crouch }` (0..1) mezcla la velocidad de Tnua en `feed_character`: `lerp(andar, correr,
+  smoothstep(run))` y luego `lerp(escala, agachado, smoothstep(crouch))`; sin el componente se
+  usa la escala booleana de `MoveIntent` de siempre. `player.rs` inserta `MoveBlend` en el
+  jugador (`ensure_move_blend`) y lo alimenta con `step_crouch` (peso de agachado a `6 Hz` ≈ 0,4 s
+  de transición, `CROUCH_RATE`) y `step_sprint`:
+  - Pulsar Mayús con movimiento arranca un armado de `SPRINT_WINDUP_S = 0,18 s`; soltar antes no
+    corre (un toque rápido no dispara la acción).
+  - Al completar el armado queda comprometido `SPRINT_COMMIT_S = 0,28 s`: aunque se suelten Mayús
+    y las teclas en ese tramo, el peso sigue subiendo.
+  - El peso sube 0→1 en `SPRINT_ENTER_S = 0,55 s` y baja en `SPRINT_EXIT_S = 0,45 s`, siempre con
+    smoothstep; nunca hay salto instantáneo. Se cancela/rebaja al soltar movimiento, agacharse,
+    apuntar (`Aiming.0`), conducir o salir de tercera persona; al soltar apuntarse/agacharse, si
+    Mayús sigue pulsado se vuelve a armar. Los guiones que fijan `MoveIntent` a mano
+    (`prueba_protagonista`, `film.rs`, paseo) fuerzan `MoveBlend` para no esperar la rampa.
+  - `figures.rs` no cambia: sus umbrales de velocidad (`RUN_FROM`/`RUN_UNTIL`) mezclan
+    idle→andar→correr solos con la velocidad real que produce la rampa.
+- **FOV suave**: `AimCameraSprings.fov` usa `FOV_SPRING_HZ = 1,4` y `FOV_SPRING_DAMPING = 1,0`
+  (crítico, sin sobreimpulso) tanto a pie/ADS/mira como en la cámara clásica de conducción; el
+  objetivo `want_fov` no cambia (`speed_fov_boost_rad` + apuntado/mira). Distancia y hombro del
+  apuntado siguen con `AIM_SPRING_HZ/DAMPING` (5,0, 0,7). Cualquier cambio de estado es una
+  transición lenta y monótona.
 - **Cámara de acción al conducir** (`city_feel::DriveCamera`): seguimiento con inercia, FOV que
   sube con velocidad/aceleración/nitro y baja al frenar, acercamiento y rigidez al frenar («pegarse
-  detrás»), balanceo y desplazamiento lateral en curva/derrape, vibración breve al cambiar de marcha
-  y rumor de velocidad. Se ajusta en Ajustes (`Cámara de acción` Sí/No e `Intensidad` Suave/Normal/
+  detrás»), retraso longitudinal al acelerar (la cámara se queda detrás y luego sigue), balanceo y
+  desplazamiento lateral en curva/derrape, vibración breve al cambiar de marcha y rumor de
+  velocidad. Se ajusta en Ajustes (`Cámara de acción` Sí/No e `Intensidad` Suave/Normal/
   Marcada) y se puede apagar con `OC_CAMARA_ACCION=0`; al apagarla vuelve la cámara de conducción
   clásica. Los clics de mando del cambio de marcha siguen en `collect_driving_cues`.
+- **Desenfoque del personaje al apuntar (ADS, estilo Arc Raiders)**: pase de post-proceso con
+  máscara de silueta (`crates/city_render/src/character_blur.{rs,wesl}` + `gameplay/protagonista/src/ads_blur.rs`).
+  Ver la sección propia más abajo.
 - **Haptics de mando**: tabla `HapticCue` con patrones por familia de mando (genérico, PlayStation,
   Switch), ritmo mínimo por cue y global (25 ms), atenuación por distancia y pulsos programados que
   toman precedencia sobre el zumbido continuo. Un rumor ambiente (`set_ambient_haptics`, p. ej. la
@@ -63,6 +90,8 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
 | --- | --- | --- |
 | Núcleo puro (`FeelRuntime`, curvas, muelles, feedbacks, haptics, blast) | `gameplay/sensaciones` | Solo `glam` (sin Bevy, sin estáticos globales) |
 | Material de post-FX (`FeelPostFx`) | `crates/city_render/src/feel_postfx.rs` y `.wesl` | `FullscreenMaterial` de Bevy |
+| Desenfoque del personaje (`CharacterBlur`) | `crates/city_render/src/character_blur.rs` y `.wesl` | Pase de render propio (textura de pantalla + máscara) |
+| Cámara de máscara y control del desenfoque | `gameplay/protagonista/src/ads_blur.rs` | Bevy, `city_render`, `city_physics` |
 | `FeelPlugin`, adaptación a Bevy/Avian, collectors y prueba | `gameplay/protagonista/src/feel.rs` | Bevy, Avian, `city_feel` |
 
 La cámara aplica sus offsets en `PostUpdate` (antes de `TransformSystems::Propagate`) restaurando
@@ -78,11 +107,21 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
   DriveCamFrame` con muelles `FloatSpring`; sin Bevy, determinista y reutilizable desde fuera.
   Escala distancias/altura con el tamaño del vehículo y la velocidad con `max_speed_ms`.
 - **FOV**: parte de 58° en reposo; sube con la velocidad normalizada, el gas/aceleración y el nitro
-  (hasta ~75–88° según intensidad) y baja unos grados al frenar.
+  (hasta ~75–88° según intensidad) y baja unos grados al frenar. Muelle lento y sin rebote: subida
+  a `1,5 Hz`, bajada a `1,8 Hz`, amortiguación `1,0` (también para el tirón de cambio de marcha).
 - **Frenada**: con freno de servicio yendo hacia delante (no en marcha atrás ni con freno de mano)
   la cámara se acerca hasta un 22 % (Normal), baja el foco, estrecha el FOV y endurece el
-  seguimiento del rumbo; al soltar vuelve con muelle. El freno de mano/derrape no activa el
-  acercamiento: abre la vista y acompaña el deslizamiento.
+  seguimiento del rumbo; al soltar vuelve con muelle. Es suave, sin tirón: el peso de freno va en
+  un muelle de `1,2 Hz` y amortiguación `0,95`; `follow_hz` suma `0,6·brake_v` con tope `3,2`, y
+  la distancia usa `2,2 Hz`/`0,9` tanto para acercar como para alejar. Los objetivos de tuck
+  (distancia −22 %, altura, pitch, FOV) llegan en ~1 s y sin sobreimpulso. El freno de
+  mano/derrape no activa el acercamiento: abre la vista y acompaña el deslizamiento.
+- **Retraso longitudinal al acelerar**: `lag_m` (`DriveCamFrame`, acotado `0..LAG_MAX_M = 1,4 m`)
+  sigue un muelle lento (`1,3 Hz`, amortiguación `0,9`): objetivo
+  `LAG_MAX_M · clamp(gain · accel_ms2 / 8, 0, 1)` solo con aceleración positiva (frenar y la
+  marcha atrás no lo generan); se engancha a 0 en el primer fotograma y ante un teletransporte o
+  salto grande. `player.rs` desplaza el foco `-forward_h · lag_m`, así la cámara se queda atrás
+  al acelerar y alcanza después.
 - **Curvas y derrape**: yaw con retardo (inercia) y mirada sesgada hacia dirección/derrape, con
   `roll` y desplazamiento lateral acotados.
 - **Muelle vertical y relieve**: la Y del foco no va rígidamente pegada al coche: un `FloatSpring`
@@ -114,10 +153,11 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
   pausa/menú. Se mezcla por máximo con los pulsos de nitro/cambio/derrape/aterrizaje, que
   conservan la prioridad, y se corta al bajar del 50 % o entrar en menú/pausa.
 - **Integración** (`player.rs`): rama de conducción de `third_person_camera`; pasa a `DriveCamera`
-  la altura, el cabeceo/balanceo del coche y la pendiente del terreno (`city::up`), y usa
-  `focus_y_m` como pivote vertical suavizado. Conserva órbita manual con ratón (que vuelve sola
-  tras ~0,85 s), zoom con rueda, colisión con `Obstacles::place` y `see_through`. La cámara a
-  pie/ADS no cambia. `dt` real acotado para no volverse gelatinosa durante la cámara lenta `C`.
+  la altura, el cabeceo/balanceo del coche y la pendiente del terreno (`city::up`), usa `focus_y_m`
+  como pivote vertical suavizado y `driving_focus` con `lag_m` detrás del rumbo del coche.
+  Conserva órbita manual con ratón (que vuelve sola tras ~0,85 s), zoom con rueda, colisión con
+  `Obstacles::place` y `see_through`. La cámara a pie/ADS no cambia. `dt` real acotado para no
+  volverse gelatinosa durante la cámara lenta `C`.
 - **Ajustes**: `camara_accion` (Sí/No, por defecto Sí) y `camara_accion_intensidad`
   (`suave`/`normal`/`marcada`, por defecto `normal`) en `ajustes.json`; variables de arranque
   `OC_CAMARA_ACCION=0` y `OC_CAMARA_INTENSIDAD=...`. Con `OC_FEEL=0` o la cámara apagada se usa la
@@ -126,27 +166,62 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
 ## Viñetas, FOV a pie y agacharse
 
 - **Viñeta ADS**: `weapon::GripState::aim_weight()` (muelle 5 Hz/0,7) alimenta
-  `set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,14`; se desvanece sola al soltar y se
+  `set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,28`; se desvanece sola al soltar y se
   anula mientras `ScopeView.active` está activo (el visor dibuja su propia viñeta).
-- **Viñeta de agachado**: `player::Crouching { on, weight }` (C a pie, peso suavizado a 10 Hz) →
-  `sync_stance_vignette` escribe `StanceVignette(weight * CROUCH_VIGNETTE)` (`CROUCH_VIGNETTE =
-  0,08`) → `FeelRuntime::set_stance_vignette`; se suma a las viñetas transitorias por la regla de
-  merge existente y respeta `OC_FEEL=0`. Agachado: 1,2 m/s, sin salto, cámara −0,45 m y clip
+- **Viñeta de agachado**: `player::Crouching { on, weight }` (C a pie, peso suavizado a 6 Hz, ~0,4 s
+  de transición) → `sync_stance_vignette` escribe
+  `StanceVignette(weight * CROUCH_VIGNETTE)` (`CROUCH_VIGNETTE = 0,08`) →
+  `FeelRuntime::set_stance_vignette`; se suma a las viñetas transitorias por la regla de merge
+  existente y respeta `OC_FEEL=0`. `Crouching.weight` se escribe también en `MoveBlend.crouch` para
+  que la velocidad frene con la misma curva. Agachado: 1,2 m/s, sin salto, cámara −0,45 m y clip
   `crouch` del protagonista; se levanta al conducir o salir de tercera persona.
-- **FOV dinámico a pie**: `speed_fov_boost_rad` (0 por debajo de 1,8 m/s, smoothstep hasta +8° a
-  5,0 m/s, solo velocidad horizontal) se suma al FOV base en `third_person_camera` si no se apunta,
-  no se apunta con el lanzamisiles y la mira no está activa; el muelle de FOV existente lo suaviza.
-  Conduciendo no cambia (`DriveCamera` y la clásica mantienen su FOV).
+- **FOV dinámico a pie y muelle lento**: `speed_fov_boost_rad` (0 por debajo de 1,8 m/s,
+  smoothstep hasta +8° a 5,0 m/s, solo velocidad horizontal) se suma al FOV base en
+  `third_person_camera` si no se apunta, no se apunta con el lanzamisiles y la mira no está activa.
+  `AimCameraSprings.fov` lo suaviza con `FOV_SPRING_HZ = 1,4` y `FOV_SPRING_DAMPING = 1,0`
+  (crítico, sin sobreimpulso): la respuesta al escalón es monótona y se asienta en ~1,5 s. La
+  cámara clásica de conducción usa el mismo muelle para su FOV.
 - **Blur radial al aterrizar**: en `collect_driving_cues`, con `impact = (-min_vy).clamp(1,5,
   12,0)` se calcula `harsh = ((impact − 3,5) / 8,5).clamp(0,1)`; si `harsh > 0` se lanza un
   `RadialBlur` de `0,30 · harsh` durante 0,3 s: nada en aterrizajes suaves (< 3,5 m/s), ~0,15 a
   mitad y 0,30 al máximo. Respeta `Sacudida`, `OC_FEEL=0` y la calidad (taps del shader).
 
+## Desenfoque del personaje al apuntar
+
+Al apuntar con un arma normal en tercera persona el personaje se ve desenfocado de verdad (no
+oculto), con la silueta suavizada/fundida; en cadera se ve nítido y con la mira del francotirador
+no se aplica (el cuerpo ya se oculta).
+
+- **Pase de render** (`crates/city_render/src/character_blur.{rs,wesl}`): componente `CharacterBlur`
+  en la `MainCamera` con uniforme `params = (strength 0..1, radius_px a 1080p, aspect, alto_px)` y
+  `flags = (lite, alta, _, _)`. Nodo propio en `Core3dSystems::PostProcess`, después de `FeelPostFx`
+  y antes de `tonemapping`, con bind group de textura de pantalla + sampler + textura de máscara +
+  uniform buffer. El shader suaviza la máscara (3×3, `smoothstep(0.02, 0.55)`), muestrea la pantalla
+  con espiral áurea de 4 (calidad Baja, `lite`) / 8 (Media) / 12 (Alta) taps y mezcla
+  `mix(screen, blurred, mask)`; añade un leve desaturado (0,30·strength) y oscurecido
+  (0,16·strength) para que el cuerpo no tire la vista.
+- **Radio**: a ADS completo 10 / 12 / 14 px a 1080p según calidad (`ADS_BLUR_RADIUS_*_PX`), circular
+  en píxeles; escalado por `strength` y por `height/1080`. Debe verse claramente (no invisible).
+- **Máscara** (`gameplay/protagonista/src/ads_blur.rs`): cámara `AdsMaskCamera` (orden −1,
+  `is_active` solo mientras el efecto está activo, capa de render 1, sin tonemapping/efectos,
+  limpia a transparente) que pinta la silueta del jugador en una imagen RGBA8 a media resolución
+  (se rehace en resize) y copia cada fotograma `Transform` y `Projection` de la `MainCamera`.
+  La `MainCamera` ve las capas 0 y 1; `tag_player_meshes` pone `RenderLayers::from_layers(&[0, 1])`
+  en todas las mallas colgadas de `PlayerVisualRoot` (y sus materiales pasan a
+  `OpaqueRendererMethod::Forward` para que la cámara de máscara los dibuje aunque el juego use el
+  paso diferido). La imagen se comparte con el render por `CharacterBlurMask`.
+- **Control**: `blur_strength()` = `GripState::aim_weight()` (muelle ya suavizado) × 1,0; se anula
+  si `Aiming` con francotirador, `ScopeView.active || frame.hide_body`, conduciendo o fuera de
+  tercera persona. Con `strength <= 0.01` se quita `CharacterBlur` de la cámara y la máscara queda
+  `is_active = false` (coste cero). `step_ads_blur` corre en `PostUpdate`, después de
+  `feel::apply_camera` y antes de `TransformSystems::Propagate`.
+
 ## Controles y variables
 
 | Tecla o variable | Qué hace |
 | --- | --- |
-| `C` (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m y viñeta de postura (~0,08); se levanta al conducir o en cámara libre |
+| `C` (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m y viñeta de postura (~0,08); transición de ~0,4 s (6 Hz); se levanta al conducir o en cámara libre |
+| Mayús (a pie) | Correr con armado (`0,18 s`), compromiso (`0,28 s`) y rampa smoothstep (`0,55 s` subir / `0,45 s` bajar); un toque corto no dispara la acción |
 | `1`–`4` / `5` | Armas: lanzamisiles, rifle, pistola, francotirador (con mira) / manos vacías |
 | `K` / ajustes de sacudida / `OC_SACUDIDA=0` | Enciende o apaga la sacudida de cámara (unificado con `CameraShake`); también apaga el rumor de velocidad y su vibración de mando |
 | `J` | Recorre los presets de prueba (`heavy_hit`, `recoil`, `explosion`, `dash_blur`, `landing`, `heavy_shotgun`, `concussion`, `punch`, `shockwave`) con aviso en pantalla |
@@ -158,7 +233,8 @@ de conducción (`C`), los cambios de reloj de otras pruebas ni la pausa del men�
 | Ajustes → Cámara de acción / Intensidad | Enciende/apaga la cámara de acción y elige Suave/Normal/Marcada (la intensidad también escala el rumor de alta velocidad; apagada no hay rumor) |
 | `OC_CAMARA_ACCION=0`, `OC_CAMARA_INTENSIDAD=suave\|normal\|marcada` | Fija la cámara de acción para ese arranque |
 | `OC_PRUEBA=feel OC_TITULO=0` | Ejecuta la prueba automática completa: deja `logs/feel.txt` y `logs/feel-*.png` y sale |
-| `OC_PRUEBA=scope OC_TITULO=0` | Prueba la mira del francotirador, zoom, patada, viñetas ADS/agachado y blur radial; deja `logs/scope.txt`, `logs/scope-*.png` y `logs/showcase-*.png` y sale |
+| `OC_PRUEBA=scope OC_TITULO=0` | Prueba la mira del francotirador, zoom, lente al 33 %, HUD oculta/restaurada, patada, viñetas ADS/agachado y blur radial; deja `logs/scope.txt`, `logs/scope-*.png` y `logs/showcase-*.png` y sale |
+| `OC_PRUEBA=crosshair OC_TITULO=0` | Prueba la mira CS (cadera/ADS/recarga/hitmarker) y las capturas de cadera nítida y ADS con el personaje desenfocado; deja `logs/crosshair.txt` y `logs/crosshair-*.png` |
 
 Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, intensity }` y
 `TriggerFeelCue { cue }`, o directamente `ResMut<Feel>` llamando a sus métodos (`add_trauma`,
@@ -168,8 +244,9 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 
 - Disparos del jugador (`ShotFired` con `from = None`): retroceso, sacudida y FOV por arma
   (pistola, rifle, lanzamisiles y francotirador) más patrón de haptics; con cooldown para no saturar.
-- Apuntado y postura: viñeta ADS sutil (0,14) que se cancela con la mira activa, y viñeta de
-  agachado (0,08) desde `Crouching.weight`; ambas se suman al resto de viñetas.
+- Apuntado y postura: viñeta ADS (0,28) que se cancela con la mira activa y desenfoque visible
+  del personaje (`CharacterBlur`, ver arriba), y viñeta de agachado (0,08) desde
+  `Crouching.weight`; ambas se suman al resto de viñetas.
 - Explosiones (`Explosion`): trauma, FOV, empuje radial con desenfoque, giro/daño direccional y
   conmoción auditiva según cercanía (el daño estructural y físico de la explosión sigue en `blast.rs`).
 - Golpes del jugador (`Punched`): hitstop breve, trauma y haptics (más fuerte si tumba al objetivo).
@@ -201,13 +278,23 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 
 - `cargo test -p city_feel`: comprobaciones numéricas de referencia, curvas, muelles
   independientes de FPS, prioridad de hitstop y tokens, cooldown, post-FX, haptics, ondas y
-  cámara de acción de conducción (FOV, frenada, derrape, cambios de marcha, intensidad, FPS y
+  cámara de acción de conducción (FOV, frenada suave sin sobreimpulso, retraso longitudinal al
+  acelerar acotado y recuperado, derrape, cambios de marcha, intensidad, FPS y
   rumor de velocidad: umbral 50→88 % de la velocidad máxima, coches con distinta punta, suelo/aire,
-  sacudida e intensidades).
+  sacudida e intensidades). También la lente al 33 % (`lens_radius_for_area`) a 16:9, 4:3 y 21:9.
+- `cargo test -p city_physics`: `MoveBlend`/`speed_scale_blended` continuo y `feed_character` con
+  o sin componente.
+- `cargo test -p gameplay --lib`: sprint (toque corto, armado, compromiso, rampa monótona sin
+  saltos, cancelación por apuntar/agacharse/conducir/cámara libre y re-armado), FOV crítico lento
+  sin sobreimpulso, viñeta ADS 0,28, `blur_strength`/`CharacterBlur` según `aim_weight` y
+  `ScopeView`, capas y materiales del jugador, y la HUD oculta/restaurada con la mira.
 - `cargo test -p city_app --lib feel`: restauración limpia de cámara, composición del reloj,
   inserción/eliminación del material post-FX, paso bajo de conmoción (bypass transparente y atenuación)
   y envolvente de haptics de alta velocidad (cero bajo el umbral, en el aire o sin cámara de acción;
   positivo a alta velocidad).
 - `OC_PRUEBA=feel OC_TITULO=0 ./target/release/open-city`: verificación en juego real con capturas.
 - `OC_PRUEBA=scope OC_TITULO=0 ./target/release/open-city`: verificación en juego real de la mira
-  del francotirador, zoom con rueda, patada de disparo, viñetas ADS/agachado y blur radial.
+  del francotirador, zoom con rueda, lente al 33 %, HUD oculta/restaurada, patada de disparo,
+  viñetas ADS/agachado y blur radial.
+- `OC_PRUEBA=crosshair OC_TITULO=0 ./target/release/open-city`: cadera nítida y ADS con el
+  personaje desenfocado, además de la mira CS.

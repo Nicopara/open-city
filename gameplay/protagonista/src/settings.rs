@@ -62,6 +62,8 @@ pub struct Settings {
     pub crosshair_outline: bool,
     /// Modo de apertura de la mira (tecla `N`).
     pub crosshair_style: ReticleBehaviour,
+    /// Sin hundimiento 2.5D ni sacudidas (rueda de armas y UI).
+    pub reduced_motion: bool,
 }
 
 impl Default for Settings {
@@ -79,6 +81,7 @@ impl Default for Settings {
             crosshair_color: ReticleColors::DEFAULT_INDEX,
             crosshair_outline: true,
             crosshair_style: ReticleBehaviour::Dynamic,
+            reduced_motion: false,
         }
     }
 }
@@ -101,6 +104,7 @@ impl Settings {
             "crosshair_color": ReticleColors::key(self.crosshair_color),
             "crosshair_outline": self.crosshair_outline,
             "crosshair_style": self.crosshair_style.key(),
+            "reduced_motion": self.reduced_motion,
         })
     }
 
@@ -131,6 +135,7 @@ impl Settings {
             crosshair_color,
             crosshair_outline: flag("crosshair_outline", d.crosshair_outline),
             crosshair_style: v.get("crosshair_style").and_then(Value::as_str).and_then(ReticleBehaviour::from_key).unwrap_or(d.crosshair_style),
+            reduced_motion: flag("reduced_motion", d.reduced_motion),
         }
     }
 
@@ -152,6 +157,7 @@ impl Settings {
             crosshair_color: pick(self.crosshair_color, start.crosshair_color, stored.crosshair_color),
             crosshair_outline: pick(self.crosshair_outline, start.crosshair_outline, stored.crosshair_outline),
             crosshair_style: pick(self.crosshair_style, start.crosshair_style, stored.crosshair_style),
+            reduced_motion: pick(self.reduced_motion, start.reduced_motion, stored.reduced_motion),
         }
     }
 
@@ -185,6 +191,7 @@ mod tests {
         crosshair_color: 3,
         crosshair_outline: false,
         crosshair_style: ReticleBehaviour::Hybrid,
+        reduced_motion: true,
     };
 
     #[test]

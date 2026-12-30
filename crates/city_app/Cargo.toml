@@ -43,6 +43,8 @@ webbrowser.workspace = true
 # Perfilador por sistema (src/perfil.rs): cargo build --release -p city_app --features perfil
 # `debug` conserva los nombres de los sistemas.
 perfil = ["bevy/trace", "bevy/debug"]
+# Rueda de armas radial nativa (src/weapon_wheel.rs + assets/ui/weapon_wheel.wesl).
+wheel = ["bevy/file_watcher"]
 
 [dev-dependencies]
 bevy = { workspace = true, features = ["debug"] }

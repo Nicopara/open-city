@@ -22,6 +22,7 @@ pub mod driving;
 pub mod feel;
 pub mod figures;
 pub mod fists;
+pub mod attachments;
 pub mod game;
 pub mod ground;
 pub mod health;

@@ -23,7 +23,7 @@ use crate::save_files;
 use crate::shop::{fit, Parts, Tuned, MAX_PART};
 use crate::traffic::{park_car, CarLook, CarLooks};
 use city_render::car_models::RealCar;
-use crate::weapon::{Ammo, GripState, WeaponKind, MAX_RESERVE};
+use crate::weapon::{Ammo, Attachments, GripState, WeaponKind, MAX_RESERVE};
 use crate::witness::Alert;
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -85,6 +85,8 @@ pub struct SaveData {
     /// Más aura en cada nivel del minijuego.
     pub best_aura: BTreeMap<String, u32>,
     pub car: Option<SavedCar>,
+    /// Accesorios equipados por arma (retrocompatible: sin campo = de fábrica).
+    pub loadout: gameplay::attachments::WeaponLoadout,
 }
 
 /// Tu último coche, con sus golpes y sus mejoras.
@@ -161,6 +163,7 @@ impl SaveData {
             "best_lap_s": self.best_lap_s,
             "best_aura": self.best_aura,
             "car": self.car.as_ref().map(SavedCar::to_json),
+            "loadout": self.loadout.to_json(),
         })
     }
 
@@ -206,6 +209,10 @@ impl SaveData {
             reserve,
             owned,
             best_lap_s: v.get("best_lap_s").and_then(|b| b.as_f64()).map(|b| b as f32),
+            loadout: v
+                .get("loadout")
+                .map(gameplay::attachments::WeaponLoadout::from_json)
+                .unwrap_or_default(),
             best_aura: v.get("best_aura").and_then(|b| b.as_object()).into_iter().flatten().filter_map(|(k, a)| Some((k.clone(), u32::try_from(a.as_u64()?).ok()?))).collect(),
             car: v.get("car").and_then(SavedCar::from_json),
             alert_level: (v.get("alert_level")?.as_u64()? as u8).min(5),
@@ -226,6 +233,7 @@ struct Me<'w, 's> {
     clock: ResMut<'w, Clock>,
     grip: ResMut<'w, GripState>,
     ammo: ResMut<'w, Ammo>,
+    attachments: Option<ResMut<'w, Attachments>>,
     alert: ResMut<'w, Alert>,
     mine: ResMut<'w, MyCar>,
     best: ResMut<'w, BestLap>,
@@ -274,6 +282,7 @@ impl Me<'_, '_> {
             best_lap_s: self.best.0,
             best_aura: self.aura.0.clone(),
             car,
+            loadout: self.attachments.as_ref().map(|a| a.0.clone()).unwrap_or_default(),
         })
     }
 
@@ -304,6 +313,9 @@ impl Me<'_, '_> {
         self.ammo.reloading = None;
         self.best.0 = d.best_lap_s;
         self.aura.0 = d.best_aura.clone();
+        if let Some(att) = &mut self.attachments {
+            att.0 = d.loadout.clone();
+        }
         // Un encargo a medias no se guarda: se pierde sin cobrar.
         if let Some(m) = &mut self.mission.0 {
             m.left_s = 0.0;
@@ -448,6 +460,7 @@ mod tests {
             alert_pos: Some([388.0, 0.0, 238.0]),
             best_lap_s: Some(48.5),
             best_aura: [("seis_siete/Normal".to_string(), 13_400)].into(),
+            loadout: gameplay::attachments::WeaponLoadout::default(),
             car: Some(SavedCar {
                 stock: VehicleSpec::SPORT,
                 look: CarLook { color: 4, id: 13 },
@@ -479,6 +492,31 @@ mod tests {
         assert_eq!((d.owned, d.reserve, d.best_lap_s, d.best_aura.len(), d.car), ([true; 4], [MAX_RESERVE; 4], None, 0, None));
         // El cargador de tres huecos se extiende con el francotirador vacío.
         assert_eq!(d.ammo, [1, 30, 12, 0]);
+        // Partida sin accesorios: carga el equipamiento de fábrica.
+        assert_eq!(d.loadout, gameplay::attachments::WeaponLoadout::default());
+    }
+
+    #[test]
+    fn loadout_persists_and_old_saves_without_it_still_load() {
+        use gameplay::attachments::{AttachmentId, AttachmentSlot, WeaponLoadout};
+        let mut loadout = WeaponLoadout::default();
+        assert!(loadout.set(WeaponKind::Rifle, AttachmentSlot::Optic, AttachmentId::OpticScope));
+        assert!(loadout.set(WeaponKind::Rifle, AttachmentSlot::Mag, AttachmentId::MagExtended));
+        assert!(loadout.set(WeaponKind::Pistol, AttachmentSlot::Optic, AttachmentId::OpticRedDot));
+        let base = SaveData::from_json(
+            r#"{"version":1,"pos":[1,2,3],"cam_yaw":0,"cam_pitch":0,"health":80,"weapon":"rifle","ammo":[0,12,7,0],"alert_level":0,"alert_pos":null}"#,
+        )
+        .expect("partida antigua válida");
+        let with = SaveData { loadout, ..base };
+        let json = with.to_json();
+        assert!(json.get("loadout").is_some());
+        assert_eq!(SaveData::from_json(&json.to_string()), Some(with));
+        // Un guardado con accesorios corruptos no rompe la carga: vuelve a fábrica.
+        let mut broken = json.clone();
+        broken["loadout"]["rifle"]["optic"] = serde_json::Value::String("no_existe".into());
+        let loaded = SaveData::from_json(&broken.to_string()).expect("sigue siendo válida");
+        assert_eq!(loaded.loadout.get(WeaponKind::Rifle, AttachmentSlot::Optic), AttachmentId::OpticStandard);
+        assert_eq!(loaded.loadout.get(WeaponKind::Rifle, AttachmentSlot::Mag), AttachmentId::MagExtended);
     }
 
     #[test]

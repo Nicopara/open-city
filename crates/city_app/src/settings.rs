@@ -49,6 +49,7 @@ fn load() -> Files {
         action_camera_intensity: env("OC_CAMARA_INTENSIDAD")
             .and_then(|v| DriveCamIntensity::from_key(&v))
             .unwrap_or(stored.action_camera_intensity),
+        reduced_motion: env("OC_REDUCED_MOTION").map_or(stored.reduced_motion, |v| v != "0"),
         ..stored
     };
     Files { path, stored, start }

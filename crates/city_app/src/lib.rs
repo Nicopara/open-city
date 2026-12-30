@@ -1,7 +1,7 @@
 //! Ensamblaje de Open City (documento 02 §3, regla 10).
 
 // Lo del protagonista vive en su propio módulo (gameplay/README.md).
-pub use gameplay::{blast, boarding, boost, bullet_marks, camera, charred, config, crosshair, dents, driving, feel, fists, people, player, ragdoll, respawn, scope, seat, shake, sound, weapon};
+pub use gameplay::{attachments, blast, boarding, boost, bullet_marks, camera, charred, config, crosshair, dents, driving, feel, fists, people, player, ragdoll, respawn, scope, seat, shake, sound, weapon};
 
 pub mod aura;
 pub mod bench;
@@ -81,3 +81,5 @@ pub mod wall_marks;
 pub mod wanted;
 pub mod weather;
 pub mod witness;
+#[cfg(feature = "wheel")]
+pub mod weapon_wheel;

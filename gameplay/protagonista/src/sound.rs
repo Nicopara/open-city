@@ -668,6 +668,53 @@ fn synth_aura_beat() -> Vec<f32> {
     buf
 }
 
+/// Paso suave de sector de la rueda de armas: pitido muy breve.
+fn synth_wheel_tick() -> Vec<f32> {
+    let n = secs(0.07);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let env = (-t / 0.018).exp();
+        let phase = std::f32::consts::TAU * (1_850.0 - 500.0 * t / 0.07) * t;
+        buf.push(phase.sin() * env);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.50);
+    buf
+}
+
+/// Clac metálico de accesorio: golpe seco con dos resonancias cortas.
+fn synth_wheel_clack() -> Vec<f32> {
+    let n = secs(0.12);
+    let mut rng = Rng(0xC1AC_0003);
+    let mut hp = OnePole::new(1_200.0);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let noise = rng.next() - hp.process(rng.next());
+        let ring = (std::f32::consts::TAU * 2_410.0 * t).sin() + 0.6 * (std::f32::consts::TAU * 3_690.0 * t).sin();
+        buf.push(0.8 * noise * (-t / 0.012).exp() + ring * (-t / 0.035).exp() * 0.55);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.5);
+    buf
+}
+
+/// Tono grave de intento bloqueado.
+fn synth_wheel_denied() -> Vec<f32> {
+    let n = secs(0.26);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let env = (t / 0.012).min(1.0) * (-t / 0.11).exp();
+        let phase = std::f32::consts::TAU * (132.0 - 40.0 * t).max(60.0) * t;
+        buf.push((phase.sin() + 0.3 * (phase * 2.0).sin()) * env);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.55);
+    buf
+}
+
 /// Nota fallada en el minijuego: una cuerda tapada, sin nota.
 fn synth_aura_miss() -> Vec<f32> {
     use std::f32::consts::TAU;
@@ -746,10 +793,14 @@ pub enum Clip {
     PleadWoman,
     ScreamMan,
     ScreamWoman,
+    /// Rueda de armas: paso de sector, clac metálico de accesorio, denegado.
+    WheelTick,
+    WheelClack,
+    WheelDenied,
 }
 
 impl Clip {
-    const ALL: [Clip; 38] = [
+    const ALL: [Clip; 41] = [
         Clip::Engine,
         Clip::Ambience,
         Clip::Skid,
@@ -788,6 +839,9 @@ impl Clip {
         Clip::PleadWoman,
         Clip::ScreamMan,
         Clip::ScreamWoman,
+        Clip::WheelTick,
+        Clip::WheelClack,
+        Clip::WheelDenied,
     ];
     fn synth(self) -> Vec<f32> {
         match self {
@@ -829,6 +883,9 @@ impl Clip {
             Clip::PleadWoman => synth_voice(PLEAD, true),
             Clip::ScreamMan => synth_voice(SCREAM, false),
             Clip::ScreamWoman => synth_voice(SCREAM, true),
+            Clip::WheelTick => synth_wheel_tick(),
+            Clip::WheelClack => synth_wheel_clack(),
+            Clip::WheelDenied => synth_wheel_denied(),
         }
     }
     fn duration_s(self) -> f32 {
@@ -862,6 +919,9 @@ impl Clip {
             Clip::PainMan | Clip::PainWoman => voice_s(PAIN),
             Clip::PleadMan | Clip::PleadWoman => voice_s(PLEAD),
             Clip::ScreamMan | Clip::ScreamWoman => voice_s(SCREAM),
+            Clip::WheelTick => 0.07,
+            Clip::WheelClack => 0.12,
+            Clip::WheelDenied => 0.26,
         }
     }
 }

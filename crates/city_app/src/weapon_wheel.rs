@@ -1,0 +1,1643 @@
+//! Rueda de armas radial con arquetipos dinámicos, accesorios en cruz y
+//! animación por muelles (`FloatSpring` + `BakedCurve`). Todo nativo: un
+//! `UiMaterial` WGSL y nodos de Bevy, sin tocar `Time<Virtual>` ni
+//! `PhysicsTime` (multijugador-safe). Compila con la feature opcional `wheel`.
+//!
+//! ```bash
+//! cargo run -p city_app --features wheel
+//! ```
+//! `OC_WEAPON_WHEEL=1` la abre al arrancar, `OC_WEAPON_WHEEL_DEMO=1` la anima
+//! sola y `OC_ARMAS=1` da todas las armas (ya en `weapon.rs`).
+
+use crate::attachments::{AttachmentId, AttachmentMods, AttachmentSlot, compare_deltas, weapon_stats};
+use crate::player::Notice;
+use crate::sound::{Clip, SoundBank};
+use crate::weapon::{Ammo, Attachments, GripState, MAX_RESERVE, SelectWeapon, WeaponKind};
+use bevy::input::gamepad::{Gamepad, GamepadButton};
+use bevy::input::mouse::MouseWheel;
+use bevy::math::Vec2;
+use bevy::prelude::*;
+use bevy::render::render_resource::AsBindGroup;
+use bevy::shader::ShaderRef;
+use bevy::window::{CursorGrabMode, CursorOptions, CursorMoved, PrimaryWindow};
+use city_feel::{BakedCurve, FeelCurveKind, FloatSpring};
+
+/// Arquetipos visibles como máximo. La geometría se adapta a `ARCHETYPES.len()`.
+pub const MAX_SLOTS: usize = 16;
+/// Radio de las etiquetas dentro de la corona (coordenadas normalizadas).
+const LABEL_RADIUS: f32 = 0.565;
+/// Radio de la cruz de accesorios en el centro (normalizado).
+const CROSS_RADIUS: f32 = 0.40;
+/// Cuánto se separa un slot de accesorios al pasar por encima (normalizado).
+const CROSS_EXPAND: f32 = 0.055;
+/// Fuerza del hundimiento 2.5D (0 = sin hundimiento).
+pub const SAG_STRENGTH: f32 = 0.12;
+/// Tiempo que hay que mantener Tab para que soltar equipe (flick).
+pub const FLICK_HOLD_S: f32 = 0.22;
+const TAU: f32 = std::f32::consts::TAU;
+
+// --- Arquetipos (data-driven, extensible) -----------------------------------
+
+/// Qué guarda un arquetipo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotContent {
+    /// Una o varias armas (con rueda o Q/E se ciclea entre ellas).
+    Weapons(&'static [WeaponKind]),
+    /// Manos vacías (`SelectWeapon(None)`).
+    EmptyHands,
+    /// Hueco reservado (tenue, discontinuo, "VACÍO · PRÓXIMAMENTE").
+    Vacant,
+}
+
+/// Ficha de un arquetipo de la rueda.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Archetype {
+    pub name: &'static str,
+    pub short: &'static str,
+    pub content: SlotContent,
+}
+
+/// Catálogo inicial de 8 arquetipos. Añadir uno reparte la rueda sola.
+pub const ARCHETYPES: &[Archetype] = &[
+    Archetype { name: "Corta / Pistolas", short: "Pistolas", content: SlotContent::Weapons(&[WeaponKind::Pistol]) },
+    Archetype { name: "Asalto / Automáticas", short: "Automáticas", content: SlotContent::Weapons(&[WeaponKind::Rifle]) },
+    Archetype { name: "Precisión", short: "Precisión", content: SlotContent::Weapons(&[WeaponKind::Sniper]) },
+    Archetype { name: "Pesadas / Explosivas", short: "Explosivas", content: SlotContent::Weapons(&[WeaponKind::Launcher]) },
+    Archetype { name: "Escopetas", short: "Escopetas", content: SlotContent::Vacant },
+    Archetype { name: "Cuerpo a cuerpo / Utilidad", short: "Cuerpo a cuerpo", content: SlotContent::Vacant },
+    Archetype { name: "Especial / Experimental", short: "Especial", content: SlotContent::Vacant },
+    Archetype { name: "Manos vacías", short: "Manos vacías", content: SlotContent::EmptyHands },
+];
+
+/// Ángulo central del sector `index` (0 arriba, sentido horario).
+pub fn sector_angle(index: usize, count: usize) -> f32 {
+    let count = count.max(1);
+    index as f32 * TAU / count as f32
+}
+
+/// Sector bajo un ángulo (0 arriba, horario), para cualquier tamaño de rueda.
+pub fn sector_from_theta(theta: f32, count: usize) -> usize {
+    let count = count.max(1);
+    let dv = TAU / count as f32;
+    let normalized = (theta.rem_euclid(TAU) / dv).round() as i64;
+    normalized.rem_euclid(count as i64) as usize
+}
+
+/// Dirección (x derecha, y abajo) del centro de un sector.
+pub fn sector_dir(index: usize, count: usize) -> Vec2 {
+    let a = sector_angle(index, count);
+    Vec2::new(a.sin(), -a.cos())
+}
+
+/// Proyección 2.5D compartida con `weapon_wheel.wesl` (`project_25d`). El lado
+/// hacia el que apunta `tilt` se hunde; el opuesto se levanta. Con
+/// `strength = 0` es la identidad (`reduced_motion`).
+pub fn project_25d(p: Vec2, tilt: Vec2, strength: f32) -> Vec2 {
+    let denom = (1.0 + strength * p.dot(tilt)).max(0.25);
+    p / denom
+}
+
+/// Fuerza de hundimiento según `reduced_motion`.
+pub fn sag_strength(reduced_motion: bool) -> f32 {
+    if reduced_motion { 0.0 } else { SAG_STRENGTH }
+}
+
+/// Posición (px respecto al centro) de una ranura de accesorios en cruz.
+/// Usa la misma `project_25d` que el shader y las etiquetas.
+pub fn cross_slot_position(index: usize, half: f32, open_val: f32, tilt: Vec2, sag: f32, expand: f32) -> Vec2 {
+    let dir = match index {
+        0 => Vec2::new(0.0, -1.0),
+        1 => Vec2::new(1.0, 0.0),
+        2 => Vec2::new(0.0, 1.0),
+        _ => Vec2::new(-1.0, 0.0),
+    };
+    let flat = dir * (CROSS_RADIUS + CROSS_EXPAND * expand);
+    project_25d(flat, tilt, sag) * open_val * half
+}
+
+/// Vector de inclinación: hacia el cursor si hay puntero activo y lejos del
+/// centro; si no, hacia el centro angular del sector activo.
+pub fn tilt_target(pointer: Option<Vec2>, sector: usize, count: usize) -> Vec2 {
+    match pointer {
+        Some(v) if v.length_squared() > 1e-4 => v.clamp_length_max(1.0),
+        _ => sector_dir(sector, count),
+    }
+}
+
+fn weapon_of(spec: &Archetype, cycle: usize) -> Option<WeaponKind> {
+    match spec.content {
+        SlotContent::Weapons(ws) if !ws.is_empty() => Some(ws[cycle % ws.len()]),
+        _ => None,
+    }
+}
+
+fn slot_for_grip(grip: Option<&GripState>) -> usize {
+    let Some(grip) = grip else { return 0 };
+    if grip.unarmed {
+        return ARCHETYPES.iter().position(|a| a.content == SlotContent::EmptyHands).unwrap_or(0);
+    }
+    ARCHETYPES
+        .iter()
+        .position(|a| matches!(a.content, SlotContent::Weapons(ws) if ws.contains(&grip.kind)))
+        .unwrap_or(0)
+}
+
+/// Indicadores de armas múltiples en un arquetipo (`• • •`).
+pub fn bullet_row(_active: usize, total: usize) -> String {
+    if total <= 1 {
+        return String::new();
+    }
+    (0..total.min(8)).map(|_| "•").collect::<Vec<_>>().join(" ")
+}
+
+// --- Material WGSL ----------------------------------------------------------
+
+#[derive(AsBindGroup, Asset, TypePath, Debug, Clone)]
+struct WeaponWheelMaterial {
+    /// x = apertura, y = sacudida/error
+    #[uniform(0)]
+    anim: Vec4,
+    /// x = sectores, y = máscara de vacíos, z = seleccionado, w = máscara de bloqueados
+    #[uniform(1)]
+    layout: Vec4,
+    #[uniform(2)]
+    hot_a: Vec4,
+    #[uniform(3)]
+    hot_b: Vec4,
+    #[uniform(4)]
+    hot_c: Vec4,
+    #[uniform(5)]
+    hot_d: Vec4,
+    /// x = ángulo del puntero, y = puntero visible
+    #[uniform(6)]
+    cursor: Vec4,
+    /// x, y = inclinación, z = fuerza del hundimiento
+    #[uniform(7)]
+    tilt: Vec4,
+}
+
+impl UiMaterial for WeaponWheelMaterial {
+    fn fragment_shader() -> ShaderRef {
+        "ui/weapon_wheel.wesl".into()
+    }
+}
+
+// --- Estado -----------------------------------------------------------------
+
+#[derive(Component)]
+struct WheelRoot;
+
+struct LabelEntities {
+    group: Entity,
+    name: Entity,
+    info: Entity,
+}
+
+struct CrossSlotEntities {
+    group: Entity,
+    title: Entity,
+    sub: Entity,
+    lines: Vec<Entity>,
+}
+
+struct BarEntities {
+    fill: Entity,
+    delta: Entity,
+}
+
+#[derive(Resource)]
+struct WheelUi {
+    material: Handle<WeaponWheelMaterial>,
+    hub: Entity,
+    kicker: Entity,
+    name: Entity,
+    mag: Entity,
+    reserve: Entity,
+    status: Entity,
+    labels: Vec<LabelEntities>,
+    slots: Vec<CrossSlotEntities>,
+    bars: Vec<BarEntities>,
+    reveal: BakedCurve,
+}
+
+#[derive(Resource)]
+struct WheelState {
+    open: bool,
+    closing: bool,
+    root: Option<Entity>,
+    saved_grab: Option<CursorGrabMode>,
+    cursor_pos: Option<Vec2>,
+    pointer: Vec2,
+    pointer_active: bool,
+    slot: usize,
+    cycles: [usize; MAX_SLOTS],
+    opened_secs: f32,
+    visual_t: f32,
+    tab_hold_active: bool,
+    tab_down: bool,
+    demo: bool,
+    hovered_slot: Option<usize>,
+    focus_slot: usize,
+    pad_focus: bool,
+    last_sector: usize,
+    open_spring: FloatSpring,
+    error: FloatSpring,
+    hot: [FloatSpring; MAX_SLOTS],
+    tilt_x: FloatSpring,
+    tilt_y: FloatSpring,
+    slot_springs: [FloatSpring; 4],
+    stat_springs: [FloatSpring; 4],
+}
+
+impl Default for WheelState {
+    fn default() -> Self {
+        Self {
+            open: false,
+            closing: false,
+            root: None,
+            saved_grab: None,
+            cursor_pos: None,
+            pointer: Vec2::new(0.0, -1.0),
+            pointer_active: false,
+            slot: 0,
+            cycles: [0; MAX_SLOTS],
+            opened_secs: 0.0,
+            visual_t: 0.0,
+            tab_hold_active: false,
+            tab_down: false,
+            demo: false,
+            hovered_slot: None,
+            focus_slot: 0,
+            pad_focus: false,
+            last_sector: 0,
+            open_spring: FloatSpring::new(0.0),
+            error: FloatSpring::new(0.0),
+            hot: std::array::from_fn(|_| FloatSpring::new(0.0)),
+            tilt_x: FloatSpring::new(0.0),
+            tilt_y: FloatSpring::new(0.0),
+            slot_springs: std::array::from_fn(|_| FloatSpring::new(0.0)),
+            stat_springs: std::array::from_fn(|_| FloatSpring::new(0.0)),
+        }
+    }
+}
+
+pub struct WeaponWheelPlugin;
+
+impl Plugin for WeaponWheelPlugin {
+    fn build(&self, app: &mut App) {
+        ensure_message::<SelectWeapon>(app);
+        ensure_message::<Notice>(app);
+        ensure_message::<MouseWheel>(app);
+        ensure_message::<CursorMoved>(app);
+        app.init_resource::<WheelState>()
+            .add_plugins(UiMaterialPlugin::<WeaponWheelMaterial>::default())
+            .add_systems(Startup, spawn_wheel)
+            .add_systems(Update, (toggle_wheel, spin_wheel.after(toggle_wheel), update_wheel_ui.after(spin_wheel)));
+    }
+}
+
+fn ensure_message<T: Message>(app: &mut App) {
+    if !app.world().contains_resource::<Messages<T>>() {
+        app.add_message::<T>();
+    }
+}
+
+// --- Colores -----------------------------------------------------------------
+
+const CYAN: Color = Color::srgb(0.55, 0.90, 1.0);
+const PALE: Color = Color::srgb(0.90, 0.98, 1.0);
+const SOFT: Color = Color::srgb(0.68, 0.84, 0.90);
+const MUTED: Color = Color::srgb(0.46, 0.54, 0.59);
+const PLUS: Color = Color::srgb(0.45, 0.95, 0.80);
+const MINUS: Color = Color::srgb(1.0, 0.68, 0.30);
+const PANEL: Color = Color::srgba(0.020, 0.050, 0.075, 0.86);
+const PANEL_DIM: Color = Color::srgba(0.025, 0.040, 0.055, 0.55);
+const PANEL_HOT: Color = Color::srgba(0.045, 0.095, 0.130, 0.94);
+
+// --- Spawn -------------------------------------------------------------------
+
+fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelMaterial>>, mut wheel: ResMut<WheelState>) {
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    let material = materials.add(WeaponWheelMaterial {
+        anim: Vec4::ZERO,
+        layout: Vec4::new(count as f32, 0.0, 0.0, 0.0),
+        hot_a: Vec4::ZERO,
+        hot_b: Vec4::ZERO,
+        hot_c: Vec4::ZERO,
+        hot_d: Vec4::ZERO,
+        cursor: Vec4::ZERO,
+        tilt: Vec4::new(0.0, 0.0, SAG_STRENGTH, 0.0),
+    });
+    let root = commands
+        .spawn((
+            WheelRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                top: Val::Px(0.0),
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                ..default()
+            },
+            ZIndex(80),
+            Visibility::Hidden,
+        ))
+        .id();
+    commands.spawn((
+        MaterialNode(material.clone()),
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(0.0),
+            top: Val::Px(0.0),
+            width: Val::Percent(100.0),
+            height: Val::Percent(100.0),
+            ..default()
+        },
+        UiTransform::IDENTITY,
+        ChildOf(root),
+    ));
+
+    // Ficha central: arma, munición y micro-barras de stats.
+    let hub = commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Percent(50.0),
+                top: Val::Percent(50.0),
+                width: Val::Vh(25.0),
+                height: Val::Vh(25.0),
+                border_radius: BorderRadius::all(Val::Percent(50.0)),
+                border: UiRect::all(Val::Px(2.0)),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(1.0),
+                padding: UiRect::all(Val::Px(10.0)),
+                ..default()
+            },
+            UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Percent(-50.0)), ..default() },
+            BackgroundColor(PANEL),
+            BorderColor::all(Color::srgba(0.55, 0.90, 1.0, 0.50)),
+            ChildOf(root),
+        ))
+        .id();
+    let kicker = commands.spawn((crate::hud::text_node("", 10.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(hub))).id();
+    let name = commands.spawn((crate::hud::text_node("", 18.0, Color::WHITE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(hub))).id();
+    let mag = commands.spawn((crate::hud::text_node("", 34.0, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(hub))).id();
+    let reserve = commands.spawn((crate::hud::text_node("", 14.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(hub))).id();
+    let status = commands.spawn((crate::hud::text_node("", 10.0, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(hub))).id();
+
+    let bars_box = commands
+        .spawn((
+            Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(2.0), margin: UiRect::top(Val::Px(3.0)), ..default() },
+            ChildOf(hub),
+        ))
+        .id();
+    let mut bars = Vec::with_capacity(4);
+    for label in ["DAÑO", "CADENCIA", "PRECISIÓN", "MANEJO"] {
+        let row = commands
+            .spawn((Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, column_gap: Val::Px(4.0), ..default() }, ChildOf(bars_box)))
+            .id();
+        commands.spawn((crate::hud::text_node(label, 7.5, SOFT), TextLayout::linebreak(LineBreak::NoWrap), Node { width: Val::Px(52.0), ..default() }, ChildOf(row)));
+        let track = commands
+            .spawn((Node { width: Val::Px(74.0), height: Val::Px(4.0), border_radius: BorderRadius::all(Val::Px(2.0)), ..default() }, BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.16)), ChildOf(row)))
+            .id();
+        let fill = commands
+            .spawn((Node { width: Val::Percent(50.0), height: Val::Percent(100.0), border_radius: BorderRadius::all(Val::Px(2.0)), ..default() }, BackgroundColor(CYAN), ChildOf(track)))
+            .id();
+        let delta = commands.spawn((crate::hud::text_node("", 7.5, SOFT), TextLayout::linebreak(LineBreak::NoWrap), Node { width: Val::Px(34.0), ..default() }, ChildOf(row))).id();
+        bars.push(BarEntities { fill, delta });
+    }
+
+    // Etiquetas de los arquetipos (máximo MAX_SLOTS).
+    let mut labels = Vec::with_capacity(MAX_SLOTS);
+    for _ in 0..MAX_SLOTS {
+        let group = commands
+            .spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Percent(50.0),
+                    top: Val::Percent(50.0),
+                    width: Val::Px(184.0),
+                    height: Val::Px(50.0),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                UiTransform::IDENTITY,
+                Visibility::Hidden,
+                ChildOf(root),
+            ))
+            .id();
+        let name = commands.spawn((crate::hud::text_node("", 14.0, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let info = commands.spawn((crate::hud::text_node("", 10.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        labels.push(LabelEntities { group, name, info });
+    }
+
+    // Ranuras de accesorios en cruz (Mirilla arriba, Cargador derecha, Boca abajo, Empuñadura izquierda).
+    let mut slots = Vec::with_capacity(4);
+    for slot in AttachmentSlot::ALL {
+        let group = commands
+            .spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Percent(50.0),
+                    top: Val::Percent(50.0),
+                    width: Val::Px(172.0),
+                    height: Val::Px(86.0),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Start,
+                    padding: UiRect::axes(Val::Px(7.0), Val::Px(5.0)),
+                    row_gap: Val::Px(1.0),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    border: UiRect::all(Val::Px(1.0)),
+                    ..default()
+                },
+                UiTransform::IDENTITY,
+                BackgroundColor(if slot.active_v1() { PANEL } else { PANEL_DIM }),
+                BorderColor::all(if slot.active_v1() { Color::srgba(0.55, 0.90, 1.0, 0.45) } else { Color::srgba(0.45, 0.53, 0.58, 0.25) }),
+                ChildOf(root),
+            ))
+            .id();
+        let title = commands.spawn((crate::hud::text_node("", 10.0, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let sub = commands.spawn((crate::hud::text_node("", 11.0, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let mut lines = Vec::with_capacity(4);
+        for _ in 0..4 {
+            lines.push(commands.spawn((crate::hud::text_node("", 9.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id());
+        }
+        slots.push(CrossSlotEntities { group, title, sub, lines });
+    }
+
+    commands.spawn((
+        crate::hud::text_node(
+            "TAB: EQUIPAR · ESC: CANCELAR · RUEDA/Q/E: CICLAR ARMA · CLIC DER.: ACCESORIO · MANDO: STICK + CRUCETA",
+            11.0,
+            Color::srgba(0.85, 0.95, 1.0, 0.85),
+        ),
+        Node { position_type: PositionType::Absolute, bottom: Val::Px(16.0), left: Val::Percent(50.0), ..default() },
+        UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Px(0.0)), ..default() },
+        ChildOf(root),
+    ));
+
+    wheel.root = Some(root);
+    commands.insert_resource(WheelUi {
+        material,
+        hub,
+        kicker,
+        name,
+        mag,
+        reserve,
+        status,
+        labels,
+        slots,
+        bars,
+        reveal: BakedCurve::preset(FeelCurveKind::OvershootSnap, 0.0, 0.0),
+    });
+}
+
+// --- Entrada: abrir / cerrar / confirmar ------------------------------------
+
+fn demo_mode() -> bool {
+    std::env::var_os("OC_WEAPON_WHEEL_DEMO").is_some()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn toggle_wheel(
+    keys: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    menu: Option<Res<crate::menu::Menu>>,
+    paused: Option<Res<crate::hud::Paused>>,
+    driving: Option<Res<crate::player::Driving>>,
+    ammo: Option<Res<Ammo>>,
+    grip: Option<Res<GripState>>,
+    real_time: Res<Time<Real>>,
+    pads: Query<&Gamepad>,
+    mut wheel: ResMut<WheelState>,
+    (mut selects, mut notice): (MessageWriter<SelectWeapon>, MessageWriter<Notice>),
+    mut cursor: Query<&mut CursorOptions, With<PrimaryWindow>>,
+    mut vis: Query<&mut Visibility, With<WheelRoot>>,
+    sfx: Option<Res<SoundBank>>,
+    mut commands: Commands,
+    mut auto_opened: Local<bool>,
+) {
+    let menu_open = menu.as_ref().is_some_and(|m| m.is_open());
+    let blocked = menu_open
+        || paused.as_ref().is_some_and(|p| p.active)
+        || driving.as_ref().is_some_and(|d| d.0.is_some());
+    if blocked {
+        if wheel.open {
+            close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, true);
+        }
+        return;
+    }
+
+    let demo = demo_mode();
+    let auto = (std::env::var_os("OC_WEAPON_WHEEL").is_some() || demo) && !*auto_opened;
+    if auto {
+        *auto_opened = true;
+    }
+    let tab_pressed = keys.just_pressed(KeyCode::Tab);
+    let tab_released = keys.just_released(KeyCode::Tab);
+    let pad = pads.iter().next();
+    let pad_start = pad.is_some_and(|p| p.just_pressed(GamepadButton::South) || p.just_pressed(GamepadButton::Start));
+    let pad_cancel = pad.is_some_and(|p| p.just_pressed(GamepadButton::East));
+
+    if !wheel.open && (tab_pressed || auto) {
+        let Ok(mut c) = cursor.single_mut() else { return };
+        wheel.saved_grab = Some(c.grab_mode);
+        c.grab_mode = CursorGrabMode::None;
+        c.visible = true;
+        wheel.open = true;
+        wheel.closing = false;
+        wheel.demo = demo;
+        wheel.opened_secs = real_time.elapsed_secs();
+        wheel.visual_t = 0.0;
+        wheel.tab_hold_active = tab_pressed && !auto;
+        wheel.tab_down = wheel.tab_hold_active;
+        wheel.pointer_active = false;
+        wheel.hovered_slot = None;
+        wheel.pad_focus = false;
+        wheel.focus_slot = 0;
+        wheel.cycles = [0; MAX_SLOTS];
+        wheel.open_spring.reset(0.0);
+        wheel.error.reset(0.0);
+        wheel.tilt_x.reset(0.0);
+        wheel.tilt_y.reset(0.0);
+        for spring in &mut wheel.hot {
+            spring.reset(0.0);
+        }
+        for spring in &mut wheel.slot_springs {
+            spring.reset(0.0);
+        }
+        let initial = slot_for_grip(grip.as_deref());
+        wheel.slot = initial;
+        wheel.last_sector = initial;
+        wheel.pointer = sector_dir(initial, ARCHETYPES.len().min(MAX_SLOTS));
+        if let Some(root) = wheel.root
+            && let Ok(mut v) = vis.get_mut(root)
+        {
+            *v = Visibility::Inherited;
+        }
+        return;
+    }
+    if !wheel.open {
+        return;
+    }
+
+    // Flick / hold-to-open con Tab: soltar tras mantener equipa al instante;
+    // un toque corto deja la rueda en modo toggle.
+    let elapsed = (real_time.elapsed_secs() - wheel.opened_secs).max(0.0);
+    if wheel.tab_hold_active && tab_released {
+        wheel.tab_hold_active = false;
+        wheel.tab_down = false;
+        if elapsed >= FLICK_HOLD_S {
+            let close = confirm_selected(&mut wheel, &ammo, &mut selects, &mut notice, &sfx, &mut commands);
+            if close {
+                close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+            }
+            return;
+        }
+    }
+    if wheel.demo {
+        return;
+    }
+    let want_confirm = (tab_pressed && !wheel.tab_hold_active)
+        || mouse.just_pressed(MouseButton::Left)
+        || pad_start;
+    let want_cancel = keys.just_pressed(KeyCode::Escape) || pad_cancel;
+
+    if want_cancel {
+        close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+        return;
+    }
+    if want_confirm {
+        let close = confirm_selected(&mut wheel, &ammo, &mut selects, &mut notice, &sfx, &mut commands);
+        if close {
+            close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+        }
+    }
+}
+
+/// Confirma el arquetipo seleccionado. Devuelve `true` si hay que cerrar.
+fn confirm_selected(
+    wheel: &mut WheelState,
+    ammo: &Option<Res<Ammo>>,
+    selects: &mut MessageWriter<SelectWeapon>,
+    notice: &mut MessageWriter<Notice>,
+    sfx: &Option<Res<SoundBank>>,
+    commands: &mut Commands,
+) -> bool {
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    let index = wheel.slot.min(count.saturating_sub(1));
+    let spec = &ARCHETYPES[index];
+    match spec.content {
+        SlotContent::Vacant => false,
+        SlotContent::EmptyHands => {
+            selects.write(SelectWeapon(None));
+            true
+        }
+        SlotContent::Weapons(ws) if !ws.is_empty() => {
+            let kind = ws[wheel.cycles[index.min(MAX_SLOTS - 1)] % ws.len()];
+            let owned = ammo.as_ref().is_none_or(|a| a.owned[kind.index()]);
+            if !owned {
+                notice.write(Notice(format!("No tienes {}: cómpralo en la armería", kind.short_label().to_lowercase())));
+                wheel.error.reset(1.0);
+                if let Some(bank) = sfx {
+                    bank.play(commands, Clip::WheelDenied, 0.5, 1.0);
+                }
+                false
+            } else {
+                selects.write(SelectWeapon(Some(kind)));
+                true
+            }
+        }
+        _ => false,
+    }
+}
+
+fn close_wheel(
+    wheel: &mut WheelState,
+    menu_open: bool,
+    cursor: &mut Query<&mut CursorOptions, With<PrimaryWindow>>,
+    vis: &mut Query<&mut Visibility, With<WheelRoot>>,
+    immediate: bool,
+) {
+    wheel.open = false;
+    wheel.tab_hold_active = false;
+    wheel.tab_down = false;
+    if immediate {
+        wheel.closing = false;
+        wheel.open_spring.reset(0.0);
+        if let Some(root) = wheel.root
+            && let Ok(mut v) = vis.get_mut(root)
+        {
+            *v = Visibility::Hidden;
+        }
+    } else {
+        wheel.closing = true;
+    }
+    if !menu_open
+        && let Ok(mut c) = cursor.single_mut()
+    {
+        c.grab_mode = wheel.saved_grab.unwrap_or(CursorGrabMode::Locked);
+        c.visible = false;
+    }
+    wheel.saved_grab = None;
+}
+
+// --- Entrada: selección, giro de armas y accesorios -------------------------
+
+fn selected_weapon_kind(wheel: &WheelState) -> Option<WeaponKind> {
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    let index = wheel.slot.min(count.saturating_sub(1));
+    weapon_of(&ARCHETYPES[index], wheel.cycles[index.min(MAX_SLOTS - 1)])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spin_wheel(
+    real_time: Res<Time<Real>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    settings: Option<Res<crate::settings::Settings>>,
+    mut moved: MessageReader<CursorMoved>,
+    mut wheel_msg: MessageReader<MouseWheel>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    pads: Query<&Gamepad>,
+    mut ammo: ResMut<Ammo>,
+    mut attachments: Option<ResMut<Attachments>>,
+    mut wheel: ResMut<WheelState>,
+    sfx: Option<Res<SoundBank>>,
+    mut commands: Commands,
+) {
+    for ev in moved.read() {
+        wheel.cursor_pos = Some(ev.position);
+        wheel.pad_focus = false;
+    }
+    let scroll: f32 = wheel_msg.read().map(|w| w.y).sum();
+    if !wheel.open {
+        return;
+    }
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.resolution.width(), w.resolution.height()));
+    let center = Vec2::new(win_w * 0.5, win_h * 0.5);
+    let half = win_w.min(win_h) * 0.5;
+    let reduced = settings.as_ref().is_some_and(|s| s.reduced_motion);
+    let sag = sag_strength(reduced);
+
+    if wheel.demo {
+        let t = (real_time.elapsed_secs() - wheel.opened_secs).max(0.0);
+        wheel.slot = ((t * 0.85).floor() as usize) % count;
+        wheel.pointer = sector_dir(wheel.slot, count);
+        wheel.pointer_active = true;
+        wheel.hovered_slot = Some((t * 0.40).floor() as usize % 4);
+        wheel.last_sector = wheel.slot;
+        return;
+    }
+
+    // Cursor: el ángulo respecto al centro elige el sector y la dirección
+    // (normalizada) inclina el hundimiento 2.5D.
+    let mut pointer_input: Option<Vec2> = None;
+    let mut mouse_used = false;
+    if let Some(pos) = wheel.cursor_pos {
+        let off = pos - center;
+        let len = off.length();
+        if len > 30.0 {
+            let theta = off.x.atan2(-off.y);
+            // Cerca del centro se está sobre la cruz de accesorios: no se cambia
+            // de sector por el ángulo del cursor.
+            if len > half * (CROSS_RADIUS + 0.20) {
+                let new_slot = sector_from_theta(theta, count);
+                if new_slot != wheel.slot {
+                    wheel.slot = new_slot;
+                }
+            }
+            pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
+            mouse_used = true;
+        }
+        // Hover de la cruz de accesorios (misma posición que la UI).
+        let mut hovered = None;
+        let mut best = half * 0.125;
+        for i in 0..4 {
+            let p = center + cross_slot_position(i, half, 1.0, Vec2::new(wheel.tilt_x.value, wheel.tilt_y.value), sag, 0.0);
+            let d = p.distance(pos);
+            if d < best {
+                best = d;
+                hovered = Some(i);
+            }
+        }
+        wheel.hovered_slot = hovered;
+    } else {
+        wheel.hovered_slot = None;
+    }
+
+    // Mando: stick izquierdo elige sector e inclina; cruceta navega/cierra accesorios.
+    let mut pad_used = false;
+    let mut dpad_pressed = false;
+    if let Some(pad) = pads.iter().next() {
+        let stick = pad.left_stick();
+        if stick.length() > 0.25 {
+            let v = Vec2::new(stick.x, -stick.y);
+            let theta = v.x.atan2(-v.y);
+            wheel.slot = sector_from_theta(theta, count);
+            pointer_input = Some(v.clamp_length_max(1.0));
+            pad_used = true;
+            wheel.pointer_active = true;
+            wheel.pad_focus = false;
+        }
+        if pad.just_pressed(GamepadButton::DPadRight) {
+            wheel.focus_slot = (wheel.focus_slot + 1) % 4;
+            wheel.pad_focus = true;
+            dpad_pressed = true;
+        }
+        if pad.just_pressed(GamepadButton::DPadLeft) {
+            wheel.focus_slot = (wheel.focus_slot + 3) % 4;
+            wheel.pad_focus = true;
+            dpad_pressed = true;
+        }
+        if pad.just_pressed(GamepadButton::DPadUp) {
+            wheel.pad_focus = true;
+            dpad_pressed = true;
+            if let Some(kind) = selected_weapon_kind(&wheel) {
+                let slot = AttachmentSlot::ALL[wheel.focus_slot];
+                cycle_attachment(&mut attachments, &mut ammo, kind, slot, 1, &sfx, &mut commands);
+            }
+        }
+        if pad.just_pressed(GamepadButton::DPadDown) {
+            wheel.pad_focus = true;
+            dpad_pressed = true;
+            if let Some(kind) = selected_weapon_kind(&wheel) {
+                let slot = AttachmentSlot::ALL[wheel.focus_slot];
+                cycle_attachment(&mut attachments, &mut ammo, kind, slot, -1, &sfx, &mut commands);
+            }
+        }
+    }
+
+    if let Some(p) = pointer_input {
+        wheel.pointer = p;
+        wheel.pointer_active = true;
+    } else if !mouse_used && !pad_used {
+        wheel.pointer = sector_dir(wheel.slot, count);
+        wheel.pointer_active = false;
+    }
+
+    // Rueda del ratón o Q/E: ciclar armas dentro del arquetipo (el 2.5D apunta
+    // al centro del sector activo cuando no se usa el ratón).
+    let mut keyboard_used = false;
+    let spec = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
+    if let SlotContent::Weapons(ws) = spec.content {
+        if ws.len() > 1 {
+            let mut dir = 0i32;
+            if keys.just_pressed(KeyCode::KeyQ) {
+                dir -= 1;
+            }
+            if keys.just_pressed(KeyCode::KeyE) {
+                dir += 1;
+            }
+            if scroll.abs() > 1e-4 {
+                dir += if scroll > 0.0 { 1 } else { -1 };
+            }
+            if dir != 0 {
+                let idx = wheel.slot.min(MAX_SLOTS - 1);
+                wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
+                tick(&sfx, &mut commands, 0.35);
+                keyboard_used = true;
+            }
+        } else if keys.just_pressed(KeyCode::KeyQ) || keys.just_pressed(KeyCode::KeyE) || scroll.abs() > 1e-4 {
+            keyboard_used = true;
+        }
+    }
+    if dpad_pressed || keyboard_used {
+        wheel.pointer = sector_dir(wheel.slot, count);
+        wheel.pointer_active = false;
+    }
+
+    // Clic derecho sobre una ranura activa: cicla su accesorio.
+    if mouse.just_pressed(MouseButton::Right) {
+        let slot_idx = wheel.hovered_slot.or(if wheel.pad_focus { Some(wheel.focus_slot) } else { None });
+        if let (Some(idx), Some(kind)) = (slot_idx, selected_weapon_kind(&wheel)) {
+            let slot = AttachmentSlot::ALL[idx.min(3)];
+            cycle_attachment(&mut attachments, &mut ammo, kind, slot, 1, &sfx, &mut commands);
+        }
+    }
+
+    // Tick al cambiar de sector.
+    if wheel.slot != wheel.last_sector {
+        wheel.last_sector = wheel.slot;
+        wheel.pointer = sector_dir(wheel.slot, count);
+        tick(&sfx, &mut commands, 0.20);
+    }
+}
+
+fn tick(sfx: &Option<Res<SoundBank>>, commands: &mut Commands, volume: f32) {
+    if let Some(bank) = sfx {
+        bank.play(commands, Clip::WheelTick, volume, 1.0);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cycle_attachment(
+    attachments: &mut Option<ResMut<Attachments>>,
+    ammo: &mut Ammo,
+    kind: WeaponKind,
+    slot: AttachmentSlot,
+    dir: i32,
+    sfx: &Option<Res<SoundBank>>,
+    commands: &mut Commands,
+) {
+    let Some(att) = attachments.as_deref_mut() else { return };
+    if let Some(_id) = att.cycle_slot(kind, slot, dir, ammo) {
+        let speed = match slot {
+            AttachmentSlot::Optic => 1.28,
+            AttachmentSlot::Mag => 0.82,
+            _ => 1.0,
+        };
+        if let Some(bank) = sfx {
+            bank.play(commands, Clip::WheelClack, 0.5, speed);
+        }
+    }
+}
+
+// --- Actualización visual ----------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
+fn update_wheel_ui(
+    mut wheel: ResMut<WheelState>,
+    ui: Res<WheelUi>,
+    ammo: Res<Ammo>,
+    attachments: Option<Res<Attachments>>,
+    grip: Option<Res<GripState>>,
+    settings: Option<Res<crate::settings::Settings>>,
+    real_time: Res<Time<Real>>,
+    window: Query<&Window, With<PrimaryWindow>>,
+    mut materials: ResMut<Assets<WeaponWheelMaterial>>,
+    mut transforms: Query<&mut UiTransform>,
+    mut texts: Query<&mut Text>,
+    mut colors: Query<&mut TextColor>,
+    mut vis: Query<&mut Visibility>,
+    mut backgrounds: Query<&mut BackgroundColor>,
+    mut nodes: Query<&mut Node>,
+) {
+    if !wheel.open && !wheel.closing {
+        return;
+    }
+    let dt = real_time.delta_secs().clamp(0.0, 0.05);
+    let reduced = settings.as_ref().is_some_and(|s| s.reduced_motion);
+    let sag = sag_strength(reduced);
+    let count = ARCHETYPES.len().min(MAX_SLOTS);
+
+    // Muelles: apertura (ζ 0.72 al abrir, ζ 0.95 al cerrar), calor por sector,
+    // error/sacudida, inclinación 2.5D, expansión de ranuras y microbarras.
+    let open_target = if wheel.open { 1.0 } else { 0.0 };
+    let open_damping = if wheel.open { 0.72 } else { 0.95 };
+    wheel.open_spring.step(open_target, 11.0, open_damping, dt);
+    if wheel.open {
+        wheel.visual_t += dt;
+    }
+    if wheel.closing && wheel.open_spring.value.abs() < 0.02 && wheel.open_spring.velocity.abs() < 0.08 {
+        wheel.closing = false;
+        wheel.open_spring.reset(0.0);
+        if let Some(root) = wheel.root
+            && let Ok(mut v) = vis.get_mut(root)
+        {
+            *v = Visibility::Hidden;
+        }
+        return;
+    }
+    wheel.error.step(0.0, 12.0, 0.35, dt);
+    let wobble = if reduced { 0.0 } else { wheel.error.value };
+
+    let tilt_goal = if wheel.open && !reduced { wheel.pointer } else { Vec2::ZERO };
+    wheel.tilt_x.step(tilt_goal.x, 14.5, 0.78, dt);
+    wheel.tilt_y.step(tilt_goal.y, 14.5, 0.78, dt);
+    let tilt = if reduced { Vec2::ZERO } else { Vec2::new(wheel.tilt_x.value, wheel.tilt_y.value) };
+
+    let is_open = wheel.open;
+    let selected_slot = wheel.slot;
+    let hovered = wheel.hovered_slot;
+    for (i, spring) in wheel.hot.iter_mut().enumerate() {
+        let target = if is_open && i == selected_slot { 1.0 } else { 0.0 };
+        spring.step(target, 20.0, 0.70, dt);
+    }
+    let pad_focus = wheel.pad_focus;
+    let focus_slot = wheel.focus_slot;
+    for (i, spring) in wheel.slot_springs.iter_mut().enumerate() {
+        let target = if is_open && (hovered == Some(i) || (pad_focus && focus_slot == i)) { 1.0 } else { 0.0 };
+        spring.step(target, 17.0, 0.75, dt);
+    }
+
+    let selected_kind = selected_weapon_kind(&wheel);
+    let stat_kind = selected_kind.or(grip.as_ref().map(|g| g.kind)).unwrap_or(WeaponKind::Pistol);
+    let loadout = attachments.as_ref().map(|a| &a.0);
+    let current_mods = loadout.map_or(AttachmentMods::NEUTRAL, |l| l.mods_for(stat_kind));
+    let hovered_active = wheel
+        .hovered_slot
+        .or(if pad_focus { Some(wheel.focus_slot) } else { None })
+        .filter(|&i| AttachmentSlot::ALL[i.min(3)].active_v1() && selected_kind.is_some());
+    let preview: Option<(AttachmentId, AttachmentMods)> = match (hovered_active, loadout, selected_kind) {
+        (Some(i), Some(l), Some(kind)) => {
+            let slot = AttachmentSlot::ALL[i.min(3)];
+            let id = l.peek_next(kind, slot);
+            let mods = l.mods_preview(kind, slot, id);
+            Some((id, mods))
+        }
+        _ => None,
+    };
+    let stats_goal = weapon_stats(stat_kind, preview.as_ref().map_or(current_mods, |(_, m)| *m));
+    let stats_base = weapon_stats(stat_kind, current_mods);
+    let goals = [stats_goal.damage, stats_goal.cadence, stats_goal.precision, stats_goal.handling];
+    let base_vals = [stats_base.damage, stats_base.cadence, stats_base.precision, stats_base.handling];
+    for (i, spring) in wheel.stat_springs.iter_mut().enumerate() {
+        spring.step(goals[i], 14.0, 0.80, dt);
+    }
+
+    // Visibilidad raíz.
+    if let Some(root) = wheel.root
+        && let Ok(mut v) = vis.get_mut(root)
+    {
+        *v = if wheel.open || wheel.closing { Visibility::Inherited } else { Visibility::Hidden };
+    }
+
+    // --- material WGSL ---
+    let empty_mask = ARCHETYPES
+        .iter()
+        .take(MAX_SLOTS)
+        .enumerate()
+        .filter(|(_, a)| a.content == SlotContent::Vacant)
+        .fold(0u32, |mask, (i, _)| mask | (1 << i));
+    let locked_mask = ARCHETYPES
+        .iter()
+        .take(MAX_SLOTS)
+        .enumerate()
+        .filter(|(i, a)| match a.content {
+            SlotContent::Weapons(ws) if !ws.is_empty() => {
+                let kind = ws[wheel.cycles[(*i).min(MAX_SLOTS - 1)] % ws.len()];
+                !ammo.owned[kind.index()]
+            }
+            _ => false,
+        })
+        .fold(0u32, |mask, (i, _)| mask | (1 << i));
+    if let Some(mut mat) = materials.get_mut(&ui.material) {
+        mat.anim = Vec4::new(wheel.open_spring.value, wobble, 0.0, 0.0);
+        mat.layout = Vec4::new(count as f32, empty_mask as f32, wheel.slot as f32, locked_mask as f32);
+        mat.hot_a = Vec4::new(wheel.hot[0].value, wheel.hot[1].value, wheel.hot[2].value, wheel.hot[3].value);
+        mat.hot_b = Vec4::new(wheel.hot[4].value, wheel.hot[5].value, wheel.hot[6].value, wheel.hot[7].value);
+        mat.hot_c = Vec4::new(wheel.hot[8].value, wheel.hot[9].value, wheel.hot[10].value, wheel.hot[11].value);
+        mat.hot_d = Vec4::new(wheel.hot[12].value, wheel.hot[13].value, wheel.hot[14].value, wheel.hot[15].value);
+        let theta = wheel.pointer.x.atan2(-wheel.pointer.y);
+        mat.cursor = Vec4::new(theta, if wheel.pointer_active && wheel.open { 1.0 } else { 0.0 }, 0.0, 0.0);
+        mat.tilt = Vec4::new(tilt.x, tilt.y, sag, 0.0);
+    }
+
+    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.resolution.width(), w.resolution.height()));
+    let half = win_w.min(win_h) * 0.5;
+    let open_val = wheel.open_spring.value.clamp(0.0, 1.35);
+    // Misma escala 0.05 → 1.0 que el shader para no desalinear etiquetas ni ranuras.
+    let open_scale = 0.05 + 0.95 * open_val;
+
+    // --- ficha central ---
+    let selected = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
+    set_text(&mut texts, ui.kicker, &format!("{} · #{} / {}", selected.name.to_uppercase(), wheel.slot + 1, count));
+    match selected.content {
+        SlotContent::Vacant => {
+            set_text(&mut texts, ui.name, selected.name);
+            set_text(&mut texts, ui.mag, "");
+            set_text(&mut texts, ui.reserve, "");
+            set_text(&mut texts, ui.status, "VACÍO · PRÓXIMAMENTE");
+            set_color(&mut colors, ui.status, Color::srgb(0.62, 0.68, 0.72));
+        }
+        SlotContent::EmptyHands => {
+            set_text(&mut texts, ui.name, "Manos vacías");
+            set_text(&mut texts, ui.mag, "");
+            set_text(&mut texts, ui.reserve, "");
+            set_text(&mut texts, ui.status, "DESARMADO");
+            set_color(&mut colors, ui.status, SOFT);
+        }
+        SlotContent::Weapons(ws) if !ws.is_empty() => {
+            let cycle = wheel.cycles[wheel.slot.min(MAX_SLOTS - 1)];
+            let kind = ws[cycle % ws.len()];
+            let locked = !ammo.owned[kind.index()];
+            let bullets = bullet_row(cycle, ws.len());
+            let name = if ws.len() > 1 { format!("{}  {}", kind.short_label(), bullets) } else { kind.short_label().into() };
+            set_text(&mut texts, ui.name, &name);
+            if locked {
+                set_text(&mut texts, ui.mag, "—");
+                set_text(&mut texts, ui.reserve, "");
+                set_text(&mut texts, ui.status, "BLOQUEADA · ARMERÍA");
+                set_color(&mut colors, ui.status, Color::srgb(0.95, 0.55, 0.45));
+            } else {
+                let mag = ammo.mag[kind.index()];
+                set_text(&mut texts, ui.mag, &mag.to_string());
+                let reserve = ammo.reserve[kind.index()];
+                let r = if reserve >= MAX_RESERVE { "∞".to_string() } else { reserve.to_string() };
+                set_text(&mut texts, ui.reserve, &format!("/ {r}"));
+                let status = if ammo.reloading.is_some_and(|(k, _)| k == kind) {
+                    "RECARGANDO"
+                } else if mag == 0 {
+                    "SIN MUNICIÓN"
+                } else {
+                    "LISTA"
+                };
+                set_text(&mut texts, ui.status, status);
+                set_color(&mut colors, ui.status, CYAN);
+            }
+        }
+        _ => {}
+    }
+    let hover_boost = preview.is_some() as u8 as f32 * 0.05;
+    if let Ok(mut tf) = transforms.get_mut(ui.hub) {
+        tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
+        tf.scale = Vec2::splat((open_scale * (1.0 + hover_boost)).max(0.001));
+    }
+    for (i, bar) in ui.bars.iter().enumerate() {
+        let v = wheel.stat_springs[i].value.clamp(0.0, 1.0);
+        if let Ok(mut node) = nodes.get_mut(bar.fill) {
+            node.width = Val::Percent(v * 100.0);
+        }
+        if let Ok(mut c) = colors.get_mut(bar.fill) {
+            c.0 = if goals[i] >= base_vals[i] { CYAN } else { MINUS };
+        }
+        if preview.is_some() {
+            let delta = (goals[i] - base_vals[i]) * 100.0;
+            let good = delta >= 0.0;
+            let text = if delta.abs() < 0.5 {
+                "=".to_string()
+            } else {
+                format!("{}{}", if good { "+" } else { "−" }, delta.abs().round() as i32)
+            };
+            set_text(&mut texts, bar.delta, &text);
+            set_color(&mut colors, bar.delta, if good { PLUS } else { MINUS });
+        } else {
+            set_text(&mut texts, bar.delta, "");
+        }
+    }
+
+    // --- etiquetas de los arquetipos ---
+    for (i, label) in ui.labels.iter().enumerate() {
+        if i >= count {
+            if let Ok(mut v) = vis.get_mut(label.group) {
+                *v = Visibility::Hidden;
+            }
+            continue;
+        }
+        let theta = sector_angle(i, count);
+        let flat = Vec2::new(theta.sin(), -theta.cos()) * LABEL_RADIUS;
+        let warped = project_25d(flat, tilt, sag);
+        let pos = warped * open_scale * half;
+        let delay = 0.05 + i as f32 * 0.035;
+        let t = ((wheel.visual_t - delay) / 0.28).clamp(0.0, 1.0);
+        let reveal = ui.reveal.sample(t).clamp(0.0, 1.3);
+        let hot = wheel.hot[i].value.clamp(-0.1, 1.2);
+        let visible = t > 0.001 && open_val > 0.01;
+        if let Ok(mut v) = vis.get_mut(label.group) {
+            *v = if visible { Visibility::Inherited } else { Visibility::Hidden };
+        }
+        if !visible {
+            continue;
+        }
+        if let Ok(mut tf) = transforms.get_mut(label.group) {
+            tf.translation = Val2::new(Val::Px(pos.x - 92.0), Val::Px(pos.y - 25.0));
+            tf.scale = Vec2::splat((reveal * (1.0 + 0.14 * hot)).max(0.001));
+        }
+        let spec = &ARCHETYPES[i];
+        let selected_here = i == wheel.slot;
+        set_text(&mut texts, label.name, spec.short);
+        let locked_here = match spec.content {
+            SlotContent::Weapons(ws) if !ws.is_empty() => {
+                let kind = ws[wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len()];
+                !ammo.owned[kind.index()]
+            }
+            _ => false,
+        };
+        let info = match spec.content {
+            SlotContent::Vacant => "VACÍO · PRÓXIMAMENTE".to_string(),
+            SlotContent::EmptyHands => "MANOS VACÍAS".to_string(),
+            SlotContent::Weapons(ws) if !ws.is_empty() => {
+                let cycle = wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len();
+                let kind = ws[cycle];
+                if locked_here {
+                    format!("{} · BLOQUEADA", kind.short_label())
+                } else if ws.len() > 1 {
+                    format!("{}  {}/{}", bullet_row(cycle, ws.len()), cycle + 1, ws.len())
+                } else {
+                    kind.short_label().into()
+                }
+            }
+            _ => String::new(),
+        };
+        set_text(&mut texts, label.info, &info);
+        let (name_col, info_col) = if selected_here {
+            (Color::WHITE, PALE)
+        } else if matches!(spec.content, SlotContent::Vacant) {
+            (MUTED, MUTED)
+        } else if locked_here {
+            (Color::srgb(0.55, 0.64, 0.68), Color::srgb(0.48, 0.56, 0.60))
+        } else {
+            (PALE, SOFT)
+        };
+        set_color(&mut colors, label.name, name_col);
+        set_color(&mut colors, label.info, info_col);
+    }
+
+    // --- ranuras de accesorios en cruz ---
+    for (i, entities) in ui.slots.iter().enumerate() {
+        let slot = AttachmentSlot::ALL[i];
+        let expand = wheel.slot_springs[i].value.max(0.0);
+        let pos_px = cross_slot_position(i, half, open_scale, tilt, sag, expand);
+        let delay = 0.05 + i as f32 * 0.015;
+        let t = ((wheel.visual_t - delay) / 0.26).clamp(0.0, 1.0);
+        let reveal = ui.reveal.sample(t).clamp(0.0, 1.3);
+        let visible = t > 0.001 && open_val > 0.01;
+        if let Ok(mut v) = vis.get_mut(entities.group) {
+            *v = if visible { Visibility::Inherited } else { Visibility::Hidden };
+        }
+        if !visible {
+            continue;
+        }
+        if let Ok(mut tf) = transforms.get_mut(entities.group) {
+            tf.translation = Val2::new(Val::Px(pos_px.x - 86.0), Val::Px(pos_px.y - 43.0));
+            tf.scale = Vec2::splat((reveal * (1.0 + 0.12 * expand)).max(0.001));
+        }
+        let focused = wheel.hovered_slot == Some(i) || (pad_focus && wheel.focus_slot == i);
+        if let Ok(mut bg) = backgrounds.get_mut(entities.group) {
+            bg.0 = if !slot.active_v1() {
+                PANEL_DIM
+            } else if focused {
+                PANEL_HOT
+            } else {
+                PANEL
+            };
+        }
+        if !slot.active_v1() {
+            set_text(&mut texts, entities.title, &format!("{} · PRÓXIMAMENTE", slot.label().to_uppercase()));
+            set_color(&mut colors, entities.title, MUTED);
+            set_text(&mut texts, entities.sub, "");
+            for line in &entities.lines {
+                set_text(&mut texts, *line, "");
+            }
+            continue;
+        }
+        let Some(kind) = selected_kind else {
+            set_text(&mut texts, entities.title, slot.label());
+            set_text(&mut texts, entities.sub, "SIN ARMA");
+            for line in &entities.lines {
+                set_text(&mut texts, *line, "");
+            }
+            continue;
+        };
+        let current_id = loadout.map_or(AttachmentId::default_for(slot), |l| l.get(kind, slot));
+        let current_spec = current_id.spec();
+        if focused && preview.is_some() {
+            let next_id = loadout.map_or(current_id, |l| l.peek_next(kind, slot));
+            set_text(&mut texts, entities.title, &format!("{} · {}", slot.label().to_uppercase(), next_id.spec().short));
+            set_color(&mut colors, entities.title, CYAN);
+            set_text(&mut texts, entities.sub, &format!("{} → {}", current_spec.short, next_id.spec().short));
+            let deltas = compare_deltas(current_spec.mods, next_id.spec().mods);
+            for (li, line) in entities.lines.iter().enumerate() {
+                if let Some(d) = deltas.get(li) {
+                    set_text(&mut texts, *line, &format!("{} {}", if d.plus { "+" } else { "−" }, d.text));
+                    set_color(&mut colors, *line, if d.plus { PLUS } else { MINUS });
+                } else {
+                    set_text(&mut texts, *line, "");
+                }
+            }
+        } else {
+            set_text(&mut texts, entities.title, &slot.label().to_uppercase());
+            set_color(&mut colors, entities.title, CYAN);
+            set_text(&mut texts, entities.sub, current_spec.name);
+            let deltas = compare_deltas(AttachmentMods::NEUTRAL, current_spec.mods);
+            for (li, line) in entities.lines.iter().enumerate() {
+                if let Some(d) = deltas.get(li) {
+                    set_text(&mut texts, *line, &format!("{} {}", if d.plus { "+" } else { "−" }, d.text));
+                    set_color(&mut colors, *line, if d.plus { PLUS } else { MINUS });
+                } else if li == 0 && deltas.is_empty() {
+                    set_text(&mut texts, *line, "SIN CAMBIOS");
+                    set_color(&mut colors, *line, MUTED);
+                } else {
+                    set_text(&mut texts, *line, "");
+                }
+            }
+        }
+    }
+}
+
+fn set_text(texts: &mut Query<&mut Text>, entity: Entity, value: &str) {
+    if let Ok(mut t) = texts.get_mut(entity)
+        && t.0 != value
+    {
+        t.0 = value.into();
+    }
+}
+
+fn set_color(colors: &mut Query<&mut TextColor>, entity: Entity, value: Color) {
+    if let Ok(mut c) = colors.get_mut(entity)
+        && c.0 != value
+    {
+        c.0 = value;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::window::WindowResolution;
+    use std::time::Duration;
+
+    #[test]
+    fn sector_mapping_adapts_to_any_archetype_count() {
+        for count in [4usize, 8, 10, 12, 16, 20] {
+            for i in 0..count {
+                let a = sector_angle(i, count);
+                assert_eq!(sector_from_theta(a, count), i, "count {count} sector {i}");
+                // Un ángulo negativo equivalente también cae en el mismo sitio.
+                assert_eq!(sector_from_theta(a - TAU, count), i);
+            }
+            // Reparto uniforme: todos los sectores reciben su mismo trozo de círculo.
+            let mut seen = vec![0usize; count];
+            for k in 0..count * 20 {
+                let theta = (k as f32 + 0.5) / (count * 20) as f32 * TAU;
+                seen[sector_from_theta(theta, count)] += 1;
+            }
+            assert!(seen.iter().all(|&n| n == 20), "count {count}: {seen:?}");
+        }
+        // 4 sectores quedan arriba, derecha, abajo e izquierda.
+        assert_eq!(sector_from_theta(0.0, 4), 0);
+        assert_eq!(sector_from_theta(std::f32::consts::FRAC_PI_2, 4), 1);
+        assert_eq!(sector_from_theta(std::f32::consts::PI, 4), 2);
+        assert_eq!(sector_from_theta(-std::f32::consts::FRAC_PI_2, 4), 3);
+    }
+
+    #[test]
+    fn projection_2_5d_is_mirrored_and_safe() {
+        let tilt = Vec2::new(0.6, -0.8);
+        for p in [Vec2::new(0.0, 0.5), Vec2::new(0.3, -0.2), Vec2::new(-0.7, 0.4), Vec2::new(0.9, 0.9)] {
+            let q = project_25d(p, tilt, SAG_STRENGTH);
+            // Simetría central: con la inclinación opuesta, el punto opuesto
+            // se proyecta al opuesto exacto.
+            let opposite = project_25d(-p, -tilt, SAG_STRENGTH);
+            assert!((opposite + q).length() < 1e-6, "{p:?}: {opposite:?} vs {q:?}");
+            // Acotado y finito.
+            assert!(q.is_finite() && q.length() <= p.length() * 2.0 + 0.2, "{p:?} -> {q:?}");
+            // El ida y vuelta con `project_25d(..., -tilt)` devuelve el original.
+            let back = project_25d(q, -tilt, SAG_STRENGTH);
+            assert!((back - p).length() < 1e-4, "{p:?} -> {q:?} -> {back:?}");
+            // reduced_motion desactiva el hundimiento por completo.
+            assert_eq!(project_25d(p, tilt, sag_strength(true)), p);
+        }
+        // El lado apuntado se encoge y el opuesto crece.
+        let p = Vec2::new(0.8, 0.0);
+        let t = Vec2::new(1.0, 0.0);
+        assert!(project_25d(p, t, SAG_STRENGTH).length() < p.length());
+        assert!(project_25d(-p, t, SAG_STRENGTH).length() > p.length());
+    }
+
+    #[test]
+    fn tilt_target_prefers_cursor_and_falls_back_to_sector_center() {
+        let cursor = Some(Vec2::new(2.0, 0.0));
+        assert_eq!(tilt_target(cursor, 0, 8), Vec2::new(1.0, 0.0));
+        let sector = tilt_target(None, 2, 8);
+        assert!((sector - Vec2::new(1.0, 0.0)).length() < 1e-5);
+        let top = tilt_target(Some(Vec2::ZERO), 0, 8);
+        assert!((top - Vec2::new(0.0, -1.0)).length() < 1e-5);
+    }
+
+    #[test]
+    fn archetypes_are_data_driven_and_have_eight_entries() {
+        assert_eq!(ARCHETYPES.len(), 8);
+        assert_eq!(weapon_of(&ARCHETYPES[0], 0), Some(WeaponKind::Pistol));
+        assert_eq!(weapon_of(&ARCHETYPES[1], 0), Some(WeaponKind::Rifle));
+        assert_eq!(weapon_of(&ARCHETYPES[2], 0), Some(WeaponKind::Sniper));
+        assert_eq!(weapon_of(&ARCHETYPES[3], 0), Some(WeaponKind::Launcher));
+        for i in 4..7 {
+            assert_eq!(ARCHETYPES[i].content, SlotContent::Vacant);
+        }
+        assert_eq!(ARCHETYPES[7].content, SlotContent::EmptyHands);
+        assert_eq!(bullet_row(1, 3), "• • •");
+        assert_eq!(bullet_row(0, 1), "");
+    }
+
+    #[test]
+    fn cross_slots_use_shared_projection() {
+        let t = Vec2::new(0.0, -1.0);
+        let up = cross_slot_position(0, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
+        let down = cross_slot_position(2, 500.0, 1.0, t, SAG_STRENGTH, 0.0);
+        // El de arriba (lado apuntado) queda más cerca del centro que el de abajo.
+        assert!(up.length() < down.length());
+        // reduced_motion lo deja sin deformar.
+        let flat = cross_slot_position(0, 500.0, 1.0, t, sag_strength(true), 0.0);
+        assert!((flat.length() - CROSS_RADIUS * 500.0).abs() < 1e-4);
+    }
+
+    fn wheel_app() -> App {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)))
+            .init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<crate::menu::Menu>()
+            .init_resource::<crate::player::Driving>()
+            .init_resource::<crate::hud::Paused>()
+            .insert_resource(Ammo::starting())
+            .insert_resource(Attachments::default())
+            .insert_resource(GripState::test_with_aim(0.0))
+            .init_resource::<WheelState>()
+            .add_message::<MouseWheel>()
+            .add_message::<CursorMoved>()
+            .add_message::<SelectWeapon>()
+            .add_message::<Notice>()
+            .add_systems(Update, toggle_wheel)
+            .add_systems(Update, spin_wheel.after(toggle_wheel))
+            .add_systems(Update, clear_buttons.after(spin_wheel));
+        app.world_mut().resource_mut::<GripState>().kind = WeaponKind::Pistol;
+        app.world_mut().spawn((WheelRoot, Visibility::Hidden));
+        app.world_mut().spawn((
+            PrimaryWindow,
+            Window { resolution: WindowResolution::new(1600, 900), ..default() },
+            CursorOptions::default(),
+        ));
+        app
+    }
+
+    fn clear_buttons(mut keys: ResMut<ButtonInput<KeyCode>>, mut mouse: ResMut<ButtonInput<MouseButton>>) {
+        keys.clear();
+        mouse.clear();
+    }
+
+    fn press(app: &mut App, key: KeyCode) {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);
+        app.update();
+    }
+
+    fn release(app: &mut App, key: KeyCode) {
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(key);
+        app.update();
+    }
+
+    fn move_cursor(app: &mut App, window: Entity, pos: Vec2) {
+        app.world_mut()
+            .resource_mut::<bevy::ecs::message::Messages<CursorMoved>>()
+            .write(CursorMoved { window, position: pos, delta: None });
+        app.update();
+    }
+
+    fn drain_picks(app: &mut App) -> Vec<Option<WeaponKind>> {
+        app.world_mut()
+            .resource_mut::<bevy::ecs::message::Messages<SelectWeapon>>()
+            .drain()
+            .map(|m| m.0)
+            .collect()
+    }
+
+    fn drain_notices(app: &mut App) -> Vec<String> {
+        app.world_mut()
+            .resource_mut::<bevy::ecs::message::Messages<Notice>>()
+            .drain()
+            .map(|m| m.0)
+            .collect()
+    }
+
+    fn primary_window(app: &mut App) -> Entity {
+        app.world_mut().query_filtered::<Entity, With<PrimaryWindow>>().single(app.world()).unwrap()
+    }
+
+    #[test]
+    fn tab_opens_frees_cursor_and_cursor_picks_sectors() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        assert!(app.world().resource::<WheelState>().open);
+        let mut cursor = app.world_mut().query_filtered::<&CursorOptions, With<PrimaryWindow>>();
+        let opts = cursor.single(app.world()).unwrap();
+        assert_eq!(opts.grab_mode, CursorGrabMode::None);
+        assert!(opts.visible);
+        release(&mut app, KeyCode::Tab);
+        assert!(app.world().resource::<WheelState>().open, "toque corto = modo toggle");
+
+        // Centro en (800, 450). Arriba = 0 (Pistolas), derecha = 2 (Precisión),
+        // abajo = 4 (Escopetas), izquierda = 6 (Especial).
+        move_cursor(&mut app, window, Vec2::new(800.0, 150.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 0);
+        move_cursor(&mut app, window, Vec2::new(1150.0, 450.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 2);
+        move_cursor(&mut app, window, Vec2::new(800.0, 750.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 4);
+        move_cursor(&mut app, window, Vec2::new(450.0, 450.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 6);
+        move_cursor(&mut app, window, Vec2::new(800.0, 150.0));
+        press(&mut app, KeyCode::Tab);
+        assert!(!app.world().resource::<WheelState>().open);
+        assert_eq!(drain_picks(&mut app), vec![Some(WeaponKind::Pistol)]);
+    }
+
+    #[test]
+    fn holding_tab_and_releasing_equips_immediately() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        // Mantener Tab más de FLICK_HOLD_S mientras se mueve el cursor.
+        for _ in 0..20 {
+            app.update();
+        }
+        move_cursor(&mut app, window, Vec2::new(1150.0, 450.0));
+        app.world_mut().resource_mut::<Ammo>().owned[WeaponKind::Sniper.index()] = true;
+        app.world_mut().resource_mut::<ButtonInput<KeyCode>>().release(KeyCode::Tab);
+        app.update();
+        assert!(!app.world().resource::<WheelState>().open, "soltar tras mantener equipa");
+        assert_eq!(drain_picks(&mut app), vec![Some(WeaponKind::Sniper)]);
+    }
+
+    #[test]
+    fn locked_and_vacant_sectors_behave_without_breaking() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        // Derecha: Precisión (francotirador bloqueado en Ammo::starting).
+        move_cursor(&mut app, window, Vec2::new(1150.0, 450.0));
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(app.world().resource::<WheelState>().open, "bloqueada sigue abierta");
+        let notices = drain_notices(&mut app);
+        assert!(notices.iter().any(|n| n.to_lowercase().contains("francotirador")), "{notices:?}");
+        assert!(app.world().resource::<WheelState>().error.value > 0.0);
+        assert!(drain_picks(&mut app).is_empty());
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().reset(MouseButton::Left);
+
+        // Abajo: Escopetas (vacío reservado): sin aviso ni sacudida.
+        let before = app.world().resource::<WheelState>().error.value;
+        move_cursor(&mut app, window, Vec2::new(800.0, 750.0));
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(app.world().resource::<WheelState>().open);
+        assert!(drain_notices(&mut app).is_empty());
+        assert!(drain_picks(&mut app).is_empty());
+        assert!(app.world().resource::<WheelState>().error.value <= before + 1e-4);
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().reset(MouseButton::Left);
+
+        // Arriba-izquierda (sector 7): manos vacías.
+        move_cursor(&mut app, window, Vec2::new(500.0, 150.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 7);
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(!app.world().resource::<WheelState>().open);
+        assert_eq!(drain_picks(&mut app), vec![None]);
+    }
+
+    #[test]
+    fn ui_update_runs_with_springs_material_and_reduced_motion() {
+        use crate::settings::Settings;
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)))
+            .insert_resource(Ammo::starting())
+            .insert_resource(Attachments::default())
+            .insert_resource(Settings::default())
+            .insert_resource(WheelState { open: true, ..default() })
+            .init_resource::<Assets<WeaponWheelMaterial>>()
+            .add_systems(Update, update_wheel_ui);
+        app.world_mut().spawn((PrimaryWindow, Window { resolution: WindowResolution::new(1600, 900), ..default() }));
+
+        let ui_entity = |world: &mut World| {
+            world
+                .spawn((
+                    Node::default(),
+                    UiTransform::IDENTITY,
+                    Text::new(""),
+                    TextFont { font_size: bevy::text::FontSize::Px(10.0), ..default() },
+                    TextColor(Color::WHITE),
+                    BackgroundColor(PANEL),
+                    Visibility::Hidden,
+                ))
+                .id()
+        };
+        let mut ids = Vec::new();
+        for _ in 0..12 {
+            ids.push(ui_entity(app.world_mut()));
+        }
+        let material = app.world_mut().resource_mut::<Assets<WeaponWheelMaterial>>().add(WeaponWheelMaterial {
+            anim: Vec4::ZERO,
+            layout: Vec4::ZERO,
+            hot_a: Vec4::ZERO,
+            hot_b: Vec4::ZERO,
+            hot_c: Vec4::ZERO,
+            hot_d: Vec4::ZERO,
+            cursor: Vec4::ZERO,
+            tilt: Vec4::ZERO,
+        });
+        let root = app.world_mut().spawn((WheelRoot, Visibility::Hidden)).id();
+        app.world_mut().resource_mut::<WheelState>().root = Some(root);
+        app.world_mut().insert_resource(WheelUi {
+            material: material.clone(),
+            hub: ids[0],
+            kicker: ids[0],
+            name: ids[0],
+            mag: ids[0],
+            reserve: ids[0],
+            status: ids[0],
+            labels: (0..MAX_SLOTS).map(|i| LabelEntities { group: ids[1 + i % 2], name: ids[3], info: ids[4] }).collect(),
+            slots: (0..4)
+                .map(|_| CrossSlotEntities { group: ids[5], title: ids[6], sub: ids[7], lines: vec![ids[8]; 4] })
+                .collect(),
+            bars: (0..4).map(|_| BarEntities { fill: ids[9], delta: ids[10] }).collect(),
+            reveal: BakedCurve::preset(FeelCurveKind::OvershootSnap, 0.0, 0.0),
+        });
+        for _ in 0..20 {
+            app.update();
+        }
+        assert!(app.world().resource::<WheelState>().open_spring.value > 0.5);
+        let mat = app.world().resource::<Assets<WeaponWheelMaterial>>().get(&material).expect("material");
+        assert!(mat.anim.x > 0.5, "abre hacia 1");
+        assert_eq!(mat.layout.x, 8.0, "8 arquetipos dinámicos");
+        assert_ne!(mat.layout.y, 0.0, "máscara de huecos vacíos");
+        // Con reduced_motion el hundimiento queda a cero.
+        app.world_mut().resource_mut::<Settings>().reduced_motion = true;
+        for _ in 0..30 {
+            app.update();
+        }
+        let mat = app.world().resource::<Assets<WeaponWheelMaterial>>().get(&material).expect("material");
+        assert_eq!(mat.tilt.z, 0.0);
+    }
+
+    #[test]
+    fn right_click_cycles_attachment_and_hot_swaps_magazine_rounds() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        // Pistola arriba y cursor sobre la ranura derecha (Cargador) de la cruz.
+        move_cursor(&mut app, window, Vec2::new(800.0, 150.0));
+        assert_eq!(app.world().resource::<WheelState>().slot, 0);
+        let half = 450.0;
+        let center = Vec2::new(800.0, 450.0);
+        let mag_pos = center + cross_slot_position(1, half, 1.0, Vec2::ZERO, SAG_STRENGTH, 0.0);
+        move_cursor(&mut app, window, mag_pos);
+        assert_eq!(app.world().resource::<WheelState>().hovered_slot, Some(1));
+
+        let start_mag = app.world().resource::<Ammo>().mag[WeaponKind::Pistol.index()];
+        let start_reserve = app.world().resource::<Ammo>().reserve[WeaponKind::Pistol.index()];
+        assert_eq!(start_mag, 12);
+
+        // Clic derecho 1: estándar (12) -> ampliado (18): caben las mismas.
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Right);
+        app.update();
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().reset(MouseButton::Right);
+        let att = app.world().resource::<Attachments>();
+        assert_eq!(att.0.get(WeaponKind::Pistol, AttachmentSlot::Mag), AttachmentId::MagExtended);
+        assert_eq!(app.world().resource::<Ammo>().mag[WeaponKind::Pistol.index()], start_mag);
+
+        // Clic derecho 2: ampliado (18) -> rápido (9): sobran 3, vuelven a la reserva.
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Right);
+        app.update();
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().reset(MouseButton::Right);
+        let att = app.world().resource::<Attachments>();
+        assert_eq!(att.0.get(WeaponKind::Pistol, AttachmentSlot::Mag), AttachmentId::MagFast);
+        let ammo = app.world().resource::<Ammo>();
+        assert_eq!(ammo.mag[WeaponKind::Pistol.index()], 9);
+        assert_eq!(ammo.reserve[WeaponKind::Pistol.index()], start_reserve + 3);
+        assert_eq!(
+            ammo.mag[WeaponKind::Pistol.index()] + ammo.reserve[WeaponKind::Pistol.index()],
+            start_mag + start_reserve,
+            "ni se pierden ni se duplican balas"
+        );
+    }
+}

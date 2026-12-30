@@ -32,6 +32,7 @@
 //! (MIT) pero no se incorporó ningún archivo suyo—. `OC_WEAPON=<kind>` fija
 //! el arma inicial y `OC_GRIP_DEMO=<kind>` fuerza el apuntado para capturas.
 
+use crate::attachments::{AttachmentMods, AttachmentSlot, WeaponLoadout};
 use crate::player::{CameraMode, Driving, MainCamera, Notice, PlayerVisualRoot};
 use avian3d::prelude::*;
 use bevy::app::AnimationSystems;
@@ -152,6 +153,40 @@ impl WeaponKind {
             Self::Sniper => Some(city_feel::ScopeSpec::default()),
             _ => None,
         }
+    }
+
+    /// Campo visual de la mira con los accesorios equipados.
+    pub fn scope_spec_with(self, mods: AttachmentMods) -> Option<city_feel::ScopeSpec> {
+        self.scope_spec().map(|spec| {
+            let fov = mods.fov.clamp(0.3, 2.0);
+            city_feel::ScopeSpec {
+                wide_fov_deg: spec.wide_fov_deg * fov,
+                narrow_fov_deg: spec.narrow_fov_deg * fov,
+                ads_fov_deg: spec.ads_fov_deg * fov,
+                ..spec
+            }
+        })
+    }
+
+    /// Capacidad del cargador con los accesorios equipados.
+    pub fn magazine_with(self, mods: AttachmentMods) -> u32 {
+        (self.magazine() as f32 * mods.mag_capacity).round().max(1.0) as u32
+    }
+
+    /// Duración de la recarga con los accesorios equipados.
+    pub fn reload_s_with(self, mods: AttachmentMods) -> f32 {
+        self.reload_s() * mods.reload.clamp(0.1, 5.0)
+    }
+
+    /// Balística con los accesorios equipados.
+    pub fn ballistics_with(self, mods: AttachmentMods) -> (Vec3, f32, f32, f32) {
+        let (muzzle, cooldown, speed, gravity) = self.ballistics();
+        (muzzle, cooldown, speed * mods.bullet_speed, gravity)
+    }
+
+    /// Daño de una bala con los accesorios equipados.
+    pub fn bullet_damage_with(self, mods: AttachmentMods) -> Option<f32> {
+        self.bullet_damage().map(|damage| damage * mods.damage)
     }
     /// (posición al apuntar, posición de transporte, rotación de
     /// transporte) en el espacio de la raíz visual del jugador (pies
@@ -396,6 +431,63 @@ fn grip_demo() -> Option<WeaponKind> {
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct Aiming(pub bool);
 
+/// Accesorios equipados por arma. `weapon_wheel` las cambia en caliente.
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
+pub struct Attachments(pub WeaponLoadout);
+
+impl Attachments {
+    pub fn mods(&self, kind: WeaponKind) -> AttachmentMods {
+        self.0.mods_for(kind)
+    }
+
+    /// Cambia un accesorio de cargador devolviendo a la reserva las balas que
+    /// sobran de la nueva capacidad.
+    pub fn set_mag(&mut self, kind: WeaponKind, id: crate::attachments::AttachmentId, ammo: &mut Ammo) -> bool {
+        let old_mods = self.mods(kind);
+        if !self.0.set(kind, AttachmentSlot::Mag, id) {
+            return false;
+        }
+        let new_mods = self.mods(kind);
+        let old_cap = kind.magazine_with(old_mods);
+        let new_cap = kind.magazine_with(new_mods);
+        if old_cap != new_cap {
+            let i = kind.index();
+            let (mag, reserve) = crate::attachments::swap_magazine(ammo.mag[i], ammo.reserve[i], new_cap);
+            (ammo.mag[i], ammo.reserve[i]) = (mag, reserve);
+        }
+        true
+    }
+
+    /// Gira el accesorio de una ranura activa; si es el cargador, devuelve las
+    /// balas que sobran a la reserva. Devuelve el accesorio nuevo si cambió.
+    pub fn cycle_slot(&mut self, kind: WeaponKind, slot: AttachmentSlot, dir: i32, ammo: &mut Ammo) -> Option<crate::attachments::AttachmentId> {
+        if !slot.active_v1() {
+            return None;
+        }
+        let current = self.0.get(kind, slot);
+        let options = crate::attachments::attachments_for(slot, kind);
+        if options.len() <= 1 {
+            return None;
+        }
+        let pos = options.iter().position(|&id| id == current).unwrap_or(0) as i32;
+        let next = options[(pos + dir.signum()).rem_euclid(options.len() as i32) as usize];
+        if next == current {
+            return None;
+        }
+        let ok = if slot == AttachmentSlot::Mag {
+            self.set_mag(kind, next, ammo)
+        } else {
+            self.0.set(kind, slot, next)
+        };
+        ok.then_some(next)
+    }
+}
+
+/// Pedido de cambiar de arma desde una interfaz (p. ej. la rueda).
+/// `None` = manos vacías. Se resuelve igual que las teclas 1/2/3/4/5.
+#[derive(Message, Debug, Clone, Copy)]
+pub struct SelectWeapon(pub Option<WeaponKind>);
+
 /// Disparo efectuado: lo consume el módulo de sonido para cada arma.
 #[derive(Message, Debug, Clone, Copy)]
 pub struct ShotFired {
@@ -462,18 +554,18 @@ impl Ammo {
     }
 
     /// Pasa balas de la reserva al cargador hasta llenarlo.
-    fn refill(&mut self, kind: WeaponKind) {
+    fn refill(&mut self, kind: WeaponKind, cap: u32) {
         let i = kind.index();
-        let n = kind.magazine().saturating_sub(self.mag[i]).min(self.reserve[i]);
+        let n = cap.saturating_sub(self.mag[i]).min(self.reserve[i]);
         self.mag[i] += n;
         self.reserve[i] -= n;
     }
 
     /// Empieza a recargar si hay con qué.
-    fn reload(&mut self, kind: WeaponKind) -> bool {
-        let can = self.reloading.is_none() && self.reserve[kind.index()] > 0 && self.mag[kind.index()] < kind.magazine();
+    fn reload(&mut self, kind: WeaponKind, cap: u32, reload_s: f32) -> bool {
+        let can = self.reloading.is_none() && self.reserve[kind.index()] > 0 && self.mag[kind.index()] < cap;
         if can {
-            self.reloading = Some((kind, kind.reload_s()));
+            self.reloading = Some((kind, reload_s));
         }
         can
     }
@@ -519,6 +611,8 @@ pub struct Projectile {
     gravity: f32,
     /// Bala de un agente: puede dar al jugador.
     police: Option<PoliceBullet>,
+    /// Daño de una bala con los accesorios de quien dispara (`None` = explosivo).
+    damage: Option<f32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -625,6 +719,8 @@ pub struct WeaponPlugin;
 impl Plugin for WeaponPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(crate::bullet_marks::BulletMarksPlugin)
+            .init_resource::<Attachments>()
+            .add_message::<SelectWeapon>()
             .init_resource::<SparkAssets>()
             .init_resource::<crate::config::DestructionConfig>()
             .init_resource::<Aiming>()
@@ -741,10 +837,14 @@ pub fn update_aiming(
     mut cam: Query<&mut MainCamera>,
     mut weapons: Query<(&WeaponGroup, &mut Visibility)>,
     player: Query<&Transform, (With<PlayerCharacter>, Without<WeaponGroup>)>,
+    attachments: Option<Res<Attachments>>,
+    mut selects: MessageReader<SelectWeapon>,
     mut notice: MessageWriter<Notice>,
 ) {
-    // Cambio de arma con 1/2/3/4: el peso de agarre cae y vuelve a subir,
-    // así los brazos transitan en vez de teletransportarse al nuevo agarre.
+    let mods_of = |kind: WeaponKind| attachments.as_ref().map_or(AttachmentMods::NEUTRAL, |a| a.mods(kind));
+    // Cambio de arma con 1/2/3/4 (o desde la rueda): el peso de agarre cae y
+    // vuelve a subir, así los brazos transitan en vez de teletransportarse al
+    // nuevo agarre.
     for (key, kind) in [
         (KeyCode::Digit1, WeaponKind::Launcher),
         (KeyCode::Digit2, WeaponKind::Rifle),
@@ -764,18 +864,40 @@ pub fn update_aiming(
         grip.unarmed = true;
         notice.write(Notice("Manos vacías".into()));
     }
+    for pick in selects.read() {
+        match pick.0 {
+            Some(kind) if !ammo.owned[kind.index()] => {
+                notice.write(Notice(format!("No tienes {}: cómpralo en la armería", kind.short_label().to_lowercase())));
+            }
+            Some(kind) if grip.kind != kind || grip.unarmed => {
+                grip.kind = kind;
+                grip.unarmed = false;
+                grip.grip_weight = 0.15;
+                notice.write(Notice(kind.label().into()));
+            }
+            Some(_) => {}
+            None if !grip.unarmed => {
+                grip.unarmed = true;
+                notice.write(Notice("Manos vacías".into()));
+            }
+            None => {}
+        }
+    }
     // Recarga: automática al vaciar el cargador o manual con T
     // (la R ya es apuntar). Al terminar, cargador lleno.
     if let Some((kind, left)) = ammo.reloading {
         let left = left - time.delta_secs();
         if left <= 0.0 {
-            ammo.refill(kind);
+            ammo.refill(kind, kind.magazine_with(mods_of(kind)));
             ammo.reloading = None;
         } else {
             ammo.reloading = Some((kind, left));
         }
     }
-    if keys.just_pressed(KeyCode::KeyT) && ammo.reload(grip.kind) {
+    let reload_mods = mods_of(grip.kind);
+    if keys.just_pressed(KeyCode::KeyT)
+        && ammo.reload(grip.kind, grip.kind.magazine_with(reload_mods), grip.kind.reload_s_with(reload_mods))
+    {
         notice.write(Notice(format!("Recargando {}", grip.kind.short_label().to_lowercase())));
     }
     let demo = demo().filter(|d| time.elapsed_secs() >= d.1);
@@ -794,7 +916,8 @@ pub fn update_aiming(
     // Pesos suavizados: apuntado (reposo→hombro) y agarre (al cambiar).
     let dt = time.delta_secs().min(0.05);
     let aim_target = if aiming.0 { 1.0 } else { 0.0 };
-    grip.aim_spring.step(aim_target, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt);
+    let ads_speed = mods_of(grip.kind).ads_speed.clamp(0.2, 3.0);
+    grip.aim_spring.step(aim_target, AIM_SPRING_HZ * ads_speed, AIM_SPRING_DAMPING, dt);
     let held = if grip.unarmed { 0.0 } else { 1.0 };
     grip.grip_weight += (held - grip.grip_weight) * (1.0 - (-dt * 7.0).exp());
     let pitch = cam.single().map(|c| c.pitch).unwrap_or(0.0);
@@ -821,7 +944,13 @@ pub fn fire(
     mut materials: ResMut<Assets<StandardMaterial>>,
     player: Query<(Entity, &Transform), With<PlayerCharacter>>,
     cam: Query<&Transform, With<MainCamera>>,
-    (grip, cue, bloom, scripted): (Res<GripState>, Option<Res<crate::game::FireCue>>, Option<Res<crate::feel::FeelBloom>>, Option<Res<crate::game::Scripted>>),
+    (grip, cue, bloom, scripted, attachments): (
+        Res<GripState>,
+        Option<Res<crate::game::FireCue>>,
+        Option<Res<crate::feel::FeelBloom>>,
+        Option<Res<crate::game::Scripted>>,
+        Option<Res<Attachments>>,
+    ),
     mut ammo: ResMut<Ammo>,
     (mut crimes, mut shots, mut notice): (MessageWriter<crate::crime::Crime>, MessageWriter<ShotFired>, MessageWriter<Notice>),
     people: Query<(&Transform, Option<&Pedestrian>), Or<(With<Pedestrian>, With<RocketboxPed>)>>,
@@ -841,11 +970,13 @@ pub fn fire(
         return;
     }
     // Sin balas o recargando esa arma: no dispara (y arranca recarga).
+    let mods = attachments.as_ref().map_or(AttachmentMods::NEUTRAL, |a| a.mods(grip.kind));
+    let (cap, reload_s) = (grip.kind.magazine_with(mods), grip.kind.reload_s_with(mods));
     if ammo.reloading.is_some_and(|(k, _)| k == grip.kind) {
         return;
     }
     if ammo.mag[grip.kind.index()] == 0 {
-        if !ammo.reload(grip.kind) && ammo.reloading.is_none() {
+        if !ammo.reload(grip.kind, cap, reload_s) && ammo.reloading.is_none() {
             notice.write(Notice("Sin munición: compra más en la armería".into()));
         }
         return;
@@ -855,9 +986,10 @@ pub fn fire(
     };
     ammo.mag[grip.kind.index()] -= 1;
     if ammo.mag[grip.kind.index()] == 0 {
-        ammo.reload(grip.kind);
+        ammo.reload(grip.kind, cap, reload_s);
     }
-    let (_, cooldown_s, speed, gravity) = grip.kind.ballistics();
+    let (_, cooldown_s, speed, gravity) = grip.kind.ballistics_with(mods);
+    let damage = grip.kind.bullet_damage_with(mods);
     *cooldown = cooldown_s;
     // Punto de mira: primer impacto del rayo central de la cámara.
     // La demo dispara adonde apunta, esté donde esté la cámara.
@@ -890,7 +1022,7 @@ pub fn fire(
     let dir = (aim_point - origin).normalize_or_zero();
     // Dispersión opcional de game feel: solo crece en ráfaga; OC_FEEL_BLOOM=0 la apaga.
     let dir = bloom.as_ref().map_or(dir, |b| {
-        crate::feel::apply_bloom(dir, if b.enabled { b.deg } else { 0.0 }, time.elapsed().as_nanos() as u64)
+        crate::feel::apply_bloom(dir, if b.enabled { b.deg * mods.recoil } else { 0.0 }, time.elapsed().as_nanos() as u64)
     });
     let kind = grip.kind;
     let projectile = commands
@@ -904,6 +1036,7 @@ pub fn fire(
                 age: 0.0,
                 gravity,
                 police: None,
+                damage,
             },
             Transform::from_translation(origin).looking_at(origin + dir, Vec3::Y),
             Visibility::default(),
@@ -975,6 +1108,7 @@ pub fn fire(
                 age: 0.0,
                 gravity,
                 police: None,
+                damage,
             });
         }
         WeaponKind::Rifle | WeaponKind::Pistol | WeaponKind::Sniper => {
@@ -1076,7 +1210,7 @@ pub fn spawn_test_missile(commands: &mut Commands, origin: Vec3, dir: Vec3) {
     let (_, _, speed, gravity) = WeaponKind::Launcher.ballistics();
     commands.spawn((
         Name::new("misil de prueba"),
-        Projectile { kind: WeaponKind::Launcher, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: None },
+        Projectile { kind: WeaponKind::Launcher, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: None, damage: None },
         Transform::from_translation(origin).looking_at(origin + dir, Vec3::Y),
         Visibility::default(),
     ));
@@ -1087,7 +1221,7 @@ pub fn spawn_test_bullet(commands: &mut Commands, origin: Vec3, dir: Vec3) {
     let (_, _, speed, gravity) = WeaponKind::Rifle.ballistics();
     commands.spawn((
         Name::new("bala de prueba"),
-        Projectile { kind: WeaponKind::Rifle, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: None },
+        Projectile { kind: WeaponKind::Rifle, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: None, damage: WeaponKind::Rifle.bullet_damage() },
         Transform::from_translation(origin).looking_at(origin + dir, Vec3::Y),
         Visibility::default(),
     ));
@@ -1099,7 +1233,7 @@ pub fn spawn_police_bullet(commands: &mut Commands, (mesh, material): &(Handle<M
     commands
         .spawn((
             Name::new("bala de la policía"),
-            Projectile { kind: WeaponKind::Pistol, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: Some(PoliceBullet { cover }) },
+            Projectile { kind: WeaponKind::Pistol, flame: None, vel: dir * speed, trail_in: 0.0, age: 0.0, gravity, police: Some(PoliceBullet { cover }), damage: WeaponKind::Pistol.bullet_damage() },
             Transform::from_translation(origin).looking_at(origin + dir, Vec3::Y),
             Visibility::default(),
         ))
@@ -1185,7 +1319,7 @@ pub fn step_projectiles(
         if let Some(pos) = hit {
             commands.entity(e).despawn();
             let dir = p.vel.normalize_or_zero();
-            if let Some(damage) = p.kind.bullet_damage() {
+            if let Some(damage) = p.damage {
                 let (target, normal) = touched;
                 let on_player = p.police.is_some() && target.is_some_and(|t| player.contains(t));
                 let on_ride = p.police.is_some() && target.is_some() && target == driven;
@@ -1721,6 +1855,7 @@ fn apply_grips(
     mut transforms: Query<&mut Transform, Without<PlayerVisualRoot>>,
     time: Res<Time>,
     mut debug_frame: Local<u32>,
+    attachments: Option<Res<Attachments>>,
     mut shots: MessageReader<ShotFired>,
     mut kick_springs: Local<(city_feel::FloatSpring, city_feel::FloatSpring)>,
 ) {
@@ -1751,8 +1886,9 @@ fn apply_grips(
             WeaponKind::Launcher => (0.13, 0.15),
             WeaponKind::Sniper => (0.06, 0.09),
         };
-        kick_springs.0.impulse(dz * std::f32::consts::TAU * 9.0);
-        kick_springs.1.impulse(dp * std::f32::consts::TAU * 9.0);
+        let recoil = attachments.as_ref().map_or(1.0, |a| a.mods(s.kind).recoil.clamp(0.2, 4.0));
+        kick_springs.0.impulse(dz * recoil * std::f32::consts::TAU * 9.0);
+        kick_springs.1.impulse(dp * recoil * std::f32::consts::TAU * 9.0);
     }
     let dz = kick_springs.0.step(0.0, 9.0, 0.42, dt);
     let dp = kick_springs.1.step(0.0, 9.0, 0.42, dt);

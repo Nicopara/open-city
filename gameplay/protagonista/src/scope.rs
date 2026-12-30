@@ -26,7 +26,7 @@ use crate::game::MenuOpen;
 use crate::player::{CameraMode, Driving, MainCamera};
 use crate::settings::Quality;
 use crate::settings::Settings;
-use crate::weapon::{Aiming, GripState, ShotFired, WeaponKind};
+use crate::weapon::{Aiming, Attachments, GripState, ShotFired, WeaponKind};
 
 /// Estado de la mira que comparten la cámara, la mira CS y el shader.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -97,6 +97,7 @@ pub fn update_scope(
     mut view: ResMut<ScopeView>,
     aiming: Option<Res<Aiming>>,
     grip: Option<Res<GripState>>,
+    attachments: Option<Res<Attachments>>,
     driving: Option<Res<Driving>>,
     mode: Option<Res<CameraMode>>,
     menu: Option<Res<MenuOpen>>,
@@ -133,7 +134,8 @@ pub fn update_scope(
     view.last_kind = Some(kind);
     view.last_local = local_view;
 
-    let Some(spec) = kind.scope_spec() else {
+    let mods = attachments.as_ref().map_or(crate::attachments::AttachmentMods::NEUTRAL, |a| a.mods(kind));
+    let Some(spec) = kind.scope_spec_with(mods) else {
         for _ in shots.read() {}
         view.active = false;
         if view.frame.active {

@@ -918,12 +918,9 @@ fn spin_wheel(
     sfx: Option<Res<SoundBank>>,
     mut commands: Commands,
 ) {
-    let mut cursor_moved = false;
     for ev in moved.read() {
         wheel.cursor_pos = Some(ev.position);
         wheel.pad_focus = false;
-        wheel.scroll_override = false;
-        cursor_moved = true;
     }
     let scroll: f32 = wheel_msg.read().map(|w| w.y).sum();
     if !wheel.open {
@@ -956,18 +953,15 @@ fn spin_wheel(
         if len > 30.0 {
             let theta = off.x.atan2(-off.y);
             // Cerca del centro se está sobre la cruz de accesorios: no se cambia
-            // de sector por el ángulo del cursor. Tampoco si la rueda del ratón
-            // o el teclado acaban de elegir sector (hasta que el ratón se mueva).
-            if len > half * (CROSS_RADIUS + 0.20) && (cursor_moved || !wheel.scroll_override) {
+            // de sector por el ángulo del cursor.
+            if len > half * (CROSS_RADIUS + 0.20) {
                 let new_slot = sector_from_theta(theta, count);
                 if new_slot != wheel.slot {
                     wheel.slot = new_slot;
                 }
             }
-            if !wheel.scroll_override {
-                pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
-                mouse_used = true;
-            }
+            pointer_input = Some(off.normalize() * (len / 260.0).clamp(0.35, 1.0));
+            mouse_used = true;
         }
         // Hover de la cruz de accesorios (misma posición y tamaño que la UI).
         let card_half_w = half * CROSS_CARD_W_VMIN / 100.0;
@@ -1036,9 +1030,8 @@ fn spin_wheel(
         wheel.pointer_active = false;
     }
 
-    // Rueda del ratón o Q/E: ciclar armas dentro del arquetipo si tiene varias;
-    // si solo tiene una (o el hueco está vacío), salta al tab con arma anterior/siguiente.
-    let mut keyboard_used = false;
+    // Rueda del ratón o Q/E: SOLO ciclan armas dentro del arquetipo donde está
+    // el cursor (nunca cambian de arquetipo). Si tiene 1 arma o está vacío, no salta.
     let mut dir = 0i32;
     if keys.just_pressed(KeyCode::KeyQ) {
         dir -= 1;
@@ -1055,14 +1048,10 @@ fn spin_wheel(
             && ws.len() > 1
         {
             wheel.cycles[idx] = (wheel.cycles[idx] as i32 + dir.signum()).rem_euclid(ws.len() as i32) as usize;
-        } else {
-            wheel.slot = step_weapon_slot(idx, dir.signum());
+            tick(&sfx, &mut commands, 0.35);
         }
-        wheel.scroll_override = true;
-        tick(&sfx, &mut commands, 0.35);
-        keyboard_used = true;
     }
-    if dpad_pressed || keyboard_used {
+    if dpad_pressed {
         wheel.pointer = sector_dir(wheel.slot, count);
         wheel.pointer_active = false;
     }
@@ -1426,9 +1415,9 @@ fn update_wheel_ui(
                     Color::srgba(0.85, 0.94, 0.98, 0.72)
                 };
                 set_icon(&mut images, &mut vis, label.icon_curr, Some(kind), curr_tint);
-                let show_ghosts = selected_here || ws.len() > 1;
-                let prev_k = if show_ghosts { neighbor_weapon(i, &wheel.cycles, -1) } else { None };
-                let next_k = if show_ghosts { neighbor_weapon(i, &wheel.cycles, 1) } else { None };
+                let show_ghosts = ws.len() > 1;
+                let prev_k = if show_ghosts { Some(ws[(cycle + ws.len() - 1) % ws.len()]) } else { None };
+                let next_k = if show_ghosts { Some(ws[(cycle + 1) % ws.len()]) } else { None };
                 set_icon(&mut images, &mut vis, label.icon_prev, prev_k, ghost_tint);
                 set_icon(&mut images, &mut vis, label.icon_next, next_k, ghost_tint);
             }

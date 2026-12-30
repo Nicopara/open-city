@@ -226,6 +226,7 @@ fn setup(
         .spawn((
             MainCamera { yaw, pitch },
             Camera3d::default(),
+            bevy::camera::visibility::RenderLayers::from_layers(&[0, city_app::ads_blur::PLAYER_MASK_LAYER]),
             bevy::camera::Projection::Perspective(bevy::camera::PerspectiveProjection {
                 fov: 1.02,
                 // La sierra del horizonte está a 2,5 km; con mar, los montes de verdad llegan a 12.

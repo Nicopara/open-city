@@ -40,6 +40,16 @@ shader WESL), sin CEF.
   se escala al FOV. Teclas de arma: `1` lanzamisiles, `2` rifle, `3` pistola, `4` francotirador,
   `5` manos vacías.
 
+- **Sonidos de ADS, mirilla y zoom** (procedurales en `gameplay/protagonista/src/sound.rs`,
+  sin assets): al entrar o salir de ADS con un arma normal en tercera persona a pie suena
+  `Clip::AdsUp` / `Clip::AdsDown` (volumen 0,26 / 0,22, solo en transiciones reales; se calla en
+  pausa, menú, conducción, cámara libre y con el arma guardada). El francotirador delega en la
+  mirilla: al abrir `scoped` suena `Clip::ScopeUp` (0,28) y al soltar `Clip::ScopeDown` (0,22),
+  todo por `SoundBank` (respeta M, +/−, `OC_SOUND=0`, tono de hitstop/cámara lenta y filtro de
+  conmoción). Con la mira abierta y zoom variable, cada escalón real de `step_zoom` dispara un
+  `Clip::ScopeTick` (0,16) de trinquete con tono determinista 0,94–1,06, limitado a un tick cada
+  35 ms y como mucho 2 por fotograma; no suena en el tope de zoom, en cadera ni en pausa/menú.
+
 ## Controles y ajustes
 
 | Entrada | Efecto |
@@ -90,7 +100,13 @@ su posición 0–7. `crosshair_style`: `dynamic`, `classic_static`, `hybrid`, `d
   `player::third_person_camera` y después de `weapon::update_aiming`, `sync_scope` en
   PostUpdate que cuelga/quita `RifleScope` de la cámara, y `hide_hud_when_scoped` que oculta las
   raíces `HudRoot` mientras `active || frame.hide_body` y las restaura al cerrar del todo).
-  Reinicio duro al cambiar de arma o salir de la vista local.
+  Reinicio duro al cambiar de arma o salir de la vista local. Dispara los sonidos de abrir/cerrar
+  mirilla y el trinquete de zoom (`scope_transition_sound`, `zoom_tick_plan`, `zoom_tick_speed`)
+  con el limitador en `ScopeView`.
+- `gameplay/protagonista/src/weapon.rs`: `ads_sounds` dispara `AdsUp`/`AdsDown` al cambiar
+  `Aiming.0` con arma normal en tercera persona a pie (el francotirador delega en la mirilla).
+- `gameplay/protagonista/src/sound.rs`: clips `AdsUp`, `AdsDown`, `ScopeUp`, `ScopeDown` y
+  `ScopeTick` en `Clip`/`Clip::ALL`, sintetizados en código como el resto.
 - `crates/city_app/src/hud.rs`: marca con `HudRoot` las raíces estáticas de la HUD (velo de
   daño, hora/estrellas, dinero/arma/munición, vida/chaleco/minimapa, velocidad/ayuda); los hijos
   quedan ocultos con la raíz. La HUD dinámica añade `!scoped` en sus condiciones de visibilidad

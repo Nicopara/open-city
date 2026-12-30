@@ -39,6 +39,10 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
   (`warp_oneshot_pitch` con `AudioSink::set_speed`), así un sonido empezado durante un hitstop no se
   queda grave al acabar; el motor y el derrape también multiplican su tono por `audio_pitch_scale`,
   y el zumbido de oído usa el mismo mecanismo.
+- **Foley de ADS y mirilla**: `Clip::AdsUp`/`AdsDown` al entrar y salir de ADS con un arma
+  normal (tercera persona a pie) y `Clip::ScopeUp`/`ScopeDown`/`ScopeTick` en la mira del
+  francotirador y su zoom, todo por `SoundBank` (mismo mute, volumen, tono y conmoción que el
+  resto). Detalle en [MIRA.md](MIRA.md).
 - **Movimiento con compromiso (`MoveBlend`, `Sprint`)**: `city_physics::character::MoveBlend
   { run, crouch }` (0..1) mezcla la velocidad de Tnua en `feed_character`: `lerp(andar, correr,
   smoothstep(run))` y luego `lerp(escala, agachado, smoothstep(crouch))`; sin el componente se

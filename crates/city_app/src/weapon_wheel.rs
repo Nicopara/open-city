@@ -25,17 +25,17 @@ use city_feel::{BakedCurve, FeelCurveKind, FloatSpring};
 /// Arquetipos visibles como máximo. La geometría se adapta a `ARCHETYPES.len()`.
 pub const MAX_SLOTS: usize = 16;
 /// Radio de las etiquetas dentro de la corona (coordenadas normalizadas; 1 = media
-/// dimensión menor). Coincide con el centro de la banda 0.60..0.90 del shader.
-const LABEL_RADIUS: f32 = 0.75;
-/// Radio de la cruz de accesorios dentro del círculo central (normalizado).
-const CROSS_RADIUS: f32 = 0.26;
+/// dimensión menor). Coincide con el centro de la banda 0.66..0.88 del shader.
+const LABEL_RADIUS: f32 = 0.77;
+/// Radio de la cruz de accesorios dentro del vacío central (normalizado).
+const CROSS_RADIUS: f32 = 0.255;
 /// Cuánto se separa un slot de accesorios al pasar por encima (normalizado).
-const CROSS_EXPAND: f32 = 0.024;
-/// Tamaño de cada tarjeta de accesorio en `vmin` (1 = 1% de la dimensión menor).
-const CROSS_CARD_W_VMIN: f32 = 17.0;
-const CROSS_CARD_H_VMIN: f32 = 10.0;
-/// Tamaño de la etiqueta de sector en `vmin`; el ancho se adapta al número de sectores.
-const LABEL_H_VMIN: f32 = 9.5;
+const CROSS_EXPAND: f32 = 0.022;
+/// Tamaño de cada ranura flotante de accesorio en `vmin` (solo línea + puntos).
+const CROSS_CARD_W_VMIN: f32 = 12.0;
+const CROSS_CARD_H_VMIN: f32 = 4.6;
+/// Alto de la marca abstracta de sector en `vmin`.
+const LABEL_H_VMIN: f32 = 6.2;
 /// Fuerza del hundimiento 2.5D (0 = sin hundimiento).
 pub const SAG_STRENGTH: f32 = 0.12;
 /// Tiempo que hay que mantener Tab para que soltar equipe (flick).
@@ -319,10 +319,9 @@ const SOFT: Color = Color::srgb(0.68, 0.84, 0.90);
 const MUTED: Color = Color::srgb(0.46, 0.54, 0.59);
 const PLUS: Color = Color::srgb(0.45, 0.95, 0.80);
 const MINUS: Color = Color::srgb(1.0, 0.68, 0.30);
-const PANEL: Color = Color::srgba(0.020, 0.050, 0.075, 0.86);
-const PANEL_DIM: Color = Color::srgba(0.025, 0.040, 0.055, 0.55);
-const PANEL_HOT: Color = Color::srgba(0.045, 0.095, 0.130, 0.94);
-const LABEL_BG: Color = Color::srgba(0.015, 0.040, 0.060, 0.62);
+const PANEL: Color = Color::srgba(0.015, 0.036, 0.054, 0.42);
+const LABEL_BG: Color = Color::NONE;
+const HAIRLINE: Color = Color::srgba(0.55, 0.90, 1.0, 0.22);
 const AMBER: Color = Color::srgb(1.0, 0.78, 0.35);
 const RED: Color = Color::srgb(0.95, 0.55, 0.45);
 
@@ -384,26 +383,27 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
         ChildOf(root),
     ));
 
-    // Ficha central: 58vmin de diámetro, casi toda la zona interior (60vmin).
+    // Vacío central: 60vmin de diámetro, velo muy ligero y borde fino.
     let hub = commands
         .spawn((
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Percent(50.0),
                 top: Val::Percent(50.0),
-                width: Val::VMin(58.0),
-                height: Val::VMin(58.0),
+                width: Val::VMin(60.0),
+                height: Val::VMin(60.0),
                 border_radius: BorderRadius::all(Val::Percent(50.0)),
-                border: UiRect::all(Val::VMin(0.35)),
+                border: UiRect::all(Val::VMin(0.16)),
                 align_items: AlignItems::Center,
-                justify_content: JustifyContent::SpaceBetween,
+                justify_content: JustifyContent::Center,
                 flex_direction: FlexDirection::Column,
-                padding: UiRect::axes(Val::VMin(2.0), Val::VMin(1.2)),
+                row_gap: Val::VMin(2.4),
+                padding: UiRect::axes(Val::VMin(4.0), Val::VMin(4.0)),
                 ..default()
             },
             UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Percent(-50.0)), ..default() },
             BackgroundColor(PANEL),
-            BorderColor::all(Color::srgba(0.55, 0.90, 1.0, 0.65)),
+            BorderColor::all(Color::srgba(0.55, 0.90, 1.0, 0.28)),
             ChildOf(root),
         ))
         .id();
@@ -412,58 +412,63 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
-                row_gap: Val::VMin(0.12),
+                row_gap: Val::VMin(0.4),
                 ..default()
             },
             ChildOf(hub),
         ))
         .id();
-    let kicker = commands.spawn((wheel_text("", 1.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
-    let name = commands.spawn((wheel_text("", 2.2, Color::WHITE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
+    let kicker = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(header))).id();
+    let name = commands.spawn((wheel_text("", 1.25, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
     let ammo_row = commands
         .spawn((
-            Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, column_gap: Val::VMin(0.8), ..default() },
+            Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Baseline, column_gap: Val::VMin(0.9), ..default() },
             ChildOf(header),
         ))
         .id();
-    let mag = commands.spawn((wheel_text("", 3.3, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(ammo_row))).id();
-    let reserve = commands.spawn((wheel_text("", 1.9, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(ammo_row))).id();
-    let status = commands.spawn((wheel_text("", 1.2, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(header))).id();
+    let mag = commands.spawn((wheel_text("", 4.8, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(ammo_row))).id();
+    let reserve = commands.spawn((wheel_text("", 1.8, MUTED), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(ammo_row))).id();
+    let status = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(header))).id();
 
+    // 4 barras abstractas puras: sin palabras, solo línea + relleno + valor.
     let bars_box = commands
         .spawn((
-            Node { flex_direction: FlexDirection::Column, row_gap: Val::VMin(0.22), align_items: AlignItems::Center, ..default() },
+            Node { flex_direction: FlexDirection::Column, row_gap: Val::VMin(1.25), align_items: AlignItems::Center, ..default() },
             ChildOf(hub),
         ))
         .id();
     let mut bars = Vec::with_capacity(4);
-    for label in ["DAÑO", "CADENCIA", "PRECISIÓN", "MANEJO"] {
+    for _ in 0..4 {
         let row = commands
             .spawn((
                 Node {
                     flex_direction: FlexDirection::Row,
                     align_items: AlignItems::Center,
-                    column_gap: Val::VMin(0.55),
+                    column_gap: Val::VMin(1.0),
                     ..default()
                 },
                 ChildOf(bars_box),
             ))
             .id();
         commands.spawn((
-            wheel_text(label, 1.15, SOFT),
-            TextLayout::linebreak(LineBreak::NoWrap),
-            Node { width: Val::VMin(9.5), ..default() },
+            Node {
+                width: Val::VMin(0.55),
+                height: Val::VMin(0.55),
+                border_radius: BorderRadius::all(Val::VMin(0.3)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.45)),
             ChildOf(row),
         ));
         let track = commands
             .spawn((
                 Node {
-                    width: Val::VMin(15.0),
-                    height: Val::VMin(0.9),
-                    border_radius: BorderRadius::all(Val::VMin(0.45)),
+                    width: Val::VMin(24.0),
+                    height: Val::VMin(0.45),
+                    border_radius: BorderRadius::all(Val::VMin(0.25)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.16)),
+                BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.14)),
                 ChildOf(row),
             ))
             .id();
@@ -472,7 +477,7 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
                 Node {
                     width: Val::Percent(50.0),
                     height: Val::Percent(100.0),
-                    border_radius: BorderRadius::all(Val::VMin(0.45)),
+                    border_radius: BorderRadius::all(Val::VMin(0.25)),
                     ..default()
                 },
                 BackgroundColor(CYAN),
@@ -480,21 +485,21 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
             ))
             .id();
         let value = commands.spawn((
-            wheel_text("", 1.15, PALE),
+            wheel_text("", 1.1, MUTED),
             TextLayout::linebreak(LineBreak::NoWrap),
-            Node { width: Val::VMin(4.5), ..default() },
+            Node { width: Val::VMin(3.2), ..default() },
             ChildOf(row),
         )).id();
         let delta = commands.spawn((
-            wheel_text("", 1.15, SOFT),
+            wheel_text("", 1.1, SOFT),
             TextLayout::linebreak(LineBreak::NoWrap),
-            Node { width: Val::VMin(5.0), ..default() },
+            Node { width: Val::VMin(3.6), ..default() },
             ChildOf(row),
         )).id();
         bars.push(BarEntities { fill, value, delta });
     }
 
-    // Etiquetas de los arquetipos (máximo MAX_SLOTS): nombre, arma, munición y estado.
+    // Marcas abstractas de los arquetipos (sin cajas de fondo ni prosa).
     let label_w = label_width_vmin(count);
     let mut labels = Vec::with_capacity(MAX_SLOTS);
     for _ in 0..MAX_SLOTS {
@@ -509,9 +514,7 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
                     justify_content: JustifyContent::Center,
-                    row_gap: Val::VMin(0.08),
-                    padding: UiRect::axes(Val::VMin(0.4), Val::VMin(0.25)),
-                    border_radius: BorderRadius::all(Val::VMin(1.0)),
+                    row_gap: Val::VMin(0.45),
                     ..default()
                 },
                 UiTransform::IDENTITY,
@@ -520,15 +523,14 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
                 ChildOf(root),
             ))
             .id();
-        let name = commands.spawn((wheel_text("", 1.75, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let weapon = commands.spawn((wheel_text("", 1.45, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let ammo = commands.spawn((wheel_text("", 1.25, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let status = commands.spawn((wheel_text("", 1.15, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let name = commands.spawn((wheel_text("", 1.15, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let weapon = commands.spawn((wheel_text("", 1.9, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let ammo = commands.spawn((wheel_text("", 1.0, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let status = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id();
         labels.push(LabelEntities { group, name, weapon, ammo, status });
     }
 
-    // Ranuras de accesorios en cruz dentro del círculo central (Mirilla arriba,
-    // Cargador derecha, Boca abajo, Empuñadura izquierda), con información amplia.
+    // Ranuras de accesorios en cruz: solo línea base fina + puntos ● ○ ○ + ticks +/−.
     let mut slots = Vec::with_capacity(4);
     for slot in AttachmentSlot::ALL {
         let group = commands
@@ -540,38 +542,26 @@ fn spawn_wheel(mut commands: Commands, mut materials: ResMut<Assets<WeaponWheelM
                     width: Val::VMin(CROSS_CARD_W_VMIN),
                     height: Val::VMin(CROSS_CARD_H_VMIN),
                     flex_direction: FlexDirection::Column,
-                    align_items: AlignItems::Start,
-                    padding: UiRect::axes(Val::VMin(0.75), Val::VMin(0.45)),
-                    row_gap: Val::VMin(0.06),
-                    border_radius: BorderRadius::all(Val::VMin(0.9)),
-                    border: UiRect::all(Val::VMin(0.1)),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    row_gap: Val::VMin(0.32),
+                    border: UiRect::bottom(Val::VMin(0.16)),
                     ..default()
                 },
                 UiTransform::IDENTITY,
-                BackgroundColor(if slot.active_v1() { PANEL } else { PANEL_DIM }),
-                BorderColor::all(if slot.active_v1() { Color::srgba(0.55, 0.90, 1.0, 0.55) } else { Color::srgba(0.45, 0.53, 0.58, 0.25) }),
+                BackgroundColor(Color::NONE),
+                BorderColor::all(if slot.active_v1() { HAIRLINE } else { Color::srgba(0.55, 0.90, 1.0, 0.07) }),
                 ChildOf(root),
             ))
             .id();
-        let title = commands.spawn((wheel_text("", 1.2, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let sub = commands.spawn((wheel_text("", 1.15, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let title = commands.spawn((wheel_text("", 1.3, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let sub = commands.spawn((wheel_text("", 1.0, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
         let mut lines = Vec::with_capacity(4);
         for _ in 0..4 {
-            lines.push(commands.spawn((wheel_text("", 1.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id());
+            lines.push(commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id());
         }
         slots.push(CrossSlotEntities { group, title, sub, lines });
     }
-
-    commands.spawn((
-        wheel_text(
-            "TAB: EQUIPAR · ESC: CANCELAR · RUEDA/Q/E: CICLAR ARMA · CLIC DER.: ACCESORIO · MANDO: STICK + CRUCETA",
-            1.25,
-            Color::srgba(0.85, 0.95, 1.0, 0.88),
-        ),
-        Node { position_type: PositionType::Absolute, bottom: Val::VMin(1.6), left: Val::Percent(50.0), ..default() },
-        UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Px(0.0)), ..default() },
-        ChildOf(root),
-    ));
 
     wheel.root = Some(root);
     commands.insert_resource(WheelUi {
@@ -1131,61 +1121,50 @@ fn update_wheel_ui(
     // Misma escala 0.05 → 1.0 que el shader para no desalinear etiquetas ni ranuras.
     let open_scale = 0.05 + 0.95 * open_val;
 
-    // --- ficha central ---
+    // --- centro abstracto: solo número + 4 barras puras ---
     let selected = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
-    let mut kicker_text = format!("ARQUETIPO #{}/{} · {}", wheel.slot + 1, count, selected.name.to_uppercase());
-    if let SlotContent::Weapons(ws) = selected.content
-        && ws.len() > 1
-    {
-        let cycle = wheel.cycles[wheel.slot.min(MAX_SLOTS - 1)] % ws.len();
-        kicker_text.push_str(&format!(" · {} {}/{}", bullet_row(cycle, ws.len()), cycle + 1, ws.len()));
-    }
-    set_text(&mut texts, ui.kicker, &kicker_text);
+    set_text(&mut texts, ui.kicker, "");
+    set_text(&mut texts, ui.status, "");
     match selected.content {
         SlotContent::Vacant => {
-            set_text(&mut texts, ui.name, selected.short);
-            set_color(&mut colors, ui.name, MUTED);
-            set_text(&mut texts, ui.mag, "");
+            set_text(&mut texts, ui.name, "");
+            set_text(&mut texts, ui.mag, "—");
+            set_color(&mut colors, ui.mag, MUTED);
             set_text(&mut texts, ui.reserve, "");
-            set_text(&mut texts, ui.status, "VACÍO · PRÓXIMAMENTE");
-            set_color(&mut colors, ui.status, Color::srgb(0.62, 0.68, 0.72));
         }
         SlotContent::EmptyHands => {
-            set_text(&mut texts, ui.name, "Manos vacías");
-            set_color(&mut colors, ui.name, Color::WHITE);
-            set_text(&mut texts, ui.mag, "");
+            set_text(&mut texts, ui.name, "");
+            set_text(&mut texts, ui.mag, "○");
+            set_color(&mut colors, ui.mag, SOFT);
             set_text(&mut texts, ui.reserve, "");
-            set_text(&mut texts, ui.status, "DESARMADO");
-            set_color(&mut colors, ui.status, SOFT);
         }
         SlotContent::Weapons(ws) if !ws.is_empty() => {
             let cycle = wheel.cycles[wheel.slot.min(MAX_SLOTS - 1)];
             let kind = ws[cycle % ws.len()];
             let locked = !ammo.owned[kind.index()];
-            set_text(&mut texts, ui.name, kind.short_label());
-            set_color(&mut colors, ui.name, if locked { Color::srgb(0.68, 0.76, 0.80) } else { Color::WHITE });
+            set_text(&mut texts, ui.name, &kind.short_label().to_uppercase());
+            set_color(&mut colors, ui.name, if locked { MUTED } else { SOFT });
             if locked {
                 set_text(&mut texts, ui.mag, "—");
+                set_color(&mut colors, ui.mag, RED);
                 set_text(&mut texts, ui.reserve, "");
-                set_text(&mut texts, ui.status, "BLOQUEADA · ARMERÍA");
-                set_color(&mut colors, ui.status, RED);
             } else {
                 let mag = ammo.mag[kind.index()];
                 set_text(&mut texts, ui.mag, &mag.to_string());
+                set_color(
+                    &mut colors,
+                    ui.mag,
+                    if ammo.reloading.is_some_and(|(rk, _)| rk == kind) {
+                        AMBER
+                    } else if mag == 0 {
+                        MINUS
+                    } else {
+                        PALE
+                    },
+                );
                 let reserve = ammo.reserve[kind.index()];
                 let r = if reserve >= MAX_RESERVE { "∞".to_string() } else { reserve.to_string() };
                 set_text(&mut texts, ui.reserve, &format!("/ {r}"));
-                if ammo.reloading.is_some_and(|(rk, _)| rk == kind) {
-                    let left = ammo.reloading.map_or(0.0, |(_, left)| left);
-                    set_text(&mut texts, ui.status, &format!("RECARGANDO · {left:.1} s"));
-                    set_color(&mut colors, ui.status, AMBER);
-                } else if mag == 0 {
-                    set_text(&mut texts, ui.status, "SIN MUNICIÓN");
-                    set_color(&mut colors, ui.status, MINUS);
-                } else {
-                    set_text(&mut texts, ui.status, "LISTA");
-                    set_color(&mut colors, ui.status, CYAN);
-                }
             }
         }
         _ => {}
@@ -1265,76 +1244,59 @@ fn update_wheel_ui(
             }
             _ => false,
         };
-        let (weapon_text, ammo_text, status_text) = match spec.content {
-            SlotContent::Vacant => ("—".to_string(), String::new(), "VACÍO · PRÓXIMAMENTE".to_string()),
-            SlotContent::EmptyHands => ("Manos vacías".to_string(), String::new(), "DESARMADO".to_string()),
+        let (name_text, weapon_text, ammo_text) = match spec.content {
+            SlotContent::Vacant => (String::new(), "—".to_string(), String::new()),
+            SlotContent::EmptyHands => (String::new(), "○".to_string(), String::new()),
             SlotContent::Weapons(ws) if !ws.is_empty() => {
                 let cycle = wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len();
                 let kind = ws[cycle];
-                let weapon = if ws.len() > 1 {
-                    format!("{}  {}", kind.short_label(), bullet_row(cycle, ws.len()))
+                let dots = if ws.len() > 1 {
+                    format!(" {}", bullet_row(cycle, ws.len()))
                 } else {
-                    kind.short_label().to_string()
+                    String::new()
                 };
                 if locked_here {
-                    (weapon, "—".to_string(), "BLOQUEADA · ARMERÍA".to_string())
+                    (format!("0{}", i + 1), "—".to_string(), String::new())
                 } else {
                     let mag = ammo.mag[kind.index()];
-                    let reserve = ammo.reserve[kind.index()];
-                    let r = if reserve >= MAX_RESERVE { "∞".to_string() } else { reserve.to_string() };
-                    let status = if ammo.reloading.is_some_and(|(rk, _)| rk == kind) {
-                        "RECARGANDO"
-                    } else if mag == 0 {
-                        "SIN MUNICIÓN"
-                    } else {
-                        "LISTA"
-                    };
-                    (weapon, format!("CARGADOR {mag} · RESERVA {r}"), status.to_string())
+                    let cap = kind.magazine().max(1);
+                    let blocks = ((mag as f32 / cap as f32) * 5.0).round().clamp(0.0, 5.0) as usize;
+                    let bar: String = (0..5).map(|b| if b < blocks { '━' } else { '─' }).collect();
+                    (format!("{}{}", format!("0{}", i + 1), dots), mag.to_string(), bar)
                 }
             }
             _ => (String::new(), String::new(), String::new()),
         };
-        set_text(&mut texts, label.name, spec.short);
+        set_text(&mut texts, label.name, &name_text);
         set_text(&mut texts, label.weapon, &weapon_text);
         set_text(&mut texts, label.ammo, &ammo_text);
-        set_text(&mut texts, label.status, &status_text);
+        set_text(&mut texts, label.status, "");
         let vacant = matches!(spec.content, SlotContent::Vacant);
-        let name_col = if selected_here {
+        let name_col = if selected_here { CYAN } else { MUTED };
+        let weapon_col = if selected_here {
             Color::WHITE
         } else if vacant {
-            MUTED
+            Color::srgba(0.46, 0.54, 0.59, 0.45)
         } else if locked_here {
-            Color::srgb(0.55, 0.64, 0.68)
+            RED
         } else {
             PALE
         };
-        let weapon_col = if selected_here {
+        let ammo_col = if selected_here {
             CYAN
         } else if vacant || locked_here {
-            Color::srgb(0.48, 0.56, 0.60)
-        } else {
-            SOFT
-        };
-        let ammo_col = if selected_here { PALE } else if vacant || locked_here { MUTED } else { SOFT };
-        let status_col = if vacant {
             MUTED
-        } else if locked_here {
-            RED
-        } else if status_text == "RECARGANDO" {
+        } else if let SlotContent::Weapons(ws) = spec.content
+            && !ws.is_empty()
+            && ammo.reloading.is_some_and(|(rk, _)| rk == ws[wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len()])
+        {
             AMBER
-        } else if status_text == "SIN MUNICIÓN" {
-            MINUS
-        } else if status_text == "DESARMADO" {
-            SOFT
-        } else if selected_here {
-            CYAN
         } else {
-            SOFT
+            Color::srgba(0.55, 0.90, 1.0, 0.45)
         };
         set_color(&mut colors, label.name, name_col);
         set_color(&mut colors, label.weapon, weapon_col);
         set_color(&mut colors, label.ammo, ammo_col);
-        set_color(&mut colors, label.status, status_col);
     }
 
     // --- ranuras de accesorios en cruz ---
@@ -1360,30 +1322,21 @@ fn update_wheel_ui(
         }
         let focused = wheel.hovered_slot == Some(i) || (pad_focus && wheel.focus_slot == i);
         if let Ok(mut bg) = backgrounds.get_mut(entities.group) {
-            bg.0 = if !slot.active_v1() {
-                PANEL_DIM
-            } else if focused {
-                PANEL_HOT
-            } else {
-                PANEL
-            };
+            bg.0 = Color::NONE;
         }
         if !slot.active_v1() {
-            set_text(&mut texts, entities.title, &format!("{} · PRÓXIMAMENTE", slot.label().to_uppercase()));
-            set_color(&mut colors, entities.title, MUTED);
-            set_text(&mut texts, entities.sub, "Ranura reservada");
-            set_color(&mut colors, entities.sub, MUTED);
-            for (li, line) in entities.lines.iter().enumerate() {
-                set_text(&mut texts, *line, if li == 0 { "No disponible en v1" } else { "" });
-                set_color(&mut colors, *line, MUTED);
+            set_text(&mut texts, entities.title, "·");
+            set_color(&mut colors, entities.title, Color::srgba(0.46, 0.54, 0.59, 0.35));
+            set_text(&mut texts, entities.sub, "");
+            for line in &entities.lines {
+                set_text(&mut texts, *line, "");
             }
             continue;
         }
         let Some(kind) = selected_kind else {
-            set_text(&mut texts, entities.title, &slot.label().to_uppercase());
-            set_color(&mut colors, entities.title, CYAN);
-            set_text(&mut texts, entities.sub, "SIN ARMA");
-            set_color(&mut colors, entities.sub, MUTED);
+            set_text(&mut texts, entities.title, "—");
+            set_color(&mut colors, entities.title, Color::srgba(0.46, 0.54, 0.59, 0.35));
+            set_text(&mut texts, entities.sub, "");
             for line in &entities.lines {
                 set_text(&mut texts, *line, "");
             }
@@ -1392,50 +1345,32 @@ fn update_wheel_ui(
         let current_id = loadout.map_or(AttachmentId::default_for(slot), |l| l.get(kind, slot));
         let current_spec = current_id.spec();
         let options = attachments_for(slot, kind);
-        let total = options.len().max(1);
-        let pos = options.iter().position(|&id| id == current_id).map_or(0, |p| p) + 1;
+        let pos = options.iter().position(|&id| id == current_id).map_or(0, |p| p);
+        let pips = bullet_row(pos, options.len());
+        set_text(&mut texts, entities.title, &pips);
+        set_color(&mut colors, entities.title, if focused { CYAN } else { SOFT });
         if focused && preview.is_some() {
             let next_id = preview.map_or(current_id, |(id, _)| id);
             let next_spec = next_id.spec();
-            set_text(&mut texts, entities.title, &format!("{} · {}", slot.label().to_uppercase(), next_spec.short));
-            set_color(&mut colors, entities.title, CYAN);
-            set_text(&mut texts, entities.sub, &format!("Ahora: {} ({}/{})", current_spec.short, pos, total));
-            set_color(&mut colors, entities.sub, PALE);
             let deltas = compare_deltas(current_spec.mods, next_spec.mods);
-            for (li, line) in entities.lines.iter().enumerate() {
-                if let Some(d) = deltas.get(li) {
-                    set_text(&mut texts, *line, &format!("{} {}", if d.plus { "+" } else { "−" }, d.text));
-                    set_color(&mut colors, *line, if d.plus { PLUS } else { MINUS });
-                } else if li == 0 && deltas.is_empty() {
-                    set_text(&mut texts, *line, "SIN CAMBIOS");
-                    set_color(&mut colors, *line, MUTED);
-                } else {
-                    set_text(&mut texts, *line, "");
-                }
-            }
+            let plus_n = deltas.iter().filter(|d| d.plus).count();
+            let minus_n = deltas.iter().filter(|d| !d.plus).count();
+            let sig = format!("{}{}", "+".repeat(plus_n), "−".repeat(minus_n));
+            set_text(&mut texts, entities.sub, &sig);
+            set_color(&mut colors, entities.sub, if plus_n >= minus_n { PLUS } else { MINUS });
         } else {
-            set_text(&mut texts, entities.title, &format!("{} · {}/{}", slot.label().to_uppercase(), pos, total));
-            set_color(&mut colors, entities.title, CYAN);
-            set_text(&mut texts, entities.sub, &format!("Activo: {}", current_spec.short));
-            set_color(&mut colors, entities.sub, PALE);
-            let mut entries: Vec<(bool, &str)> = Vec::new();
-            for p in current_spec.plus {
-                entries.push((true, p));
-            }
-            for m in current_spec.minus {
-                entries.push((false, m));
-            }
-            for (li, line) in entities.lines.iter().enumerate() {
-                if let Some((plus, text)) = entries.get(li) {
-                    set_text(&mut texts, *line, &format!("{} {}", if *plus { "+" } else { "−" }, text));
-                    set_color(&mut colors, *line, if *plus { PLUS } else { MINUS });
-                } else if li == 0 && entries.is_empty() {
-                    set_text(&mut texts, *line, "BASE · SIN CAMBIOS");
-                    set_color(&mut colors, *line, MUTED);
-                } else {
-                    set_text(&mut texts, *line, "");
-                }
-            }
+            let plus_n = current_spec.plus.len();
+            let minus_n = current_spec.minus.len();
+            let sig = if plus_n == 0 && minus_n == 0 {
+                String::new()
+            } else {
+                format!("{}{}", "+".repeat(plus_n), "−".repeat(minus_n))
+            };
+            set_text(&mut texts, entities.sub, &sig);
+            set_color(&mut colors, entities.sub, if plus_n >= minus_n { PLUS } else { MINUS });
+        }
+        for line in &entities.lines {
+            set_text(&mut texts, *line, "");
         }
     }
 }

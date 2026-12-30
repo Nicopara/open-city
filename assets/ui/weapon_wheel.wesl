@@ -21,10 +21,10 @@ import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
 const TAU: f32 = 6.28318530718;
 const MAX_SLOTS: f32 = 16.0;
-// Anillo grande: 60vmin de diámetro interior y 90vmin exterior (1 = media
-// dimensión menor de la pantalla). Debe coincidir con Rust.
-const R_IN: f32 = 0.60;
-const R_OUT: f32 = 0.90;
+// Anillo arquitectónico fino: 66vmin interior y 88vmin exterior (1 = media
+// dimensión menor de la pantalla) para dejar mucho aire. Debe coincidir con Rust.
+const R_IN: f32 = 0.66;
+const R_OUT: f32 = 0.88;
 
 /// Proyección 2.5D compartida con Rust (`weapon_wheel::project_25d`). El lado
 /// apuntado por `t` se hunde (se encoge hacia el centro) y el opuesto se levanta.
@@ -84,9 +84,9 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 
     var col = vec4<f32>(0.0);
 
-    // Velo radial suave detrás de la rueda para que se lea sobre la ciudad.
-    let halo = (1.0 - outside(r, 0.95, 0.04)) * outside(r, 0.56, 0.05);
-    col = blend_over(col, vec4<f32>(0.012, 0.038, 0.058, 0.24 * halo));
+    // Velo radial muy sutil detrás de la corona para que respire la ciudad.
+    let halo = (1.0 - outside(r, 0.92, 0.04)) * outside(r, 0.63, 0.05);
+    col = blend_over(col, vec4<f32>(0.012, 0.038, 0.058, 0.14 * halo));
 
     let heat = array<f32, 16>(
         hot_a.x, hot_a.y, hot_a.z, hot_a.w,
@@ -139,15 +139,15 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         }
     }
 
-    // Aro tenue en el borde del círculo central (el disco y los textos los dibuja Bevy).
-    let hub_ring = 1.0 - outside(abs(r - 0.585), 0.006, aa);
-    col = blend_over(col, vec4<f32>(0.55, 0.90, 1.00, 0.28 * hub_ring));
+    // Aro fino en el borde del vacío central.
+    let hub_ring = 1.0 - outside(abs(r - 0.642), 0.003, aa);
+    col = blend_over(col, vec4<f32>(0.55, 0.90, 1.00, 0.26 * hub_ring));
 
     // Marca del puntero en el aro exterior.
     if cursor.y > 0.5 {
         let d = abs(wrap_angle(theta - cursor.x)) * r;
-        let tip = (1.0 - outside(d, 0.050, aa)) * outside(r, 0.90, aa) * (1.0 - outside(r, 0.98, aa));
-        col = blend_over(col, vec4<f32>(0.86, 0.98, 1.00, 0.95 * tip));
+        let tip = (1.0 - outside(d, 0.038, aa)) * outside(r, 0.885, aa) * (1.0 - outside(r, 0.94, aa));
+        col = blend_over(col, vec4<f32>(0.86, 0.98, 1.00, 0.92 * tip));
     }
 
     col.a = col.a * alpha;

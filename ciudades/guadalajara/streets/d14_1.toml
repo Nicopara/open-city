@@ -1,0 +1,71 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d14_1 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3688.0, 254.6, 3695.3, 262.5],
+    [3805.8, 352.0, 3813.1, 359.9],
+    [3833.5, 324.3, 3841.4, 331.5],
+    [3811.1, 351.8, 3819.0, 359.0],
+    [3806.3, 358.5, 3814.5, 365.3],
+    [3776.4, 408.4, 3784.7, 414.2],
+    [3752.0, 469.5, 3760.2, 474.5],
+    [3742.8, 505.6, 3751.0, 510.6],
+]
+
+[[node]]
+id = "n0"
+at = [3812.5, 358.5]
+
+[[node]]
+id = "n1"
+at = [3782.1, 407.6]
+
+[[node]]
+id = "n2"
+at = [3757.1, 468.1]
+
+[[node]]
+id = "n3"
+at = [3688.6, 256.0]
+
+[[node]]
+id = "n4"
+at = [3745.9, 512.0]
+
+[[node]]
+id = "n5"
+at = [3840.0, 324.8]
+
+[[street]]
+name = "Calle de Torres Quevedo"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Ángel García Díez"
+through = ["n5", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Ángel García Díez (tramo 2)"
+through = ["n0", "n1", "n2", "n4"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3584.0, 256.0, 5.0, 5.0], [3584.0, 512.0, 5.0, 5.0], [3741.5, 512.0, 5.0, 5.0], [3753.0, 466.5, 5.0, 5.0], [3778.0, 405.9, 5.0, 5.0], [3806.8, 359.4, 5.0, 5.0], [3685.8, 259.4, 1.0, 1.0], [3684.7, 258.0, 1.0, 1.0], [3684.2, 256.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3840.0, 512.0, 5.0, 5.0], [3840.0, 331.7, 5.0, 5.0], [3816.1, 361.0, 5.0, 5.0], [3786.0, 409.6, 5.0, 5.0], [3761.3, 469.5, 5.0, 5.0], [3750.4, 512.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[3840.0, 256.0, 5.0, 5.0], [3695.5, 256.0, 5.0, 5.0], [3811.9, 352.2, 5.0, 5.0], [3836.6, 322.0, 1.0, 1.0], [3838.3, 320.7, 1.0, 1.0], [3840.0, 320.4, 1.0, 1.0]]

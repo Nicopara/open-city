@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d6_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1774.0, 1141.1, 1780.5, 1149.3],
+    [1785.3, 1147.6, 1791.8, 1155.8],
+]
+
+[[node]]
+id = "n0"
+at = [1773.8, 1143.2]
+
+[[node]]
+id = "n1"
+at = [1792.0, 1153.7]
+
+[[street]]
+name = "Calle Maestro Pinilla"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 1024.0, 5.0, 5.0], [1536.0, 1024.0, 5.0, 5.0], [1536.0, 1280.0, 5.0, 5.0], [1792.0, 1280.0, 5.0, 5.0], [1792.0, 1158.1, 1.0, 1.0], [1789.8, 1157.5, 1.0, 1.0], [1771.3, 1146.8, 1.0, 1.0], [1769.9, 1145.2, 1.0, 1.0], [1769.4, 1143.1, 1.0, 1.0], [1769.8, 1141.4, 1.0, 1.0], [1771.1, 1139.8, 1.0, 1.0], [1773.0, 1138.9, 1.0, 1.0], [1774.8, 1139.0, 1.0, 1.0], [1792.0, 1148.6, 5.0, 5.0]]

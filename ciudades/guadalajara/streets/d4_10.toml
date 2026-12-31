@@ -1,0 +1,61 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d4_10 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1273.5, 2688.4, 1278.9, 2696.6],
+    [1137.2, 2731.7, 1142.6, 2739.9],
+    [1129.6, 2734.1, 1135.0, 2742.4],
+    [1025.1, 2768.4, 1030.5, 2776.7],
+    [1133.2, 2738.2, 1141.4, 2743.5],
+    [1155.6, 2809.5, 1163.8, 2814.8],
+]
+
+[[node]]
+id = "n0"
+at = [1136.1, 2737.0]
+
+[[node]]
+id = "n1"
+at = [1024.0, 2773.8]
+
+[[node]]
+id = "n2"
+at = [1160.9, 2816.0]
+
+[[node]]
+id = "n3"
+at = [1280.0, 2691.3]
+
+[[street]]
+name = "Calle de Méjico"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Méjico (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de San Quintín"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1280.0, 2560.0, 5.0, 5.0], [1024.0, 2560.0, 5.0, 5.0], [1024.0, 2768.6, 5.0, 5.0], [1134.6, 2732.3, 5.0, 5.0], [1280.0, 2686.4, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1280.0, 2816.0, 5.0, 5.0], [1280.0, 2696.5, 5.0, 5.0], [1142.2, 2740.2, 5.0, 5.0], [1165.8, 2816.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1024.0, 2816.0, 5.0, 5.0], [1155.8, 2816.0, 5.0, 5.0], [1132.9, 2743.2, 5.0, 5.0], [1024.0, 2778.7, 5.0, 5.0]]

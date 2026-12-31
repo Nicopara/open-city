@@ -1,0 +1,66 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d9_6 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2554.4, 1746.5, 2562.7, 1752.2],
+    [2530.3, 1683.1, 2538.4, 1688.0],
+    [2521.2, 1645.5, 2529.3, 1650.4],
+    [2519.7, 1638.0, 2527.7, 1642.3],
+    [2503.9, 1537.8, 2511.9, 1542.1],
+    [2553.2, 1616.9, 2560.3, 1624.9],
+    [2524.0, 1637.8, 2531.1, 1645.8],
+]
+
+[[node]]
+id = "n0"
+at = [2524.3, 1644.1]
+
+[[node]]
+id = "n1"
+at = [2535.3, 1689.4]
+
+[[node]]
+id = "n2"
+at = [2507.3, 1536.0]
+
+[[node]]
+id = "n3"
+at = [2560.0, 1618.6]
+
+[[node]]
+id = "n4"
+at = [2560.0, 1753.1]
+
+[[street]]
+name = "Calle del Dos de Mayo"
+through = ["n4", "n1", "n0"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Dos de Mayo (tramo 2)"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Río"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2304.0, 1536.0, 5.0, 5.0], [2304.0, 1792.0, 5.0, 5.0], [2560.0, 1792.0, 5.0, 5.0], [2560.0, 1758.0, 1.5, 1.5], [2557.2, 1757.1, 1.5, 1.5], [2555.5, 1754.9, 1.5, 1.5], [2530.5, 1690.5, 5.0, 5.0], [2519.5, 1644.8, 5.0, 5.0], [2502.4, 1536.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2560.0, 1536.0, 5.0, 5.0], [2512.2, 1536.0, 5.0, 5.0], [2527.9, 1635.5, 5.0, 5.0], [2557.2, 1614.6, 1.5, 1.5], [2560.0, 1613.7, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[2560.0, 1624.6, 5.0, 5.0], [2529.9, 1646.1, 5.0, 5.0], [2540.0, 1687.9, 5.0, 5.0], [2560.0, 1739.5, 5.0, 5.0]]

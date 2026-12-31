@@ -1,0 +1,44 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d16_14 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [4126.2, 3811.8, 4134.3, 3818.9],
+    [4094.3, 3768.2, 4102.4, 3775.3],
+    [4141.8, 3833.2, 4149.9, 3840.3],
+    [4130.9, 3818.3, 4139.0, 3825.4],
+]
+
+[[node]]
+id = "n0"
+at = [4132.6, 3818.6]
+
+[[node]]
+id = "n1"
+at = [4096.0, 3768.5]
+
+[[node]]
+id = "n2"
+at = [4148.2, 3840.0]
+
+[[street]]
+name = "N-320"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[street]]
+name = "N-320 (tramo 2)"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[4352.0, 3840.0, 5.0, 5.0], [4352.0, 3584.0, 5.0, 5.0], [4096.0, 3584.0, 5.0, 5.0], [4096.0, 3759.4, 2.0, 2.0], [4100.0, 3760.3, 2.0, 2.0], [4103.3, 3763.1, 2.0, 2.0], [4155.6, 3834.7, 1.0, 1.0], [4156.8, 3837.1, 1.0, 1.0], [4157.3, 3840.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[4096.0, 3840.0, 5.0, 5.0], [4137.0, 3840.0, 5.0, 5.0], [4096.0, 3783.9, 5.0, 5.0]]

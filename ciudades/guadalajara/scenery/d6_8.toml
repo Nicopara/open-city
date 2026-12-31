@@ -1,0 +1,91 @@
+# Generado por tools/ciudades/guadalajara/genera.py — no se edita a mano.
+# Bloques del distrito d6_8: Catastro (plantas) + MDSnE (alturas).
+
+[[group]]
+name = "Casas"
+
+[[group.pieces]]
+kind = "model"
+file = "casas_d6_8.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [1676.93, -62.7, 2254.78], size = [64.45, 10.15, 72.36], yaw_deg = -113.6 },
+    { center = [1672.75, -62.47, 2209.6], size = [14.97, 9.56, 28.47], yaw_deg = -113.6 },
+    { center = [1684.83, -62.11, 2291.5], size = [28.52, 10.04, 11.47], yaw_deg = -24.0 },
+    { center = [1705.02, -62.41, 2225.94], size = [43.8, 8.79, 10.94], yaw_deg = -23.6 },
+    { center = [1751.47, -62.58, 2232.57], size = [14.01, 3.76, 7.0], yaw_deg = -113.8 },
+    { center = [1751.55, -62.5, 2232.45], size = [6.98, 3.61, 3.0], yaw_deg = 155.5 },
+    { center = [1554.62, -66.93, 2218.96], size = [9.15, 3.46, 4.62], yaw_deg = -23.7 },
+    { center = [1567.86, -63.67, 2210.16], size = [11.61, 9.48, 19.27], yaw_deg = 155.9 },
+    { center = [1573.82, -64.08, 2254.46], size = [48.57, 8.88, 17.22], yaw_deg = 156.4 },
+    { center = [1557.43, -64.63, 2293.19], size = [21.61, 8.88, 42.87], yaw_deg = -90.0 },
+    { center = [1574.56, -63.94, 2273.52], size = [31.69, 8.58, 17.22], yaw_deg = -23.7 },
+    { center = [1552.42, -64.4, 2263.84], size = [17.18, 8.72, 16.91], yaw_deg = -113.8 },
+    { center = [1580.32, -65.99, 2158.19], size = [14.65, 4.41, 9.64], yaw_deg = -114.2 },
+    { center = [1618.1, -66.15, 2181.06], size = [10.04, 3.35, 4.5], yaw_deg = 154.3 },
+    { center = [1585.56, -66.4, 2160.54], size = [14.65, 3.35, 2.08], yaw_deg = 65.8 },
+    { center = [1734.15, -64.98, 2161.76], size = [94.9, 3.75, 9.4], yaw_deg = -23.8 },
+    { center = [1721.18, -63.11, 2059.54], size = [30.08, 8.34, 11.09], yaw_deg = 66.3 },
+]
+
+# >>> mobiliario
+[[group]]
+name = "Árboles y mobiliario"
+pieces = [
+    { kind = "bench", at = [1611.3, 2286.5] },
+    { kind = "bench", at = [1637.9, 2224.8] },
+    { kind = "bench", at = [1655.4, 2301.7] },
+    { kind = "bench", at = [1656.3, 2163.3] },
+    { kind = "bench", at = [1673.4, 2175.1] },
+    { kind = "bench", at = [1722.5, 2301.7] },
+    { kind = "bench", at = [1734.5, 2203.1] },
+    { kind = "bench", at = [1789.7, 2234.5] },
+    { kind = "bench", at = [1789.7, 2301.7] },
+    { kind = "bin", at = [1622.7, 2260.0] },
+    { kind = "bin", at = [1636.2, 2301.7] },
+    { kind = "bin", at = [1653.0, 2189.5] },
+    { kind = "bin", at = [1656.3, 2163.3] },
+    { kind = "bin", at = [1712.9, 2301.7] },
+    { kind = "bin", at = [1717.0, 2195.1] },
+    { kind = "bin", at = [1786.9, 2226.9] },
+    { kind = "bin", at = [1789.7, 2301.7] },
+    { kind = "lamp", at = [1605.9, 2298.9] },
+    { kind = "lamp", at = [1616.5, 2274.2] },
+    { kind = "lamp", at = [1627.2, 2249.4] },
+    { kind = "lamp", at = [1628.4, 2301.8] },
+    { kind = "lamp", at = [1637.8, 2224.7] },
+    { kind = "lamp", at = [1648.4, 2200.0] },
+    { kind = "lamp", at = [1655.3, 2301.8] },
+    { kind = "lamp", at = [1656.3, 2163.4] },
+    { kind = "lamp", at = [1661.5, 2178.9] },
+    { kind = "lamp", at = [1682.2, 2301.8] },
+    { kind = "lamp", at = [1685.6, 2180.5] },
+    { kind = "lamp", at = [1709.1, 2301.8] },
+    { kind = "lamp", at = [1710.1, 2191.8] },
+    { kind = "lamp", at = [1734.5, 2203.0] },
+    { kind = "lamp", at = [1736.0, 2301.8] },
+    { kind = "lamp", at = [1759.0, 2214.2] },
+    { kind = "lamp", at = [1762.9, 2301.8] },
+    { kind = "lamp", at = [1783.6, 2225.2] },
+    { kind = "lamp", at = [1789.8, 2248.0] },
+    { kind = "lamp", at = [1789.8, 2274.9] },
+    { kind = "lamp", at = [1789.8, 2301.8] },
+    { kind = "plane_tree", at = [1614.4, 2300.2], height = 9.0 },
+    { kind = "plane_tree", at = [1618.0, 2274.8], height = 9.0 },
+    { kind = "plane_tree", at = [1631.8, 2242.6], height = 9.0 },
+    { kind = "plane_tree", at = [1645.7, 2210.5], height = 9.0 },
+    { kind = "plane_tree", at = [1649.4, 2300.2], height = 9.0 },
+    { kind = "plane_tree", at = [1656.0, 2160.9], height = 9.0 },
+    { kind = "plane_tree", at = [1660.9, 2180.5], height = 9.0 },
+    { kind = "plane_tree", at = [1684.4, 2300.2], height = 9.0 },
+    { kind = "plane_tree", at = [1692.7, 2185.5], height = 9.0 },
+    { kind = "plane_tree", at = [1719.3, 2300.2], height = 9.0 },
+    { kind = "plane_tree", at = [1724.5, 2200.1], height = 9.0 },
+    { kind = "plane_tree", at = [1754.3, 2300.2], height = 9.0 },
+    { kind = "plane_tree", at = [1756.3, 2214.7], height = 9.0 },
+    { kind = "plane_tree", at = [1788.2, 2229.1], height = 9.0 },
+    { kind = "plane_tree", at = [1788.2, 2264.1], height = 9.0 },
+    { kind = "plane_tree", at = [1788.2, 2299.1], height = 9.0 },
+]
+# <<< mobiliario

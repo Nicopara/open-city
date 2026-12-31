@@ -1,0 +1,67 @@
+# Generado por tools/ciudades/azuqueca_de_henares/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2041.5, 685.1, 2046.9, 693.3],
+    [1999.2, 671.3, 2003.8, 679.4],
+    [1938.3, 659.4, 1942.9, 667.5],
+    [1930.5, 658.0, 1935.0, 666.0],
+    [1893.2, 651.4, 1897.7, 659.4],
+    [1885.3, 650.0, 1889.8, 658.0],
+    [1808.3, 637.0, 1812.1, 644.8],
+    [1794.1, 636.0, 1797.9, 643.8],
+]
+
+[[node]]
+id = "n0"
+at = [1936.7, 662.7]
+
+[[node]]
+id = "n1"
+at = [1891.5, 654.7]
+
+[[node]]
+id = "n2"
+at = [2005.4, 676.1]
+
+[[node]]
+id = "n3"
+at = [1814.2, 641.2]
+
+[[node]]
+id = "n4"
+at = [1792.0, 639.6]
+
+[[node]]
+id = "n5"
+at = [2048.0, 690.5]
+
+[[street]]
+name = "Avenida de la Barca"
+through = ["n5", "n2", "n0"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Avenida de la Barca (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Avenida de la Barca (tramo 3)"
+through = ["n1", "n3", "n4"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2048.0, 512.0, 5.0, 5.0], [1792.0, 512.0, 5.0, 5.0], [1792.0, 633.7, 5.0, 5.0], [1815.2, 635.4, 5.0, 5.0], [1937.7, 656.9, 5.0, 5.0], [2006.5, 670.3, 5.0, 5.0], [2048.0, 684.3, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 768.0, 5.0, 5.0], [2048.0, 768.0, 5.0, 5.0], [2048.0, 696.4, 5.0, 5.0], [2003.8, 681.8, 5.0, 5.0], [1935.6, 668.5, 5.0, 5.0], [1813.5, 647.1, 5.0, 5.0], [1792.0, 645.5, 5.0, 5.0]]

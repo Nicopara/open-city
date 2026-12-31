@@ -278,7 +278,20 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    pboxes = []   # sin monumento propio todavía
+    pboxes = []   # sin monumento catastral propio
+    # El castillo de Atienza (OSM, sin Catastro) va en d1_2, que es donde cae la mitad sur del recinto;
+    # sus cajas solid van por tramos de muralla (el patio queda transitable).
+    if DIST == "d1_2":
+        import json as _json
+        sol = _json.loads((HERE.parents[3] / "trabajo" / "atienza" / "castillo_solids.json").read_text(encoding="utf-8"))
+        lines += ["[[group]]", 'name = "Castillo de Atienza"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "castillo_atienza.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s2 in sol:
+            lines.append(f"    {{ center = {s2['center']}, size = {s2['size']}, yaw_deg = {s2['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
+        pboxes = sol
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

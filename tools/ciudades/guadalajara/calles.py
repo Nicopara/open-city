@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from pyproj import Transformer
-from shapely.geometry import LineString, MultiLineString, box
+from shapely.geometry import LineString, MultiLineString, Polygon, box
 from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
@@ -256,11 +256,29 @@ def main() -> None:
 
     blocks = []
     holes = 0
+    # Una manzana con hueco (isla de calzada dentro de la acera) no cabe en `corners` (solo
+    # admite un contorno simple): se parte en dos por una recta que cruza el hueco.
+    from shapely.ops import split as _split
+    partidas = []
+    for p in polys:
+        if p.interiors:
+            holes += 1
+            h = min(p.interiors, key=lambda r: Polygon(r).area)
+            zc = (min(y for _, y in h.coords) + max(y for _, y in h.coords)) / 2
+            xs = [x for x, _ in p.exterior.coords]
+            corte = LineString([(min(xs) - 5, zc), (max(xs) + 5, zc)])
+            for g in _split(p, corte).geoms:
+                if g.geom_type == "Polygon" and g.area >= 25.0 and not g.interiors:
+                    partidas.append(g)
+                elif g.geom_type == "Polygon" and g.interiors:
+                    partidas.append(g)   # si sigue con hueco, se deja tal cual (raro)
+        else:
+            partidas.append(p)
+    polys = partidas
+
     for p in polys:
         if p.area < 25.0:
             continue
-        if p.interiors:
-            holes += 1
         q = p.simplify(0.35)
         if q.geom_type != "Polygon" or q.is_empty:
             q = p

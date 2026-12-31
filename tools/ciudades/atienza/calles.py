@@ -309,7 +309,7 @@ def main() -> None:
         out.append("")
     for c in calles:
         out.append("[[street]]")
-        out.append(f'name = "{c["name"]}"')
+        out.append('name = "' + c['name'].replace('\\', '\\\\').replace('"', '\\"') + '"')
         out.append("through = [" + ", ".join(f'"{k}"' for k in c["through"]) + "]")
         out.append("stop_before = [" + ", ".join("0.0" for _ in c["through"]) + "]")
         out.append(f"lanes = [{c['lanes'][0]}]")

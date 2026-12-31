@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/alovera/gente.py — no se edita a mano.
+# Paseos de gente del distrito d4_2: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1025.7, 766.3], [1278.3, 766.3], [1278.3, 731.8], [1191.2, 681.8], [1187.6, 676.5], [1189.4, 670.4], [1252.0, 599.0], [1255.3, 593.3], [1254.8, 586.5], [1215.6, 546.4], [1160.6, 600.5], [1157.5, 602.1], [1153.7, 601.9], [1149.9, 598.4], [1121.7, 540.4], [1097.3, 551.2], [1041.0, 595.5], [1025.7, 601.9]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 4
+points = [[1278.3, 594.0], [1267.3, 600.2], [1263.0, 607.4], [1206.2, 673.1], [1278.3, 714.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 5
+points = [[1025.7, 513.7], [1025.7, 587.0], [1033.6, 583.7], [1089.9, 539.4], [1121.7, 525.4], [1138.9, 513.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 3
+points = [[1160.2, 513.7], [1158.0, 517.3], [1133.9, 533.8], [1158.1, 583.6], [1206.1, 536.3], [1188.1, 516.3], [1187.1, 513.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 3
+points = [[1278.3, 513.7], [1243.8, 513.7], [1242.8, 516.3], [1225.1, 536.3], [1267.0, 579.3], [1268.5, 584.0], [1276.1, 576.8], [1278.3, 576.1]]

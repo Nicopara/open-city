@@ -1,0 +1,127 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d6_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1719.0, 627.5, 1724.5, 635.7],
+    [1591.4, 583.1, 1596.9, 591.3],
+    [1700.8, 685.9, 1706.3, 694.1],
+    [1582.7, 644.1, 1588.2, 652.3],
+    [1538.1, 759.1, 1546.3, 764.6],
+    [1576.3, 647.9, 1584.5, 653.4],
+    [1578.3, 640.8, 1586.4, 645.2],
+    [1583.4, 609.8, 1591.3, 613.9],
+    [1586.0, 587.8, 1593.9, 591.9],
+    [1586.1, 580.0, 1594.0, 583.9],
+    [1581.2, 532.2, 1589.3, 537.0],
+    [1577.1, 513.5, 1585.2, 518.3],
+    [1785.5, 649.8, 1790.9, 658.0],
+    [1726.6, 630.1, 1732.0, 638.3],
+    [1785.5, 714.1, 1790.9, 722.3],
+    [1708.4, 688.5, 1713.8, 696.7],
+]
+
+[[node]]
+id = "n0"
+at = [1540.9, 765.6]
+
+[[node]]
+id = "n1"
+at = [1725.5, 632.9]
+
+[[node]]
+id = "n2"
+at = [1590.4, 585.9]
+
+[[node]]
+id = "n3"
+at = [1586.1, 538.5]
+
+[[node]]
+id = "n4"
+at = [1581.7, 646.9]
+
+[[node]]
+id = "n5"
+at = [1707.3, 691.3]
+
+[[node]]
+id = "n6"
+at = [1586.9, 615.8]
+
+[[node]]
+id = "n7"
+at = [1580.3, 512.0]
+
+[[node]]
+id = "n8"
+at = [1792.0, 655.2]
+
+[[node]]
+id = "n9"
+at = [1792.0, 719.5]
+
+[[street]]
+name = "Calle de Cabrera"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Formentera"
+through = ["n5", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Gran Canaria"
+through = ["n0", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Gran Canaria (tramo 2)"
+through = ["n4", "n6", "n2"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Gran Canaria (tramo 3)"
+through = ["n2", "n3", "n7"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Tomillo"
+through = ["n8", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Romero"
+through = ["n9", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 512.0, 5.0, 5.0], [1585.6, 512.0, 5.0, 5.0], [1591.3, 537.9, 5.0, 5.0], [1595.3, 582.1, 5.0, 5.0], [1727.2, 628.0, 5.0, 5.0], [1792.0, 649.8, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 768.0, 5.0, 5.0], [1792.0, 724.7, 5.0, 5.0], [1705.6, 696.2, 5.0, 5.0], [1584.9, 653.5, 5.0, 5.0], [1545.5, 768.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1792.0, 660.4, 5.0, 5.0], [1723.8, 637.8, 5.0, 5.0], [1594.8, 592.9, 5.0, 5.0], [1592.0, 616.6, 5.0, 5.0], [1587.5, 643.4, 5.0, 5.0], [1709.0, 686.4, 5.0, 5.0], [1792.0, 714.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[1536.0, 512.0, 5.0, 5.0], [1536.0, 763.9, 5.0, 5.0], [1576.6, 645.6, 5.0, 5.0], [1581.7, 615.1, 5.0, 5.0], [1585.2, 585.8, 5.0, 5.0], [1581.0, 539.3, 5.0, 5.0], [1575.1, 512.0, 5.0, 5.0]]

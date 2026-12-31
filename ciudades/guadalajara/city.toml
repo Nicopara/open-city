@@ -421,3 +421,43 @@ cars = 0
 at = [13, 6]
 kind = "free"
 cars = 0
+
+[[district]]
+at = [13, 13]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [16, 7]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [17, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [18, 8]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 7]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [12, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [14, 7]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [16, 4]
+kind = "free"
+cars = 0

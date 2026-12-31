@@ -1,0 +1,57 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d18_8 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [4690.3, 2204.3, 4697.1, 2212.5],
+    [4608.0, 2153.2, 4614.8, 2161.4],
+    [4697.1, 2208.5, 4703.9, 2216.7],
+    [4765.6, 2250.8, 4772.4, 2259.0],
+    [4636.4, 2297.2, 4644.5, 2304.0],
+    [4690.9, 2210.5, 4699.0, 2217.3],
+]
+
+[[node]]
+id = "n0"
+at = [4697.1, 2210.5]
+
+[[node]]
+id = "n1"
+at = [4772.4, 2257.0]
+
+[[node]]
+id = "n2"
+at = [4608.0, 2155.2]
+
+[[node]]
+id = "n3"
+at = [4638.3, 2304.0]
+
+[[street]]
+name = "Calle de Melero Alcarreño"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Melero Alcarreño (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Vía Apícola"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[4864.0, 2304.0, 5.0, 5.0], [4864.0, 2048.0, 5.0, 5.0], [4608.0, 2048.0, 5.0, 5.0], [4608.0, 2150.3, 1.0, 1.0], [4610.6, 2151.0, 1.0, 1.0], [4774.9, 2252.9, 1.0, 1.0], [4776.4, 2254.2, 1.0, 1.0], [4777.2, 2256.3, 1.0, 1.0], [4776.9, 2258.8, 1.0, 1.0], [4775.2, 2261.0, 1.0, 1.0], [4772.6, 2261.9, 1.0, 1.0], [4770.2, 2261.4, 1.0, 1.0], [4698.7, 2217.3, 5.0, 5.0], [4644.1, 2304.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[4608.0, 2304.0, 5.0, 5.0], [4633.4, 2304.0, 1.0, 1.0], [4634.2, 2301.4, 1.0, 1.0], [4690.3, 2212.1, 5.0, 5.0], [4608.0, 2161.0, 5.0, 5.0]]

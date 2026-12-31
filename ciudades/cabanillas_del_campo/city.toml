@@ -1,0 +1,23 @@
+# Cabanillas del Campo — casco en cuadrícula 8×4 de 256 m (piloto d4_1)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Cabanillas del Campo"
+description = "Casco de Cabanillas del Campo en cuadrícula de 256 m: iglesia de San Pedro y San Pablo, ayuntamiento y ensanche."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [1408.0, 640.0]
+look_at = [1408.0, 640.0]
+
+[[district]]
+at = [5, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 3]
+kind = "free"
+cars = 0

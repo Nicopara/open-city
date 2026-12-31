@@ -42,6 +42,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Cifuentes | [cifuentes.md](docs/aprendizaje/cifuentes.md) | Castillo con almenas y torres cilíndricas (earcut sobre contorno real) |
 | Cogolludo | [cogolludo.md](docs/aprendizaje/cogolludo.md) | Palacio con patio (hueco + tejado en anillo) y σ de relieve alto (24) |
 | Atienza | [atienza.md](docs/aprendizaje/atienza.md) | Monumento fuera de Catastro (castillo desde OSM) y σ de relieve 40 |
+| Checa | [checa.md](docs/aprendizaje/checa.md) | Ciudad nueva (6 × 6) y monumento fuera de la cuadrícula (iglesia en su lugar) |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

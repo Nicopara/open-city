@@ -31,7 +31,7 @@ import glb  # noqa: E402
 FLOOR = 3.0
 
 # Sin monumento propio de momento: el castillo de Don Juan Manuel va en el paso 4.
-PALACIO = {"3024312VL8032S_part3"} if DIST == "d3_3" else set()   # iglesia de la Santa Cruz
+PALACIO = {"4629701VK7942N_part1"} if DIST == "d5_2" else set()   # iglesia de Villanueva de la Torre
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -279,10 +279,10 @@ def main() -> None:
     lines.append("]")
     lines.append("")
     # La iglesia de la Santa Cruz como modelo propio (solo en d3_3), con sus cajas solid.
-    pboxes = palace_boxes(parts, alt, ground) if DIST == "d3_3" else []
-    if DIST == "d3_3":
-        lines += ["[[group]]", 'name = "Iglesia de la Santa Cruz"', "",
-                  "[[group.pieces]]", 'kind = "model"', 'file = "iglesia_villanueva_de_la_torre.glb"',
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d5_2" else []
+    if DIST == "d5_2":
+        lines += ["[[group]]", 'name = "Iglesia de Villanueva de la Torre"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "iglesia_villanueva.glb"',
                   "at = [0.00, 0.00]", "absolute = true", "solid = ["]
         for s2 in pboxes:
             lines.append(f"    {{ center = {s2['center']}, size = {s2['size']}, yaw_deg = {s2['yaw_deg']} }},")

@@ -309,13 +309,24 @@ solid = [
     { center = [466.62, -12.17, 283.25], size = [38.28, 9.68, 20.16], yaw_deg = 172.9 },
     { center = [472.97, -10.6, 286.78], size = [23.12, 12.11, 16.39], yaw_deg = -11.2 },
     { center = [492.82, 2.7, 495.54], size = [9.75, 11.64, 7.61], yaw_deg = 175.4 },
-    { center = [468.86, 6.88, 501.21], size = [47.67, 19.16, 22.86], yaw_deg = 177.7 },
     { center = [488.98, 2.63, 511.64], size = [5.19, 9.42, 1.08], yaw_deg = 175.9 },
     { center = [494.5, 2.05, 505.42], size = [12.25, 9.65, 4.63], yaw_deg = -95.5 },
     { center = [503.55, -13.97, 304.71], size = [5.53, 3.54, 6.67], yaw_deg = -11.8 },
     { center = [506.9, -12.03, 301.53], size = [23.7, 9.03, 10.2], yaw_deg = 90.0 },
     { center = [507.35, 1.52, 489.11], size = [9.8, 11.26, 11.34], yaw_deg = -177.5 },
     { center = [506.61, -0.56, 468.13], size = [31.05, 10.4, 10.77], yaw_deg = 90.0 },
+]
+
+[[group]]
+name = "Iglesia de la Asunción"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_sacedon.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [468.86, 6.88, 501.21], size = [47.67, 19.16, 22.86], yaw_deg = 177.7 },
 ]
 
 # >>> mobiliario

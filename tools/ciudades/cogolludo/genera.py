@@ -31,7 +31,7 @@ import glb  # noqa: E402
 FLOOR = 3.0
 
 # Sin monumento propio de momento: el castillo de Don Juan Manuel va en el paso 4.
-PALACIO = set()   # sin monumento propio todavía (la iglesia va en el paso 4)
+PALACIO = {"2731101VL9323S_part1", "2731101VL9323S_part2"} if DIST == "d1_1" else set()   # palacio ducal
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -278,7 +278,16 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    pboxes = []   # sin monumento propio todavía
+    # El palacio ducal como modelo propio (solo en d1_1), con sus cajas solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d1_1" else []
+    if DIST == "d1_1":
+        lines += ["[[group]]", 'name = "Palacio Ducal de Cogolludo"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "palacio_cogolludo.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s in pboxes:
+            lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

@@ -251,7 +251,7 @@ def main() -> None:
     for pts_trazo, half in trazos:
         road.append(LineString(pts_trazo).buffer(half, cap_style="round"))
     calzada = unary_union(road)
-    manzanas = district.difference(calzada.buffer(0.6))  # 0,6 m más de acera: los giros quedan a >= 0,7 m del bordillo
+    manzanas = district.difference(calzada.buffer(1.1))  # 0,6 m más de acera: los giros quedan a >= 0,7 m del bordillo
     polys = list(manzanas.geoms) if manzanas.geom_type == "MultiPolygon" else [manzanas]
 
     blocks = []

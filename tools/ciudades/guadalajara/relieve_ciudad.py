@@ -28,7 +28,7 @@ AT_X, AT_Z = 240.0, -16.0           # esquina NO de la rejilla del relieve
 CELL = 8.0
 NX, NY = 808, 486                   # puntos: cubre 6.456 × 3.880 m (x 240..6.696, z -16..3.864)
 ZERO = 701.0                        # m s.n.m. que son la altura 0 del juego (mediana del tif)
-SIGMA = 3.0                         # celdas de 8 m (24 m): con 2 daba 20 % justo en d10_5
+SIGMA = 4.0                         # celdas de 8 m (32 m): 3 daba 20 % justo en d7_8
 
 LON0, LAT0 = -3.200802, 40.653096
 SX, SY = 4.505079740106308e-05, 4.5043589743579955e-05

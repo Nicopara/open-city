@@ -1,0 +1,57 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d8_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2213.3, 5.3, 2217.1, 13.2],
+    [2114.3, -3.6, 2118.1, 4.3],
+    [2254.9, 8.6, 2258.7, 16.4],
+    [2221.3, 6.0, 2225.1, 13.8],
+    [2298.1, 12.2, 2301.9, 20.1],
+    [2262.9, 9.2, 2266.7, 17.1],
+]
+
+[[node]]
+id = "n0"
+at = [2219.2, 9.6]
+
+[[node]]
+id = "n1"
+at = [2260.8, 12.8]
+
+[[node]]
+id = "n2"
+at = [2112.2, 0.0]
+
+[[node]]
+id = "n3"
+at = [2304.0, 16.5]
+
+[[street]]
+name = "Calle de Francisco Pizarro"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 11.0
+
+[[street]]
+name = "Calle de Francisco Pizarro (tramo 2)"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 11.0
+
+[[street]]
+name = "Calle de Francisco Pizarro (tramo 3)"
+through = ["n3", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 11.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2048.0, 0.0, 5.0, 5.0], [2048.0, 256.0, 5.0, 5.0], [2304.0, 256.0, 5.0, 5.0], [2304.0, 24.6, 5.0, 5.0], [2218.5, 17.7, 5.0, 5.0], [2111.4, 8.1, 1.5, 1.5], [2108.4, 7.2, 1.5, 1.5], [2106.0, 5.2, 1.5, 1.5], [2104.4, 2.5, 1.0, 1.0], [2104.1, 0.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2304.0, 0.0, 4.0, 4.0], [2202.8, 0.0, 5.0, 5.0], [2304.0, 8.4, 4.0, 4.0]]

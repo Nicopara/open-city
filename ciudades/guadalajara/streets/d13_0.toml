@@ -1,0 +1,57 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d13_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3381.1, 206.1, 3389.1, 213.3],
+    [3411.7, 166.4, 3419.7, 173.6],
+    [3346.9, 249.3, 3354.9, 256.5],
+    [3376.2, 212.4, 3384.2, 219.6],
+    [3416.6, 160.0, 3424.5, 167.3],
+    [3542.5, -0.5, 3550.4, 6.8],
+]
+
+[[node]]
+id = "n0"
+at = [3382.7, 212.9]
+
+[[node]]
+id = "n1"
+at = [3418.1, 166.8]
+
+[[node]]
+id = "n2"
+at = [3348.4, 256.0]
+
+[[node]]
+id = "n3"
+at = [3548.9, 0.0]
+
+[[street]]
+name = "Calle"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Carrizal"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Robledal"
+through = ["n1", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3584.0, 256.0, 5.0, 5.0], [3584.0, 0.0, 5.0, 5.0], [3553.8, 0.0, 1.5, 1.5], [3552.8, 3.0, 1.5, 1.5], [3421.9, 169.8, 5.0, 5.0], [3386.5, 216.0, 5.0, 5.0], [3354.6, 256.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3328.0, 0.0, 5.0, 5.0], [3328.0, 256.0, 5.0, 5.0], [3343.5, 256.0, 1.5, 1.5], [3344.5, 252.9, 1.5, 1.5], [3378.8, 209.9, 5.0, 5.0], [3414.2, 163.8, 5.0, 5.0], [3542.7, 0.0, 5.0, 5.0]]

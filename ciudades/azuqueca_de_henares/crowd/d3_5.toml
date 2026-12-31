@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/azuqueca_de_henares/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_5: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[769.7, 1534.3], [1022.3, 1534.3], [1022.3, 1281.7], [820.7, 1281.7], [781.1, 1338.4], [772.5, 1354.3], [769.7, 1356.2]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 2
+points = [[769.7, 1281.7], [769.7, 1333.7], [772.6, 1331.6], [807.7, 1281.7]]

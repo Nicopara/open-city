@@ -39,6 +39,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Pastrana | [pastrana.md](docs/aprendizaje/pastrana.md) | Distrito d1_0 (columna 1): XOFF en la caja y en el relief |
 | Molina de Aragón | [molina_de_aragon.md](docs/aprendizaje/molina_de_aragon.md) | Monumento sin castillo en Catastro: Convento de Santa Clara |
 | Sacedón | [sacedon.md](docs/aprendizaje/sacedon.md) | Ciudad nueva con 10 cuadrados y iglesia con torre (MDSnE) |
+| Cifuentes | [cifuentes.md](docs/aprendizaje/cifuentes.md) | Castillo con almenas y torres cilíndricas (earcut sobre contorno real) |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

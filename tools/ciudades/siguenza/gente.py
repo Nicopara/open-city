@@ -18,11 +18,12 @@ from shapely.geometry import Point, Polygon
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "siguenza"
-CATEDRAL = (219.0, 191.4)    # centro de la Catedral de Sigüenza en el juego
+from distrito import DIST  # noqa: E402
+CATEDRAL = (219.0, 191.4) if DIST == "d0_0" else (-9999.0, -9999.0)    # centro de la Catedral (solo d0_0)
 
 
 def main() -> None:
-    st = tomllib.loads((CITY / "streets" / "d0_0.toml").read_text(encoding="utf-8"))
+    st = tomllib.loads((CITY / "streets" / f"{DIST}.toml").read_text(encoding="utf-8"))
     blocks = []
     for b in st["block"]:
         pts = [(c[0], c[1]) for c in b["corners"]]
@@ -32,7 +33,7 @@ def main() -> None:
         blocks.append((b["name"], p))
 
     out = ["# Generado por tools/ciudades/siguenza/gente.py — no se edita a mano.",
-           "# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
+           f"# Paseos de gente del distrito {DIST}: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
     n_routes = 0
     total_walkers = 0
     for name, poly in blocks:
@@ -69,7 +70,7 @@ def main() -> None:
             out.append("")
 
     (CITY / "crowd").mkdir(exist_ok=True)
-    (CITY / "crowd" / "d0_0.toml").write_text("\n".join(out), encoding="utf-8")
+    (CITY / "crowd" / f"{DIST}.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"paseos {n_routes}, paseantes {total_walkers}")
 
 

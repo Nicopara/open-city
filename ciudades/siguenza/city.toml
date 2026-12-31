@@ -16,3 +16,23 @@ look_at = [219.0, 191.4]
 at = [0, 0]
 kind = "free"
 cars = 0
+
+[[district]]
+at = [1, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [1, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 2]
+kind = "free"
+cars = 0

@@ -105,7 +105,6 @@ solid = [
     { center = [849.9, 4.41, 860.81], size = [3.98, 3.39, 7.07], yaw_deg = -35.2 },
     { center = [853.84, 6.08, 871.74], size = [10.43, 7.45, 9.59], yaw_deg = 145.7 },
     { center = [828.37, 8.59, 889.36], size = [24.53, 12.93, 6.6], yaw_deg = 19.6 },
-    { center = [837.07, 7.28, 887.97], size = [34.13, 10.55, 25.47], yaw_deg = -165.5 },
     { center = [827.11, 5.73, 871.81], size = [15.11, 6.44, 9.55], yaw_deg = 20.1 },
     { center = [832.18, 4.13, 873.51], size = [22.12, 3.46, 10.14], yaw_deg = 21.1 },
     { center = [841.57, 5.74, 870.65], size = [5.73, 6.36, 3.35], yaw_deg = -16.1 },
@@ -460,6 +459,18 @@ solid = [
     { center = [990.98, 0.59, 1015.83], size = [9.27, 3.35, 8.31], yaw_deg = 156.4 },
     { center = [987.68, 1.65, 1004.76], size = [10.09, 5.36, 8.79], yaw_deg = -117.7 },
     { center = [983.55, 2.17, 1012.6], size = [9.44, 6.36, 8.31], yaw_deg = -23.4 },
+]
+
+[[group]]
+name = "Iglesia de la Santa Cruz"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_marchamalo.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [837.07, 7.28, 887.97], size = [34.13, 10.55, 25.47], yaw_deg = -165.5 },
 ]
 
 # >>> mobiliario

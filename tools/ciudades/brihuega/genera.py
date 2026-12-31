@@ -24,19 +24,15 @@ from shapely.geometry.polygon import orient
 
 HERE = Path(__file__).resolve().parent
 CITY = HERE.parents[2] / "ciudades" / "brihuega"
-DOSS = HERE.parents[2] / "reconstructor" / "data" / "dossiers" / "brihuega_d0_1"
+from distrito import CELL, DIST, DOSS, X0, XOFF, Y_TOP, Z0, ZOFF  # noqa: E402
 sys.path.insert(0, str(HERE.parent / "santander"))
 import glb  # noqa: E402
 
-# Origen del distrito d0_1 (esquina NO) en UTM 30N: x = X - X0, z = Y_TOP - Y.
-X0, Y_TOP = 510800.0, 4512384.0
-Z0 = 256.0                        # el distrito es d0_1: la fila 1 de la cuadrícula (z 256..512)
-CELL = 256.0
 FLOOR = 3.0
 
 # El Ayuntamiento (3 partes catastrales) va como modelo propio (ayuntamiento_brihuega.glb),
 # no como bloque de relleno: se excluye de casas_d0_1.glb.
-PALACIO = {"1021101WL1112S_part3", "1021201WL1112S_part1", "1021101WL1112S_part1"}
+PALACIO = {"1021101WL1112S_part3", "1021201WL1112S_part1", "1021101WL1112S_part1"} if DIST == "d0_1" else set()
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -185,7 +181,7 @@ def palace_boxes(parts, alt, ground):
         m = alt.get(part["id"], {}).get("roof", {}).get("p50")
         h = float(m) if m else max(2.8, part["floors"] * 3.0)
         h = min(max(h, 2.5), 45.0)
-        poly = max(part["polys"], key=lambda g: g.area).intersection(box(0, Z0, CELL, Z0 + CELL))
+        poly = max(part["polys"], key=lambda g: g.area).intersection(box(XOFF, Z0, XOFF + CELL, Z0 + CELL))
         if poly.is_empty:
             continue
         if poly.geom_type == "MultiPolygon":
@@ -225,11 +221,11 @@ def main() -> None:
     alt = json.loads((DOSS / "alturas-mds.json").read_text(encoding="utf-8"))["parts"]
     gml = next(DOSS.glob("*-catastro.gml"))
     parts = parse_catastro(gml)
-    district = box(0, Z0, CELL, Z0 + CELL)
+    district = box(XOFF, Z0, XOFF + CELL, Z0 + CELL)
 
     scene = glb.Scene(MATERIALS)
-    muro = scene.mesh("d0_1", "revoco")
-    teja = scene.mesh("d0_1", "teja")
+    muro = scene.mesh(DIST, "revoco")
+    teja = scene.mesh(DIST, "teja")
     ground = load_relief()
     solids = []
     n_parts = 0
@@ -271,28 +267,29 @@ def main() -> None:
                 n_parts += 1
 
     (CITY / "models").mkdir(parents=True, exist_ok=True)
-    out = CITY / "models" / "casas_d0_1.glb"
+    out = CITY / "models" / f"casas_{DIST}.glb"
     scene.write(out)
 
     lines = ["# Generado por tools/ciudades/brihuega/genera.py — no se edita a mano.",
-             "# Bloques del distrito d0_1: Catastro (plantas) + MDSnE (alturas).", "",
+             f"# Bloques del distrito {DIST}: Catastro (plantas) + MDSnE (alturas).", "",
              "[[group]]", 'name = "Casas"', "",
-             "[[group.pieces]]", 'kind = "model"', 'file = "casas_d0_1.glb"',
+             "[[group.pieces]]", 'kind = "model"', f'file = "casas_{DIST}.glb"',
              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
     for s in solids:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    # El Ayuntamiento de Brihuega como modelo propio (ayuntamiento_brihuega.glb), con sus cajas solid.
-    pboxes = palace_boxes(parts, alt, ground)
-    lines += ["[[group]]", 'name = "Ayuntamiento de Brihuega"', "",
-              "[[group.pieces]]", 'kind = "model"', 'file = "ayuntamiento_brihuega.glb"',
-              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
-    for s in pboxes:
-        lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
-    lines.append("]")
-    lines.append("")
-    (CITY / "scenery" / "d0_1.toml").write_text("\n".join(lines), encoding="utf-8")
+    # El Ayuntamiento de Brihuega como modelo propio (solo en su cuadrado, d0_1), con sus cajas solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d0_1" else []
+    if DIST == "d0_1":
+        lines += ["[[group]]", 'name = "Ayuntamiento de Brihuega"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "ayuntamiento_brihuega.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s in pboxes:
+            lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
+    (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 
 

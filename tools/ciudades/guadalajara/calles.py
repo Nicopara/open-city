@@ -31,8 +31,8 @@ T = Transformer.from_crs("EPSG:4326", "EPSG:25830", always_xy=True)
 # media anchura de la calzada (m) según el tipo de vía de OSM
 HALF = {
     "motorway": 8.0, "trunk": 8.0, "primary": 7.0, "secondary": 5.5, "tertiary": 4.5,
-    "unclassified": 3.8, "residential": 3.8, "living_street": 3.5, "service": 2.5,
-    "pedestrian": 3.0, "track": 2.5,
+    "unclassified": 3.8, "residential": 3.8, "living_street": 3.5, "service": 3.4,
+    "pedestrian": 3.4, "track": 3.4,
 }
 SKIP = {"footway", "steps", "path", "cycleway", "proposed", "construction", "bridleway"}
 
@@ -251,7 +251,7 @@ def main() -> None:
     for pts_trazo, half in trazos:
         road.append(LineString(pts_trazo).buffer(half, cap_style="round"))
     calzada = unary_union(road)
-    manzanas = district.difference(calzada)
+    manzanas = district.difference(calzada.buffer(0.6))  # 0,6 m más de acera: los giros quedan a >= 0,7 m del bordillo
     polys = list(manzanas.geoms) if manzanas.geom_type == "MultiPolygon" else [manzanas]
 
     blocks = []

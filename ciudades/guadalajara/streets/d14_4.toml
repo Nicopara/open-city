@@ -1,0 +1,67 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d14_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3780.0, 1033.0, 3787.8, 1040.4],
+    [3802.2, 1056.3, 3809.4, 1064.3],
+    [3816.8, 1065.6, 3822.5, 1073.8],
+    [3833.4, 1071.9, 3839.1, 1080.1],
+    [3775.0, 1026.9, 3783.2, 1033.7],
+    [3773.2, 1024.0, 3781.4, 1030.8],
+    [3766.0, 1022.1, 3772.8, 1030.2],
+    [3774.4, 1027.5, 3781.2, 1035.6],
+]
+
+[[node]]
+id = "n0"
+at = [3815.9, 1068.3]
+
+[[node]]
+id = "n1"
+at = [3781.2, 1033.7]
+
+[[node]]
+id = "n2"
+at = [3802.7, 1057.8]
+
+[[node]]
+id = "n3"
+at = [3766.0, 1024.0]
+
+[[node]]
+id = "n4"
+at = [3775.2, 1024.0]
+
+[[node]]
+id = "n5"
+at = [3840.0, 1077.4]
+
+[[street]]
+name = "Avenida de la Bujeda"
+through = ["n1", "n2", "n0", "n5"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de la Bujeda (tramo 2)"
+through = ["n1", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de la Bujeda (tramo 3)"
+through = ["n3", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3584.0, 1024.0, 5.0, 5.0], [3584.0, 1280.0, 5.0, 5.0], [3840.0, 1280.0, 5.0, 5.0], [3840.0, 1081.8, 5.0, 5.0], [3813.1, 1071.8, 5.0, 5.0], [3799.6, 1060.9, 5.0, 5.0], [3778.3, 1037.1, 5.0, 5.0], [3763.3, 1027.5, 1.0, 1.0], [3762.0, 1025.8, 1.0, 1.0], [3761.6, 1024.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3840.0, 1024.0, 5.0, 5.0], [3780.4, 1024.0, 4.0, 4.0], [3784.8, 1031.1, 4.0, 4.0], [3805.7, 1054.6, 5.0, 5.0], [3818.1, 1064.5, 5.0, 5.0], [3840.0, 1072.7, 5.0, 5.0]]

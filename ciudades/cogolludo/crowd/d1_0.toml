@@ -1,0 +1,37 @@
+# Generado por tools/ciudades/cogolludo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[479.6, 1.7], [257.7, 1.7], [257.7, 254.3], [373.4, 254.3], [376.1, 240.6], [399.0, 177.0], [429.2, 145.5], [483.0, 120.6], [492.5, 66.9], [494.1, 38.3], [479.2, 5.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 5
+points = [[510.3, 254.3], [510.3, 184.0], [490.6, 185.4], [445.0, 205.6], [437.2, 213.9], [408.2, 235.6], [386.2, 246.0], [384.6, 254.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 3
+points = [[435.7, 154.6], [418.3, 172.7], [442.8, 194.6], [481.9, 177.2], [471.2, 153.4], [478.0, 135.1]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 2
+points = [[510.3, 127.5], [491.8, 129.5], [482.7, 152.9], [492.8, 174.2], [510.3, 173.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 2
+points = [[408.3, 183.2], [391.0, 231.6], [402.1, 226.3], [430.1, 205.4], [433.9, 201.4], [410.7, 180.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 6"
+walkers = 2
+points = [[510.3, 59.1], [508.1, 58.2], [504.3, 53.0], [503.4, 68.4], [494.6, 118.1], [510.3, 116.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 7"
+walkers = 2
+points = [[510.3, 36.2], [507.6, 34.6], [494.4, 12.6], [504.5, 34.5], [510.3, 42.6]]

@@ -1,0 +1,14 @@
+# Generado por tools/ciudades/cogolludo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d4_1 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+]
+
+node = []
+
+street = []
+
+[[block]]
+name = "Manzana 1"
+corners = [[1024.0, 256.0, 5.0, 5.0], [1024.0, 512.0, 5.0, 5.0], [1280.0, 512.0, 5.0, 5.0], [1280.0, 256.0, 5.0, 5.0]]

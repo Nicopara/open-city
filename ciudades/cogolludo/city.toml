@@ -1,0 +1,63 @@
+# Cogolludo — casco en cuadrícula 5×4 de 256 m (piloto d1_1, Palacio Ducal)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Cogolludo"
+description = "Casco de Cogolludo en cuadrícula de 256 m: Palacio Ducal de los Duques de Medinaceli, ayuntamiento, castillo e iglesia de San Pedro."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [384.0, 128.0]
+look_at = [295.4, 116.9]
+
+[[district]]
+at = [1, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [1, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [1, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 1]
+kind = "free"
+cars = 0

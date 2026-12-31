@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/cogolludo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[254.3, 254.3], [254.3, 1.7], [1.7, 1.7], [1.7, 254.3], [192.7, 254.3], [195.7, 229.5], [162.0, 249.3], [158.8, 249.3], [156.2, 247.7], [154.8, 244.8], [155.1, 242.0], [157.3, 239.4], [199.0, 214.8], [221.3, 191.2], [224.7, 189.6], [229.8, 192.4], [229.8, 198.1], [207.7, 221.6], [203.7, 254.3]]

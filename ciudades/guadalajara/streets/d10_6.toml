@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d10_6 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2668.8, 1534.3, 2675.9, 1542.3],
+    [2559.7, 1612.3, 2566.8, 1620.3],
+]
+
+[[node]]
+id = "n0"
+at = [2560.0, 1618.6]
+
+[[node]]
+id = "n1"
+at = [2675.6, 1536.0]
+
+[[street]]
+name = "Calle del Río"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2560.0, 1792.0, 5.0, 5.0], [2816.0, 1792.0, 5.0, 5.0], [2816.0, 1536.0, 5.0, 5.0], [2679.4, 1536.0, 1.0, 1.0], [2679.0, 1537.7, 1.0, 1.0], [2677.8, 1539.1, 1.0, 1.0], [2562.2, 1621.7, 1.0, 1.0], [2560.0, 1622.4, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2560.0, 1536.0, 5.0, 5.0], [2560.0, 1613.9, 5.0, 5.0], [2669.1, 1536.0, 5.0, 5.0]]

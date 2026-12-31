@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d10_9 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2710.5, 2553.3, 2718.7, 2559.3],
+    [2704.7, 2540.4, 2712.9, 2546.4],
+]
+
+[[node]]
+id = "n0"
+at = [2707.2, 2539.7]
+
+[[node]]
+id = "n1"
+at = [2716.2, 2560.0]
+
+[[street]]
+name = "Calle Atienza"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2816.0, 2560.0, 5.0, 5.0], [2816.0, 2304.0, 5.0, 5.0], [2560.0, 2304.0, 5.0, 5.0], [2560.0, 2560.0, 5.0, 5.0], [2712.0, 2560.0, 5.0, 5.0], [2703.5, 2540.5, 0.5, 0.5], [2703.4, 2539.1, 0.5, 0.5], [2704.2, 2537.4, 1.0, 1.0], [2705.6, 2536.2, 0.5, 0.5], [2707.1, 2535.9, 0.5, 0.5], [2709.2, 2536.5, 1.0, 1.0], [2710.5, 2537.8, 1.0, 1.0], [2720.0, 2560.0, 5.0, 5.0]]

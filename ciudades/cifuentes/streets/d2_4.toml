@@ -1,0 +1,88 @@
+# Generado por tools/ciudades/cifuentes/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [707.5, 1118.4, 715.8, 1124.5],
+    [733.9, 1058.9, 742.1, 1064.2],
+    [744.3, 1025.2, 752.5, 1030.5],
+    [699.5, 1135.3, 707.7, 1141.5],
+    [704.2, 1125.6, 712.4, 1131.8],
+    [681.6, 1170.4, 689.8, 1176.7],
+    [696.0, 1142.4, 704.2, 1148.7],
+    [700.7, 1169.7, 706.0, 1177.9],
+    [761.5, 1151.0, 766.8, 1159.2],
+    [685.8, 1172.6, 690.0, 1180.5],
+    [693.4, 1171.6, 697.6, 1179.5],
+]
+
+[[node]]
+id = "n0"
+at = [683.9, 1177.1]
+
+[[node]]
+id = "n1"
+at = [736.8, 1065.4]
+
+[[node]]
+id = "n2"
+at = [710.0, 1125.1]
+
+[[node]]
+id = "n3"
+at = [701.9, 1142.0]
+
+[[node]]
+id = "n4"
+at = [699.5, 1175.0]
+
+[[node]]
+id = "n5"
+at = [749.6, 1024.0]
+
+[[node]]
+id = "n6"
+at = [768.0, 1153.9]
+
+[[street]]
+name = "Calle de la Soledad"
+through = ["n2", "n1", "n5"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle de la Soledad (tramo 2)"
+through = ["n3", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle de la Soledad (tramo 3)"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera de Saelices"
+through = ["n4", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Carretera de Saelices (tramo 2)"
+through = ["n0", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 1024.0, 5.0, 5.0], [512.0, 1280.0, 5.0, 5.0], [768.0, 1280.0, 5.0, 5.0], [768.0, 1159.6, 5.0, 5.0], [700.6, 1180.4, 5.0, 5.0], [683.0, 1182.6, 1.5, 1.5], [679.7, 1180.8, 1.5, 1.5], [678.4, 1177.9, 1.5, 1.5], [678.9, 1174.7, 1.5, 1.5], [681.3, 1172.3, 1.5, 1.5], [705.9, 1123.2, 5.0, 5.0], [732.5, 1063.8, 5.0, 5.0], [744.9, 1024.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 1024.0, 5.0, 5.0], [754.1, 1024.0, 5.0, 5.0], [740.9, 1067.3, 5.0, 5.0], [714.1, 1127.0, 5.0, 5.0], [692.4, 1170.4, 2.5, 2.5], [698.3, 1169.7, 2.5, 2.5], [768.0, 1148.4, 5.0, 5.0]]

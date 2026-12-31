@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/cifuentes/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[513.7, 1025.7], [513.7, 1278.3], [766.3, 1278.3], [766.3, 1161.9], [701.0, 1182.1], [682.7, 1184.4], [678.4, 1182.0], [676.6, 1178.1], [677.3, 1173.9], [679.9, 1171.3], [704.4, 1122.5], [730.9, 1063.2], [742.6, 1025.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 5
+points = [[766.3, 1025.7], [755.4, 1025.7], [742.5, 1067.9], [715.6, 1127.7], [695.3, 1168.3], [766.3, 1147.1]]

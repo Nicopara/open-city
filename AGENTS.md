@@ -47,6 +47,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Alovera | [alovera.md](docs/aprendizaje/alovera.md) | Espadaña en vez de torre (mirada la ortofoto) y comillas en los nombres de calle |
 | Marchamalo | [marchamalo.md](docs/aprendizaje/marchamalo.md) | POI de iglesia desplazado 59 m (mirar la ortofoto) y torre de 23 m |
 | Cabanillas del Campo | [cabanillas_del_campo.md](docs/aprendizaje/cabanillas_del_campo.md) | POI de iglesia desplazado 123 m: sacar el edificio OSM place_of_worship |
+| Villanueva de la Torre | [villanueva_de_la_torre.md](docs/aprendizaje/villanueva_de_la_torre.md) | OSM casi vacío (198 edificios): ampliar la tesela y buscar place_of_worship sin nombre |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

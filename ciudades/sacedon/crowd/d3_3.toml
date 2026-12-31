@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/sacedon/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[769.7, 1022.3], [1022.3, 1022.3], [1022.3, 769.7], [769.7, 769.7], [769.7, 903.1], [782.5, 910.4], [789.6, 919.1], [793.8, 934.6], [792.5, 938.3], [789.0, 940.0], [769.7, 938.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 2
+points = [[769.7, 927.4], [781.1, 928.4], [780.1, 924.8], [775.5, 919.0], [769.7, 915.6]]

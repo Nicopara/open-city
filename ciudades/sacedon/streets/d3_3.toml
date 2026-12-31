@@ -1,0 +1,54 @@
+# Generado por tools/ciudades/sacedon/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [770.1, 929.2, 773.9, 937.1],
+    [782.3, 930.2, 786.1, 938.1],
+    [768.1, 906.2, 774.8, 914.3],
+    [777.7, 914.3, 785.6, 921.5],
+    [782.1, 923.7, 790.2, 928.6],
+    [783.2, 928.2, 791.3, 933.1],
+]
+
+[[node]]
+id = "n0"
+at = [779.1, 914.8]
+
+[[node]]
+id = "n1"
+at = [785.2, 922.3]
+
+[[node]]
+id = "n2"
+at = [788.2, 934.5]
+
+[[node]]
+id = "n3"
+at = [768.0, 908.2]
+
+[[node]]
+id = "n4"
+at = [768.0, 932.8]
+
+[[street]]
+name = "Calle"
+through = ["n4", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Camino del Cementerio"
+through = ["n3", "n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1024.0, 5.0, 5.0], [1024.0, 1024.0, 5.0, 5.0], [1024.0, 768.0, 5.0, 5.0], [768.0, 768.0, 5.0, 5.0], [768.0, 904.4, 1.0, 1.0], [769.9, 904.9, 1.0, 1.0], [781.4, 911.7, 5.0, 5.0], [788.1, 919.9, 5.0, 5.0], [792.0, 934.5, 1.5, 1.5], [791.1, 937.1, 1.0, 1.0], [788.7, 938.3, 1.0, 1.0], [768.0, 936.6, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 929.0, 5.0, 5.0], [783.3, 930.3, 3.0, 3.0], [781.7, 924.0, 3.0, 3.0], [776.6, 917.7, 3.5, 3.5], [768.0, 912.6, 4.5, 4.5]]

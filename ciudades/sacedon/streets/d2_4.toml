@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/sacedon/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [610.2, 1140.8, 618.4, 1146.6],
+    [563.4, 1024.8, 571.6, 1030.6],
+]
+
+[[node]]
+id = "n0"
+at = [615.8, 1147.4]
+
+[[node]]
+id = "n1"
+at = [566.0, 1024.0]
+
+[[street]]
+name = "Caminp Poyato"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 1024.0, 5.0, 5.0], [512.0, 1280.0, 5.0, 5.0], [768.0, 1280.0, 5.0, 5.0], [768.0, 1024.0, 5.0, 5.0], [570.1, 1024.0, 5.0, 5.0], [619.3, 1146.0, 1.0, 1.0], [619.6, 1147.8, 1.0, 1.0], [619.0, 1149.5, 1.0, 1.0], [617.6, 1150.7, 1.0, 1.0], [615.8, 1151.2, 1.0, 1.0], [613.7, 1150.5, 1.0, 1.0], [612.3, 1148.8, 1.0, 1.0], [562.2, 1024.0, 5.0, 5.0]]

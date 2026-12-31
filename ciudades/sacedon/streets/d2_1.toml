@@ -1,0 +1,67 @@
+# Generado por tools/ciudades/sacedon/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_1 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [513.1, 423.7, 518.5, 432.0],
+    [616.3, 389.9, 621.7, 398.2],
+    [703.6, 364.0, 708.8, 372.2],
+    [624.0, 387.6, 629.2, 395.8],
+    [705.1, 360.7, 713.2, 365.5],
+    [696.2, 323.5, 704.4, 329.5],
+    [685.7, 302.0, 693.3, 309.6],
+    [637.6, 255.0, 645.2, 262.6],
+]
+
+[[node]]
+id = "n0"
+at = [692.4, 308.6]
+
+[[node]]
+id = "n1"
+at = [710.0, 367.0]
+
+[[node]]
+id = "n2"
+at = [622.8, 392.8]
+
+[[node]]
+id = "n3"
+at = [701.9, 330.2]
+
+[[node]]
+id = "n4"
+at = [512.0, 429.1]
+
+[[node]]
+id = "n5"
+at = [638.5, 256.0]
+
+[[street]]
+name = "Calle de la Playa"
+through = ["n4", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Camino de la Playa"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Camino de la Playa (tramo 2)"
+through = ["n1", "n3", "n0", "n5"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 512.0, 5.0, 5.0], [768.0, 512.0, 5.0, 5.0], [768.0, 256.0, 5.0, 5.0], [643.9, 256.0, 5.0, 5.0], [695.7, 306.7, 5.0, 5.0], [705.5, 329.1, 5.0, 5.0], [713.7, 366.3, 1.0, 1.0], [713.4, 368.7, 1.0, 1.0], [711.2, 370.6, 1.5, 1.5], [623.9, 396.4, 5.0, 5.0], [512.0, 432.9, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 256.0, 5.0, 5.0], [512.0, 425.1, 5.0, 5.0], [621.6, 389.2, 5.0, 5.0], [705.5, 364.3, 5.0, 5.0], [698.2, 331.4, 5.0, 5.0], [689.2, 310.8, 5.0, 5.0], [635.8, 258.7, 1.5, 1.5], [634.7, 256.0, 1.5, 1.5]]

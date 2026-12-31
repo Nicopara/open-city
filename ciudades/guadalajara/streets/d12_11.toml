@@ -1,0 +1,101 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d12_11 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3275.4, 2923.1, 3279.0, 2930.9],
+    [3322.2, 2920.3, 3325.8, 2928.1],
+    [3228.5, 3065.6, 3236.7, 3070.7],
+    [3268.0, 2928.5, 3276.2, 2933.6],
+    [3255.6, 2867.3, 3263.7, 2873.8],
+    [3264.0, 2884.5, 3272.2, 2889.9],
+    [3267.9, 2899.9, 3275.7, 2903.5],
+    [3269.1, 2921.4, 3276.9, 2925.0],
+    [3226.8, 2816.2, 3235.0, 2822.7],
+    [3251.6, 2860.4, 3259.8, 2866.9],
+    [3321.3, 2831.2, 3327.5, 2839.4],
+    [3258.2, 2861.3, 3264.4, 2869.5],
+]
+
+[[node]]
+id = "n0"
+at = [3257.7, 2867.1]
+
+[[node]]
+id = "n1"
+at = [3273.2, 2927.2]
+
+[[node]]
+id = "n2"
+at = [3271.6, 2897.7]
+
+[[node]]
+id = "n3"
+at = [3266.8, 2883.4]
+
+[[node]]
+id = "n4"
+at = [3228.9, 2816.0]
+
+[[node]]
+id = "n5"
+at = [3231.5, 3072.0]
+
+[[node]]
+id = "n6"
+at = [3328.0, 2833.6]
+
+[[node]]
+id = "n7"
+at = [3328.0, 2924.0]
+
+[[street]]
+name = "Calle de Alonso Núñez de Reinoso"
+through = ["n1", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Virgen de la Soledad"
+through = ["n5", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Virgen de la Soledad (tramo 2)"
+through = ["n0", "n3", "n2", "n1"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Virgen de la Soledad (tramo 3)"
+through = ["n4", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Padre Tabernero"
+through = ["n6", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3072.0, 2816.0, 5.0, 5.0], [3072.0, 3072.0, 5.0, 5.0], [3227.7, 3072.0, 5.0, 5.0], [3269.4, 2926.7, 5.0, 5.0], [3267.8, 2898.4, 5.0, 5.0], [3263.3, 2885.0, 5.0, 5.0], [3225.6, 2817.9, 1.0, 1.0], [3225.2, 2816.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3328.0, 3072.0, 5.0, 5.0], [3328.0, 2927.8, 5.0, 5.0], [3276.1, 2930.8, 5.0, 5.0], [3235.4, 3072.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[3328.0, 2837.8, 5.0, 5.0], [3263.0, 2868.8, 5.0, 5.0], [3270.3, 2881.9, 5.0, 5.0], [3275.3, 2896.8, 5.0, 5.0], [3276.8, 2923.2, 5.0, 5.0], [3328.0, 2920.2, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[3328.0, 2816.0, 5.0, 5.0], [3233.3, 2816.0, 5.0, 5.0], [3259.3, 2862.1, 5.0, 5.0], [3326.4, 2830.1, 1.0, 1.0], [3328.0, 2829.8, 1.0, 1.0]]

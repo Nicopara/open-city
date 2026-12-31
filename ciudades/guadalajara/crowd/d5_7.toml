@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/guadalajara/gente.py — no se edita a mano.
+# Paseos de gente del distrito d5_7: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1534.3, 1793.7], [1281.7, 1793.7], [1281.7, 2046.3], [1363.4, 2046.3], [1352.0, 2034.0], [1350.8, 2030.0], [1352.1, 2025.9], [1354.8, 2023.6], [1358.2, 2022.7], [1377.8, 2025.1], [1389.6, 2019.3], [1407.6, 2002.5], [1467.4, 1898.8], [1530.9, 1815.9], [1534.3, 1813.9]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 8
+points = [[1420.0, 2046.3], [1534.3, 2046.3], [1534.3, 1833.1], [1478.3, 1906.3], [1419.1, 2008.9], [1416.2, 2031.2], [1420.8, 2042.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 2
+points = [[1407.0, 2046.3], [1403.7, 2039.0], [1392.3, 2034.2], [1385.0, 2037.8], [1382.0, 2046.3]]

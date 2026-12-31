@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d13_5 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [3533.0, 1277.2, 3538.5, 1285.4],
+    [3577.5, 1292.8, 3583.0, 1301.0],
+]
+
+[[node]]
+id = "n0"
+at = [3532.0, 1280.0]
+
+[[node]]
+id = "n1"
+at = [3584.0, 1298.2]
+
+[[street]]
+name = "Avenida de Buendía"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3328.0, 1280.0, 5.0, 5.0], [3328.0, 1536.0, 5.0, 5.0], [3584.0, 1536.0, 5.0, 5.0], [3584.0, 1304.8, 1.0, 1.0], [3581.8, 1304.5, 1.0, 1.0], [3529.3, 1286.0, 1.5, 1.5], [3526.4, 1283.5, 1.5, 1.5], [3525.4, 1280.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[3584.0, 1280.0, 5.0, 5.0], [3552.0, 1280.0, 5.0, 5.0], [3584.0, 1291.2, 5.0, 5.0]]

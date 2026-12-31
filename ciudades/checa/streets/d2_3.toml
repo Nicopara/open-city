@@ -1,0 +1,67 @@
+# Generado por tools/ciudades/checa/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [660.8, 918.0, 668.8, 922.1],
+    [658.0, 884.5, 666.1, 889.2],
+    [664.6, 853.3, 672.7, 858.0],
+    [666.7, 845.2, 674.9, 850.6],
+    [683.6, 797.0, 691.7, 803.7],
+    [700.7, 768.1, 708.8, 774.8],
+    [660.0, 1018.3, 667.7, 1021.7],
+    [661.4, 926.3, 669.1, 929.7],
+]
+
+[[node]]
+id = "n0"
+at = [665.3, 924.0]
+
+[[node]]
+id = "n1"
+at = [661.2, 890.8]
+
+[[node]]
+id = "n2"
+at = [669.5, 851.7]
+
+[[node]]
+id = "n3"
+at = [685.6, 803.8]
+
+[[node]]
+id = "n4"
+at = [663.8, 1024.0]
+
+[[node]]
+id = "n5"
+at = [706.8, 768.0]
+
+[[street]]
+name = "Calle"
+through = ["n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle la Plaza"
+through = ["n2", "n3", "n5"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Camino de las Saguillas"
+through = ["n4", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 768.0, 5.0, 5.0], [512.0, 1024.0, 5.0, 5.0], [660.0, 1024.0, 5.0, 5.0], [661.5, 924.2, 5.0, 5.0], [657.5, 890.0, 5.0, 5.0], [665.9, 850.5, 5.0, 5.0], [682.0, 802.5, 5.0, 5.0], [702.4, 768.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 1024.0, 5.0, 5.0], [768.0, 768.0, 5.0, 5.0], [710.6, 768.0, 1.0, 1.0], [710.1, 769.9, 1.0, 1.0], [689.1, 805.3, 5.0, 5.0], [673.2, 852.7, 5.0, 5.0], [665.0, 891.0, 5.0, 5.0], [669.1, 923.9, 5.0, 5.0], [667.6, 1024.0, 5.0, 5.0]]

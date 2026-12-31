@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/checa/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1022.3, 257.7], [865.4, 257.7], [823.5, 376.1], [817.5, 406.7], [884.4, 395.9], [904.2, 396.3], [947.7, 415.9], [1022.3, 441.0]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[769.7, 510.3], [1022.3, 510.3], [1022.3, 455.9], [942.7, 429.5], [901.5, 410.6], [885.4, 410.3], [822.0, 421.0], [813.2, 421.0], [809.1, 468.7], [806.0, 473.0], [801.4, 473.6], [797.9, 471.2], [796.8, 467.8], [800.6, 419.2], [795.3, 417.9], [781.1, 408.5], [769.7, 395.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 6
+points = [[769.7, 257.7], [769.7, 370.7], [773.6, 372.8], [778.7, 384.2], [790.4, 397.4], [801.4, 404.7], [805.1, 405.5], [811.7, 372.4], [852.5, 257.7]]

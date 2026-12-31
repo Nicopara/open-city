@@ -1,0 +1,54 @@
+# Generado por tools/ciudades/checa/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [857.3, 249.3, 865.5, 255.4],
+    [872.3, 217.8, 880.5, 224.6],
+    [987.8, 32.1, 996.0, 38.2],
+    [996.4, 12.9, 1004.6, 19.0],
+    [998.7, 6.2, 1006.6, 10.4],
+    [999.3, 1.9, 1007.2, 6.1],
+]
+
+[[node]]
+id = "n0"
+at = [1002.1, 12.3]
+
+[[node]]
+id = "n1"
+at = [874.3, 224.6]
+
+[[node]]
+id = "n2"
+at = [990.3, 38.8]
+
+[[node]]
+id = "n3"
+at = [1003.8, 0.0]
+
+[[node]]
+id = "n4"
+at = [859.7, 256.0]
+
+[[street]]
+name = "Camino del Pinar"
+through = ["n4", "n1", "n2", "n0"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "GU-970"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 0.0, 5.0, 5.0], [768.0, 256.0, 5.0, 5.0], [855.2, 256.0, 1.0, 1.0], [855.6, 254.1, 1.0, 1.0], [870.5, 222.2, 5.0, 5.0], [986.4, 36.7, 5.0, 5.0], [997.7, 11.0, 5.0, 5.0], [999.3, 0.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1024.0, 256.0, 5.0, 5.0], [1024.0, 0.0, 5.0, 5.0], [1008.3, 0.0, 5.0, 5.0], [1006.3, 13.8, 5.0, 5.0], [994.2, 41.2, 5.0, 5.0], [878.3, 226.7, 5.0, 5.0], [864.7, 256.0, 5.0, 5.0]]

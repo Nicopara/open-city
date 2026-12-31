@@ -1,0 +1,80 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_11 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [556.5, 2825.9, 561.9, 2834.1],
+    [561.5, 2821.9, 569.6, 2826.7],
+    [562.5, 2817.5, 570.6, 2822.3],
+    [549.2, 2817.0, 557.4, 2822.5],
+    [549.5, 2824.4, 557.7, 2830.6],
+    [549.6, 2824.6, 557.8, 2830.8],
+    [513.1, 2917.7, 521.4, 2923.6],
+    [549.7, 2832.0, 558.0, 2837.9],
+    [509.5, 2926.3, 517.7, 2932.2],
+    [510.0, 2925.0, 518.2, 2930.9],
+]
+
+[[node]]
+id = "n0"
+at = [555.4, 2831.3]
+
+[[node]]
+id = "n1"
+at = [564.6, 2828.2]
+
+[[node]]
+id = "n2"
+at = [551.9, 2823.9]
+
+[[node]]
+id = "n3"
+at = [515.7, 2924.3]
+
+[[node]]
+id = "n4"
+at = [512.0, 2932.9]
+
+[[node]]
+id = "n5"
+at = [554.6, 2816.0]
+
+[[node]]
+id = "n6"
+at = [567.5, 2816.0]
+
+[[street]]
+name = "Calle"
+through = ["n0", "n1", "n6"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Calle (tramo 2)"
+through = ["n5", "n2", "n0"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Calle de Francisco Aritio"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Calle de Francisco Aritio (tramo 2)"
+through = ["n4", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 3072.0, 5.0, 5.0], [768.0, 3072.0, 5.0, 5.0], [768.0, 2816.0, 5.0, 5.0], [574.1, 2816.0, 5.0, 5.0], [570.2, 2831.7, 1.5, 1.5], [567.3, 2834.2, 1.5, 1.5], [560.3, 2836.6, 3.5, 3.5], [517.8, 2936.1, 1.5, 1.5], [515.5, 2938.5, 1.5, 1.5], [512.0, 2939.5, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 2816.0, 5.0, 5.0], [512.0, 2916.2, 5.0, 5.0], [548.2, 2831.4, 2.5, 2.5], [545.7, 2826.2, 1.0, 1.0], [545.3, 2824.2, 1.0, 1.0], [547.6, 2816.0, 4.0, 4.0]]

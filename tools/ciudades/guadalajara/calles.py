@@ -312,6 +312,15 @@ def main() -> None:
         out.append(f"    [{x0:.1f}, {z0:.1f}, {x1:.1f}, {z1:.1f}],")
     out.append("]")
     out.append("")
+    if not nodos:
+        out.append("node = []")
+        out.append("")
+    if not calles:
+        out.append("street = []")
+        out.append("")
+    if not blocks:
+        out.append("block = []")
+        out.append("")
     for n in nodos:
         out.append("[[node]]")
         out.append(f'id = "{n["id"]}"')

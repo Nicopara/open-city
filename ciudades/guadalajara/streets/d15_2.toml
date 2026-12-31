@@ -1,0 +1,57 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d15_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [4089.5, 609.6, 4097.5, 616.8],
+    [4053.4, 655.3, 4061.4, 662.5],
+    [4054.4, 660.6, 4061.6, 668.5],
+    [4089.3, 689.1, 4096.5, 697.0],
+    [3867.3, 516.2, 3874.5, 524.1],
+    [4048.1, 655.6, 4055.3, 663.5],
+]
+
+[[node]]
+id = "n0"
+at = [4054.9, 662.0]
+
+[[node]]
+id = "n1"
+at = [3867.7, 517.7]
+
+[[node]]
+id = "n2"
+at = [4096.0, 610.1]
+
+[[node]]
+id = "n3"
+at = [4096.0, 695.6]
+
+[[street]]
+name = "Calle María Goyri"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de María Lejárraga"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de María Lejárraga (tramo 2)"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[4096.0, 512.0, 5.0, 5.0], [3840.0, 512.0, 5.0, 5.0], [3840.0, 768.0, 5.0, 5.0], [4096.0, 768.0, 5.0, 5.0], [4096.0, 700.0, 1.5, 1.5], [4093.2, 699.0, 1.5, 1.5], [4052.1, 665.5, 5.0, 5.0], [3865.0, 521.2, 1.0, 1.0], [3863.7, 519.5, 1.0, 1.0], [3863.3, 517.8, 1.0, 1.0], [3864.0, 515.4, 1.0, 1.0], [3865.9, 513.7, 1.0, 1.0], [3868.1, 513.3, 1.0, 1.0], [3870.4, 514.2, 1.0, 1.0], [4054.1, 655.9, 5.0, 5.0], [4092.6, 607.4, 1.0, 1.0], [4094.2, 606.1, 1.0, 1.0], [4096.0, 605.7, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[4096.0, 617.2, 5.0, 5.0], [4061.0, 661.3, 5.0, 5.0], [4096.0, 689.9, 5.0, 5.0]]

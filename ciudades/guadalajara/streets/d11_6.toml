@@ -1,0 +1,117 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d11_6 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2948.5, 1759.9, 2956.6, 1766.9],
+    [2958.5, 1745.4, 2966.6, 1752.4],
+    [2954.5, 1743.2, 2962.7, 1750.0],
+    [2945.8, 1757.3, 2954.0, 1764.1],
+    [3013.4, 1785.5, 3020.7, 1793.4],
+    [2960.1, 1741.8, 2967.4, 1749.7],
+    [2954.3, 1738.0, 2959.4, 1746.2],
+    [2914.2, 1727.0, 2919.3, 1735.2],
+    [2814.9, 1626.8, 2822.6, 1634.4],
+    [2906.3, 1723.3, 2914.0, 1730.9],
+    [2912.0, 1729.0, 2919.6, 1736.6],
+    [2943.6, 1760.1, 2951.2, 1767.7],
+    [2947.8, 1767.4, 2956.0, 1773.4],
+    [2955.6, 1785.3, 2963.8, 1791.3],
+]
+
+[[node]]
+id = "n0"
+at = [2964.8, 1745.6]
+
+[[node]]
+id = "n1"
+at = [2947.8, 1764.1]
+
+[[node]]
+id = "n2"
+at = [2960.7, 1743.2]
+
+[[node]]
+id = "n3"
+at = [2950.3, 1766.7]
+
+[[node]]
+id = "n4"
+at = [2912.9, 1730.0]
+
+[[node]]
+id = "n5"
+at = [2816.0, 1627.7]
+
+[[node]]
+id = "n6"
+at = [2961.3, 1792.0]
+
+[[node]]
+id = "n7"
+at = [3020.1, 1792.0]
+
+[[street]]
+name = "Calle"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle (tramo 2)"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Ingeniero Mariño"
+through = ["n7", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Ingeniero Mariño (tramo 2)"
+through = ["n2", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Madrid"
+through = ["n5", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Madrid (tramo 2)"
+through = ["n4", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Miguel Fluiters"
+through = ["n3", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[3072.0, 1792.0, 5.0, 5.0], [3072.0, 1536.0, 5.0, 5.0], [2816.0, 1536.0, 5.0, 5.0], [2816.0, 1623.3, 1.0, 1.0], [2817.8, 1623.7, 1.0, 1.0], [2819.2, 1624.7, 1.0, 1.0], [2915.2, 1726.0, 5.0, 5.0], [2963.0, 1739.4, 2.5, 2.5], [2967.6, 1742.3, 1.0, 1.0], [2968.9, 1744.2, 1.0, 1.0], [3022.9, 1788.6, 1.0, 1.0], [3024.0, 1790.0, 1.0, 1.0], [3024.5, 1792.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2816.0, 1792.0, 5.0, 5.0], [2956.5, 1792.0, 5.0, 5.0], [2946.6, 1769.3, 5.0, 5.0], [2909.7, 1733.0, 5.0, 5.0], [2816.0, 1634.1, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[3013.2, 1792.0, 5.0, 5.0], [2965.3, 1752.6, 5.0, 5.0], [2955.3, 1767.2, 5.0, 5.0], [2965.7, 1792.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[2946.9, 1757.2, 5.0, 5.0], [2953.9, 1745.9, 5.0, 5.0], [2928.1, 1738.7, 5.0, 5.0]]

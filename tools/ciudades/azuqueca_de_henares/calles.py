@@ -250,16 +250,35 @@ def main() -> None:
     for pts_trazo, half in trazos:
         road.append(LineString(pts_trazo).buffer(half, cap_style="round"))
     calzada = unary_union(road)
-    manzanas = district.difference(calzada)
+    manzanas = district.difference(calzada.buffer(1.4))  # 1,4 m más de acera: los giros quedan a >= 0,7 m del bordillo
     polys = list(manzanas.geoms) if manzanas.geom_type == "MultiPolygon" else [manzanas]
+
+    from shapely.geometry import Polygon as _Poly
+    from shapely.ops import split as _split
 
     blocks = []
     holes = 0
+    partidas = []
     for p in polys:
         if p.area < 25.0:
             continue
         if p.interiors:
             holes += 1
+            h = min(p.interiors, key=lambda r: _Poly(r).area)
+            zc = (min(y for _, y in h.coords) + max(y for _, y in h.coords)) / 2
+            xs = [x for x, _ in p.exterior.coords]
+            corte = LineString([(min(xs) - 5, zc), (max(xs) + 5, zc)])
+            for g in _split(p, corte).geoms:
+                if g.geom_type == "Polygon" and g.area >= 25.0 and not g.interiors:
+                    partidas.append(g)
+                elif g.geom_type == "Polygon" and g.interiors:
+                    partidas.append(g)   # si sigue con hueco, se deja tal cual (raro)
+        else:
+            partidas.append(p)
+    polys = partidas
+    for p in polys:
+        if p.area < 25.0:
+            continue
         q = p.simplify(0.35)
         if q.geom_type != "Polygon" or q.is_empty:
             q = p

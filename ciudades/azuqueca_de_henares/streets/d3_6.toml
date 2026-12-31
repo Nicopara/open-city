@@ -1,0 +1,40 @@
+# Generado por tools/ciudades/azuqueca_de_henares/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_6 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [959.6, 1535.6, 967.5, 1542.8],
+    [885.1, 1632.3, 893.0, 1639.5],
+    [885.6, 1638.1, 893.3, 1645.7],
+    [957.3, 1709.3, 965.0, 1716.9],
+]
+
+[[node]]
+id = "n0"
+at = [964.0, 1715.9]
+
+[[node]]
+id = "n1"
+at = [886.6, 1639.1]
+
+[[node]]
+id = "n2"
+at = [966.0, 1536.0]
+
+[[street]]
+name = "Calle San Miguel"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Santo Tomás de Aquino"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1536.0, 5.0, 5.0], [768.0, 1792.0, 5.0, 5.0], [1024.0, 1792.0, 5.0, 5.0], [1024.0, 1536.0, 5.0, 5.0], [971.2, 1536.0, 1.5, 1.5], [970.1, 1539.2, 1.5, 1.5], [893.5, 1638.6, 5.0, 5.0], [968.0, 1712.5, 1.0, 1.0], [969.1, 1714.9, 1.0, 1.0], [968.8, 1717.9, 1.5, 1.5], [966.9, 1720.2, 1.5, 1.5], [964.0, 1721.1, 1.0, 1.0], [962.0, 1720.7, 1.0, 1.0], [960.3, 1719.6, 1.0, 1.0], [882.9, 1642.8, 1.0, 1.0], [881.8, 1641.2, 1.0, 1.0], [881.4, 1639.2, 1.0, 1.0], [882.5, 1635.9, 1.5, 1.5], [959.4, 1536.0, 5.0, 5.0]]

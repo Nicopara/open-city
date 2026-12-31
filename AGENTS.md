@@ -44,6 +44,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Atienza | [atienza.md](docs/aprendizaje/atienza.md) | Monumento fuera de Catastro (castillo desde OSM) y σ de relieve 40 |
 | Checa | [checa.md](docs/aprendizaje/checa.md) | Ciudad nueva (6 × 6) y monumento fuera de la cuadrícula (iglesia en su lugar) |
 | Azuqueca de Henares | [azuqueca_de_henares.md](docs/aprendizaje/azuqueca_de_henares.md) | Ciudad grande (13 × 9, 48 cuadrados, rejilla de 8 m) y retranqueo de acera 1,4 m |
+| Alovera | [alovera.md](docs/aprendizaje/alovera.md) | Espadaña en vez de torre (mirada la ortofoto) y comillas en los nombres de calle |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

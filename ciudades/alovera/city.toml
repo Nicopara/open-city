@@ -71,3 +71,53 @@ cars = 0
 at = [5, 0]
 kind = "free"
 cars = 0
+
+[[district]]
+at = [2, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [7, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [7, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 1]
+kind = "free"
+cars = 0

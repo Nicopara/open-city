@@ -1,0 +1,53 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [758.8, 1274.3, 766.4, 1277.7],
+    [758.8, 1273.0, 766.4, 1276.4],
+    [756.4, 1270.5, 764.4, 1277.5],
+    [754.5, 1273.2, 762.5, 1280.2],
+    [760.0, 1264.1, 768.2, 1269.8],
+    [762.5, 1257.7, 770.7, 1263.4],
+]
+
+[[node]]
+id = "n0"
+at = [762.7, 1270.7]
+
+[[node]]
+id = "n1"
+at = [756.2, 1280.0]
+
+[[node]]
+id = "n2"
+at = [762.5, 1280.0]
+
+[[node]]
+id = "n3"
+at = [768.0, 1256.8]
+
+[[street]]
+name = "Carretera de Azuqueca - Alovera"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera de Azuqueca - Alovera (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera de Azuqueca - Alovera (tramo 3)"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1024.0, 5.0, 5.0], [512.0, 1024.0, 5.0, 5.0], [512.0, 1280.0, 5.0, 5.0], [750.3, 1280.0, 1.5, 1.5], [751.1, 1277.0, 1.5, 1.5], [757.5, 1267.9, 5.0, 5.0], [763.0, 1253.8, 1.5, 1.5], [765.1, 1251.7, 1.5, 1.5], [768.0, 1250.9, 1.5, 1.5]]

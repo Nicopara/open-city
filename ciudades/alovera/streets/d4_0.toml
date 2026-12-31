@@ -1,0 +1,91 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d4_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1037.9, 180.0, 1045.5, 187.7],
+    [1225.2, -1.1, 1232.8, 6.6],
+    [1054.7, 217.5, 1062.9, 224.1],
+    [1036.7, 186.8, 1044.9, 193.4],
+    [1032.4, 179.8, 1040.4, 186.9],
+    [1022.4, 166.3, 1030.4, 173.4],
+    [1073.1, 249.2, 1081.3, 255.8],
+    [1058.7, 224.5, 1066.9, 231.1],
+    [1054.0, 222.4, 1060.9, 230.5],
+    [1023.9, 242.0, 1030.8, 250.1],
+]
+
+[[node]]
+id = "n0"
+at = [1060.8, 224.3]
+
+[[node]]
+id = "n1"
+at = [1038.8, 186.6]
+
+[[node]]
+id = "n2"
+at = [1024.0, 166.6]
+
+[[node]]
+id = "n3"
+at = [1024.0, 248.2]
+
+[[node]]
+id = "n4"
+at = [1079.2, 256.0]
+
+[[node]]
+id = "n5"
+at = [1231.9, 0.0]
+
+[[street]]
+name = "Avenida de Juan Ramón Jiménez"
+through = ["n1", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de la Diputación"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de la Diputación (tramo 2)"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de la Diputación (tramo 3)"
+through = ["n4", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de los Picos de Europa"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1280.0, 256.0, 5.0, 5.0], [1280.0, 0.0, 5.0, 5.0], [1237.1, 0.0, 1.0, 1.0], [1236.7, 2.0, 1.0, 1.0], [1235.5, 3.7, 1.0, 1.0], [1045.3, 187.5, 5.0, 5.0], [1083.7, 253.4, 1.0, 1.0], [1084.4, 256.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1024.0, 0.0, 5.0, 5.0], [1024.0, 161.4, 1.0, 1.0], [1026.2, 161.9, 1.0, 1.0], [1027.9, 163.2, 1.0, 1.0], [1039.4, 178.7, 5.0, 5.0], [1224.5, 0.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1024.0, 242.0, 5.0, 5.0], [1053.8, 222.7, 5.0, 5.0], [1034.4, 189.4, 5.0, 5.0], [1024.0, 175.3, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[1024.0, 256.0, 1.0, 1.0], [1073.2, 256.0, 5.0, 5.0], [1059.0, 231.7, 5.0, 5.0], [1026.8, 252.5, 1.5, 1.5], [1024.0, 253.4, 1.0, 1.0]]

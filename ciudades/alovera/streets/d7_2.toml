@@ -1,0 +1,61 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2041.5, 732.1, 2046.9, 740.3],
+    [1842.7, 667.8, 1848.1, 676.0],
+    [1835.1, 665.4, 1840.4, 673.6],
+    [1793.2, 652.3, 1798.5, 660.5],
+    [1836.3, 671.9, 1844.5, 677.2],
+    [1808.4, 761.5, 1816.6, 766.8],
+]
+
+[[node]]
+id = "n0"
+at = [1841.6, 670.7]
+
+[[node]]
+id = "n1"
+at = [1792.0, 655.2]
+
+[[node]]
+id = "n2"
+at = [1811.3, 768.0]
+
+[[node]]
+id = "n3"
+at = [2048.0, 737.4]
+
+[[street]]
+name = "Calle de Tomillo"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Tomillo (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Albahaca"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2048.0, 512.0, 5.0, 5.0], [1792.0, 512.0, 5.0, 5.0], [1792.0, 650.0, 5.0, 5.0], [1843.2, 665.7, 5.0, 5.0], [2048.0, 731.9, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2048.0, 768.0, 5.0, 5.0], [2048.0, 742.6, 5.0, 5.0], [1845.0, 677.2, 5.0, 5.0], [1816.7, 768.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1792.0, 768.0, 5.0, 5.0], [1806.1, 768.0, 5.0, 5.0], [1835.1, 674.1, 5.0, 5.0], [1792.0, 660.7, 5.0, 5.0]]

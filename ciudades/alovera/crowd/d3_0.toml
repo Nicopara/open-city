@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/alovera/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1022.3, 1.7], [769.7, 1.7], [769.7, 254.3], [894.5, 254.3], [896.5, 250.8], [907.3, 243.6], [882.4, 209.2], [862.5, 225.4], [858.3, 225.4], [854.8, 223.3], [853.3, 219.4], [854.4, 215.1], [982.9, 107.2], [987.4, 107.3], [991.1, 110.4], [991.9, 114.6], [990.0, 118.6], [893.0, 200.3], [918.8, 235.9], [1022.3, 169.3]]

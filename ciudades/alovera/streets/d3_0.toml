@@ -1,0 +1,83 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1017.2, 173.9, 1024.1, 182.0],
+    [917.0, 239.1, 923.9, 247.2],
+    [910.3, 243.5, 917.2, 251.6],
+    [900.9, 249.7, 907.8, 257.8],
+    [859.7, 212.3, 867.0, 220.2],
+    [876.9, 197.7, 884.2, 205.6],
+    [883.0, 192.6, 890.3, 200.5],
+    [978.3, 112.5, 985.6, 120.4],
+    [910.7, 238.5, 918.8, 245.6],
+    [881.9, 198.8, 890.0, 205.9],
+]
+
+[[node]]
+id = "n0"
+at = [860.3, 218.8]
+
+[[node]]
+id = "n1"
+at = [883.6, 199.1]
+
+[[node]]
+id = "n2"
+at = [985.0, 113.9]
+
+[[node]]
+id = "n3"
+at = [917.1, 245.3]
+
+[[node]]
+id = "n4"
+at = [1024.0, 175.8]
+
+[[node]]
+id = "n5"
+at = [901.0, 256.0]
+
+[[street]]
+name = "Calle de Los Enebros"
+through = ["n4", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Los Enebros (tramo 2)"
+through = ["n3", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Valdelaviña"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Valdelaviña (tramo 2)"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Travesía de Los Enebros"
+through = ["n3", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1024.0, 0.0, 5.0, 5.0], [768.0, 0.0, 5.0, 5.0], [768.0, 256.0, 5.0, 5.0], [895.8, 256.0, 1.0, 1.0], [896.3, 253.9, 1.0, 1.0], [897.7, 252.0, 1.0, 1.0], [909.7, 244.0, 5.0, 5.0], [882.7, 206.7, 5.0, 5.0], [861.9, 223.7, 1.5, 1.5], [858.8, 223.7, 1.5, 1.5], [856.2, 222.1, 1.5, 1.5], [855.1, 219.3, 1.5, 1.5], [855.9, 216.0, 1.5, 1.5], [981.6, 109.9, 1.0, 1.0], [983.3, 108.9, 1.0, 1.0], [986.8, 109.0, 1.5, 1.5], [989.5, 111.3, 1.5, 1.5], [990.1, 114.4, 1.5, 1.5], [988.6, 117.5, 1.5, 1.5], [890.7, 200.0, 5.0, 5.0], [918.4, 238.2, 5.0, 5.0], [1021.2, 171.4, 1.5, 1.5], [1024.0, 170.6, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1024.0, 256.0, 5.0, 5.0], [1024.0, 182.0, 5.0, 5.0], [910.4, 256.0, 5.0, 5.0]]

@@ -1,0 +1,40 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [958.9, 1064.3, 966.9, 1071.4],
+    [983.6, 1031.2, 991.6, 1038.3],
+    [989.0, 1023.7, 997.1, 1030.8],
+    [988.3, 1024.7, 996.4, 1031.8],
+]
+
+[[node]]
+id = "n0"
+at = [960.5, 1071.1]
+
+[[node]]
+id = "n1"
+at = [990.0, 1031.5]
+
+[[node]]
+id = "n2"
+at = [995.4, 1024.0]
+
+[[street]]
+name = "Calle Eliseo Gonzalo"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Eliseo Gonzalo (tramo 2)"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1024.0, 5.0, 5.0], [768.0, 1280.0, 5.0, 5.0], [1024.0, 1280.0, 5.0, 5.0], [1024.0, 1024.0, 5.0, 5.0], [1000.6, 1024.0, 1.5, 1.5], [999.6, 1027.0, 1.5, 1.5], [964.7, 1074.2, 1.0, 1.0], [962.8, 1075.8, 1.0, 1.0], [960.7, 1076.3, 1.0, 1.0], [957.9, 1075.6, 1.0, 1.0], [956.1, 1073.8, 1.0, 1.0], [955.3, 1071.3, 1.0, 1.0], [956.0, 1068.5, 1.5, 1.5], [989.0, 1024.0, 5.0, 5.0]]

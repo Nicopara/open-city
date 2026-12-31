@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/alovera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1799.5, 1023.8, 1807.5, 1030.8],
+    [1790.3, 1036.8, 1798.3, 1043.8],
+]
+
+[[node]]
+id = "n0"
+at = [1792.0, 1043.6]
+
+[[node]]
+id = "n1"
+at = [1805.8, 1024.0]
+
+[[street]]
+name = "Calle del Río Bornova"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 1280.0, 5.0, 5.0], [2048.0, 1280.0, 5.0, 5.0], [2048.0, 1024.0, 5.0, 5.0], [1811.0, 1024.0, 1.5, 1.5], [1810.1, 1026.9, 1.5, 1.5], [1796.2, 1046.6, 1.0, 1.0], [1794.4, 1048.2, 1.0, 1.0], [1792.0, 1048.8, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 1024.0, 3.5, 3.5], [1792.0, 1034.6, 5.0, 5.0], [1799.4, 1024.0, 3.5, 3.5]]

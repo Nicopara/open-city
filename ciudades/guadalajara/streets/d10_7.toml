@@ -1,0 +1,615 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d10_7 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2569.0, 2041.5, 2576.4, 2049.3],
+    [2632.7, 1986.1, 2640.1, 1993.9],
+    [2809.4, 1882.7, 2815.3, 1891.0],
+    [2767.3, 1901.1, 2773.8, 1909.3],
+    [2726.1, 1924.1, 2732.6, 1932.3],
+    [2727.4, 1925.3, 2732.2, 1933.4],
+    [2764.6, 1916.3, 2770.3, 1924.5],
+    [2809.4, 1899.2, 2815.1, 1907.4],
+    [2701.7, 1932.3, 2707.9, 1940.5],
+    [2685.0, 1940.2, 2691.2, 1948.4],
+    [2726.7, 1924.6, 2732.5, 1932.8],
+    [2793.8, 1897.9, 2799.6, 1906.1],
+    [2626.6, 1977.9, 2634.1, 1985.7],
+    [2559.2, 2039.5, 2566.7, 2047.3],
+    [2639.3, 1981.2, 2646.2, 1989.3],
+    [2653.9, 1971.6, 2660.8, 1979.7],
+    [2648.0, 1962.8, 2654.9, 1970.9],
+    [2633.2, 1972.8, 2640.1, 1980.9],
+    [2660.5, 1967.2, 2667.5, 1975.3],
+    [2682.5, 1952.1, 2689.5, 1960.2],
+    [2689.5, 1947.8, 2696.1, 1956.0],
+    [2704.7, 1938.9, 2711.3, 1947.1],
+    [2677.7, 1944.1, 2684.5, 1952.2],
+    [2654.8, 1958.4, 2661.6, 1966.5],
+    [2719.5, 1927.1, 2724.5, 1935.3],
+    [2709.8, 1929.6, 2714.8, 1937.8],
+    [2711.1, 1934.6, 2718.3, 1942.6],
+    [2719.1, 1928.6, 2726.3, 1936.6],
+    [2801.1, 1894.8, 2807.1, 1903.0],
+    [2809.3, 1891.2, 2815.3, 1899.4],
+    [2753.3, 2041.3, 2761.2, 2048.6],
+    [2736.4, 2021.6, 2743.8, 2029.4],
+    [2712.6, 2000.7, 2720.0, 2008.5],
+    [2628.9, 1888.6, 2637.1, 1895.2],
+    [2625.0, 1882.0, 2633.2, 1888.6],
+    [2585.6, 1807.2, 2593.8, 1813.5],
+    [2578.0, 1792.4, 2586.2, 1798.7],
+    [2621.1, 1875.1, 2629.4, 1881.4],
+    [2589.2, 1814.3, 2597.5, 1820.6],
+    [2702.4, 1930.2, 2706.5, 1938.2],
+    [2693.2, 1929.0, 2697.3, 1937.0],
+    [2665.9, 1976.8, 2669.5, 1984.5],
+    [2667.5, 1976.7, 2671.1, 1984.4],
+    [2640.7, 1982.3, 2645.8, 1990.5],
+    [2657.3, 1977.8, 2662.4, 1986.0],
+    [2647.2, 1952.9, 2655.5, 1958.7],
+    [2649.2, 1958.0, 2657.5, 1963.8],
+    [2631.8, 1896.9, 2639.9, 1901.7],
+    [2638.6, 1928.5, 2646.7, 1933.3],
+    [2670.4, 1932.9, 2675.9, 1941.1],
+    [2653.0, 1940.8, 2660.8, 1948.3],
+    [2648.7, 1945.4, 2656.5, 1952.9],
+    [2697.1, 1970.5, 2705.3, 1977.1],
+    [2693.1, 1963.8, 2701.3, 1970.4],
+    [2707.3, 1995.3, 2715.4, 2001.8],
+    [2701.1, 1982.8, 2709.2, 1987.7],
+    [2700.1, 1978.7, 2708.2, 1983.6],
+    [2665.3, 1977.7, 2670.0, 1985.8],
+    [2677.8, 1980.2, 2682.5, 1988.3],
+    [2694.6, 1957.1, 2701.9, 1965.0],
+    [2696.7, 1955.3, 2704.0, 1963.2],
+    [2689.0, 1956.8, 2697.2, 1963.5],
+    [2687.3, 1954.0, 2695.5, 1960.7],
+    [2663.4, 1922.9, 2670.2, 1931.0],
+    [2649.1, 1913.4, 2656.8, 1921.0],
+    [2634.7, 1898.4, 2642.8, 1905.1],
+    [2633.0, 1895.5, 2641.1, 1902.2],
+    [2684.3, 1983.0, 2690.9, 1991.2],
+    [2706.5, 1995.9, 2713.1, 2004.1],
+    [2653.0, 1964.5, 2661.1, 1971.4],
+    [2654.4, 1966.7, 2662.5, 1973.6],
+    [2661.0, 1971.3, 2667.4, 1979.5],
+    [2666.6, 1974.3, 2673.0, 1982.5],
+    [2639.0, 1936.7, 2647.0, 1940.8],
+    [2636.4, 1956.9, 2644.4, 1961.0],
+    [2673.7, 1974.3, 2680.0, 1982.6],
+    [2684.5, 1967.2, 2692.2, 1974.7],
+    [2688.6, 1962.8, 2696.3, 1970.3],
+    [2673.9, 1977.8, 2680.0, 1986.0],
+    [2677.4, 1979.4, 2683.5, 1987.6],
+    [2683.0, 1947.1, 2691.1, 1954.1],
+    [2675.1, 1935.5, 2683.2, 1942.5],
+    [2699.4, 1971.7, 2707.1, 1974.9],
+    [2699.5, 1959.1, 2707.2, 1962.3],
+    [2640.8, 1935.7, 2649.0, 1941.4],
+    [2644.4, 1945.5, 2652.6, 1951.2],
+    [2643.3, 1951.3, 2651.1, 1958.8],
+    [2638.7, 1956.2, 2646.5, 1963.7],
+    [2685.2, 1927.9, 2689.5, 1935.9],
+    [2672.0, 1925.7, 2676.3, 1933.7],
+    [2634.3, 1963.7, 2642.5, 1969.5],
+    [2630.7, 1972.5, 2638.9, 1978.3],
+    [2685.0, 1929.3, 2689.8, 1937.4],
+    [2678.4, 1930.8, 2683.2, 1938.9],
+    [2670.2, 1929.1, 2677.9, 1936.7],
+    [2669.2, 1928.1, 2676.9, 1935.7],
+    [2701.1, 1950.0, 2709.3, 1956.3],
+    [2705.6, 1941.4, 2713.8, 1947.7],
+]
+
+[[node]]
+id = "n0"
+at = [2800.4, 1900.5]
+
+[[node]]
+id = "n1"
+at = [2659.6, 1941.6]
+
+[[node]]
+id = "n2"
+at = [2685.6, 1973.9]
+
+[[node]]
+id = "n3"
+at = [2708.4, 1934.7]
+
+[[node]]
+id = "n4"
+at = [2759.8, 2048.0]
+
+[[node]]
+id = "n5"
+at = [2591.5, 1813.9]
+
+[[node]]
+id = "n6"
+at = [2627.1, 1881.8]
+
+[[node]]
+id = "n7"
+at = [2689.3, 1953.9]
+
+[[node]]
+id = "n8"
+at = [2725.9, 1930.2]
+
+[[node]]
+id = "n9"
+at = [2670.2, 1929.1]
+
+[[node]]
+id = "n10"
+at = [2640.8, 1905.2]
+
+[[node]]
+id = "n11"
+at = [2763.7, 1921.8]
+
+[[node]]
+id = "n12"
+at = [2774.0, 1903.2]
+
+[[node]]
+id = "n13"
+at = [2695.2, 1963.6]
+
+[[node]]
+id = "n14"
+at = [2655.8, 1920.0]
+
+[[node]]
+id = "n15"
+at = [2633.3, 1979.1]
+
+[[node]]
+id = "n16"
+at = [2660.7, 1973.5]
+
+[[node]]
+id = "n17"
+at = [2706.1, 1989.1]
+
+[[node]]
+id = "n18"
+at = [2639.4, 1987.4]
+
+[[node]]
+id = "n19"
+at = [2676.9, 1935.7]
+
+[[node]]
+id = "n20"
+at = [2673.3, 1980.3]
+
+[[node]]
+id = "n21"
+at = [2639.9, 1962.9]
+
+[[node]]
+id = "n22"
+at = [2711.5, 1941.0]
+
+[[node]]
+id = "n23"
+at = [2703.4, 1956.7]
+
+[[node]]
+id = "n24"
+at = [2743.1, 2028.1]
+
+[[node]]
+id = "n25"
+at = [2713.3, 2002.0]
+
+[[node]]
+id = "n26"
+at = [2691.3, 1932.5]
+
+[[node]]
+id = "n27"
+at = [2654.8, 1964.6]
+
+[[node]]
+id = "n28"
+at = [2649.9, 1952.1]
+
+[[node]]
+id = "n29"
+at = [2684.5, 1946.0]
+
+[[node]]
+id = "n30"
+at = [2663.7, 1980.9]
+
+[[node]]
+id = "n31"
+at = [2703.2, 1977.3]
+
+[[node]]
+id = "n32"
+at = [2635.0, 1895.4]
+
+[[node]]
+id = "n33"
+at = [2643.5, 1934.8]
+
+[[node]]
+id = "n34"
+at = [2684.1, 1985.1]
+
+[[node]]
+id = "n35"
+at = [2560.0, 2046.1]
+
+[[node]]
+id = "n36"
+at = [2569.7, 2048.0]
+
+[[node]]
+id = "n37"
+at = [2580.3, 1792.0]
+
+[[node]]
+id = "n38"
+at = [2816.0, 1885.3]
+
+[[node]]
+id = "n39"
+at = [2816.0, 1893.7]
+
+[[node]]
+id = "n40"
+at = [2816.0, 1901.9]
+
+[[street]]
+name = "Avenida del Ejército"
+through = ["n36", "n18"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 2)"
+through = ["n38", "n12", "n8"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 3)"
+through = ["n8", "n11", "n40"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 4)"
+through = ["n3", "n29"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 5)"
+through = ["n8", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 6)"
+through = ["n15", "n35"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 7)"
+through = ["n18", "n16"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 8)"
+through = ["n27", "n15"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 9)"
+through = ["n16", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 10)"
+through = ["n7", "n22"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 11)"
+through = ["n29", "n27"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 12)"
+through = ["n8", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 13)"
+through = ["n22", "n8"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Avenida del Ejército (tramo 14)"
+through = ["n0", "n39"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Calle del Cardenal González de Mendoza"
+through = ["n4", "n24", "n25"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Dos de Mayo"
+through = ["n32", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Dos de Mayo (tramo 2)"
+through = ["n5", "n37"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle del Dos de Mayo (tramo 3)"
+through = ["n6", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española"
+through = ["n3", "n26"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 2)"
+through = ["n30", "n20"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 3)"
+through = ["n18", "n30"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 4)"
+through = ["n28", "n27"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 5)"
+through = ["n32", "n33"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 6)"
+through = ["n19", "n1", "n28"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 7)"
+through = ["n31", "n13"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 8)"
+through = ["n25", "n17", "n31"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 9)"
+through = ["n30", "n34"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 10)"
+through = ["n13", "n23"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 11)"
+through = ["n13", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 12)"
+through = ["n9", "n14", "n10", "n32"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 13)"
+through = ["n34", "n25"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 14)"
+through = ["n27", "n16"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 15)"
+through = ["n16", "n20"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 16)"
+through = ["n33", "n21"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 17)"
+through = ["n20", "n2", "n13"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 18)"
+through = ["n20", "n34"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 19)"
+through = ["n7", "n19"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 20)"
+through = ["n31", "n23"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 21)"
+through = ["n33", "n28"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 22)"
+through = ["n28", "n21"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 23)"
+through = ["n26", "n9"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 24)"
+through = ["n21", "n15"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 25)"
+through = ["n26", "n19"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 26)"
+through = ["n19", "n9"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Glorieta de la Aviación Militar Española (tramo 27)"
+through = ["n23", "n22"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2816.0, 1792.0, 5.0, 5.0], [2585.8, 1792.0, 5.0, 5.0], [2631.3, 1879.4, 5.0, 5.0], [2644.7, 1902.2, 5.0, 5.0], [2658.8, 1916.1, 5.0, 5.0], [2672.0, 1924.4, 5.0, 5.0], [2704.5, 1929.3, 5.0, 5.0], [2723.9, 1923.9, 5.0, 5.0], [2735.0, 1919.5, 5.0, 5.0], [2772.0, 1898.7, 5.0, 5.0], [2814.1, 1880.8, 1.0, 1.0], [2816.0, 1880.4, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[2560.0, 1792.0, 5.0, 5.0], [2560.0, 2037.2, 5.0, 5.0], [2630.5, 1973.1, 5.0, 5.0], [2635.1, 1961.6, 5.0, 5.0], [2638.5, 1935.0, 5.0, 5.0], [2630.4, 1897.2, 5.0, 5.0], [2622.7, 1884.1, 5.0, 5.0], [2587.2, 1816.1, 5.0, 5.0], [2576.0, 1794.2, 1.0, 1.0], [2575.4, 1792.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[2816.0, 2048.0, 5.0, 5.0], [2816.0, 1907.2, 5.0, 5.0], [2765.4, 1926.4, 5.0, 5.0], [2737.7, 1932.6, 4.0, 4.0], [2729.2, 1936.0, 4.0, 4.0], [2713.8, 1947.3, 5.0, 5.0], [2708.3, 1957.9, 5.0, 5.0], [2708.1, 1976.7, 5.0, 5.0], [2710.7, 1987.3, 5.0, 5.0], [2717.2, 1998.8, 5.0, 5.0], [2746.6, 2024.7, 5.0, 5.0], [2763.6, 2044.9, 1.5, 1.5], [2764.7, 2048.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[2753.4, 2048.0, 5.0, 5.0], [2739.6, 2031.6, 5.0, 5.0], [2710.4, 2006.0, 5.0, 5.0], [2682.3, 1989.8, 5.0, 5.0], [2663.8, 1986.0, 5.0, 5.0], [2646.7, 1990.5, 2.0, 2.0], [2643.4, 1992.6, 2.0, 2.0], [2579.7, 2048.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 5"
+corners = [[2648.2, 1933.4, 4.5, 4.5], [2651.7, 1942.9, 3.5, 3.5], [2657.2, 1937.3, 3.5, 3.5], [2667.8, 1933.6, 5.0, 5.0], [2652.8, 1923.8, 5.0, 5.0], [2644.4, 1915.6, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 6"
+corners = [[2684.5, 1980.0, 1.0, 1.0], [2686.5, 1980.9, 1.0, 1.0], [2701.1, 1989.3, 4.5, 4.5], [2698.6, 1979.1, 4.0, 4.0], [2694.3, 1971.8, 3.5, 3.5], [2688.7, 1977.7, 2.0, 2.0]]
+
+[[block]]
+name = "Manzana 7"
+corners = [[2655.6, 1953.1, 1.0, 1.0], [2656.6, 1955.7, 1.0, 1.0], [2676.2, 1943.4, 1.0, 1.0], [2674.9, 1941.6, 1.0, 1.0], [2662.3, 1945.8, 4.5, 4.5]]
+
+[[block]]
+name = "Manzana 8"
+corners = [[2682.6, 1969.9, 4.5, 4.5], [2689.1, 1963.0, 0.5, 0.5], [2688.7, 1962.3, 0.5, 0.5], [2671.8, 1973.9, 1.0, 1.0], [2673.3, 1974.7, 1.0, 1.0]]

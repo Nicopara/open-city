@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/marchamalo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_7 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2042.1, 1958.0, 2046.0, 1965.8],
+    [1794.0, 1933.9, 1797.9, 1941.7],
+]
+
+[[node]]
+id = "n0"
+at = [1792.0, 1937.4]
+
+[[node]]
+id = "n1"
+at = [2048.0, 1962.3]
+
+[[street]]
+name = "Calle de Vasco Núñez de Balboa"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2048.0, 1792.0, 5.0, 5.0], [1792.0, 1792.0, 5.0, 5.0], [1792.0, 1932.2, 5.0, 5.0], [2048.0, 1957.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 2048.0, 5.0, 5.0], [2048.0, 2048.0, 5.0, 5.0], [2048.0, 1967.5, 5.0, 5.0], [1792.0, 1942.7, 5.0, 5.0]]

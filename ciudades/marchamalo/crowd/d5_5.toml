@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/marchamalo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d5_5: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1281.7, 1281.7], [1281.7, 1443.2], [1365.1, 1443.2], [1422.4, 1364.6], [1428.0, 1362.0], [1431.4, 1362.8], [1433.8, 1365.3], [1434.9, 1369.0], [1433.8, 1372.3], [1382.2, 1443.2], [1534.3, 1443.2], [1534.3, 1281.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[1281.7, 1446.6], [1281.7, 1534.3], [1534.3, 1534.3], [1534.3, 1446.6], [1379.8, 1446.6], [1322.5, 1525.2], [1316.9, 1527.9], [1313.6, 1526.9], [1311.1, 1524.4], [1310.1, 1520.7], [1311.0, 1517.4], [1362.7, 1446.6]]

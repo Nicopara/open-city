@@ -1,0 +1,100 @@
+# Generado por tools/ciudades/marchamalo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [582.2, 1233.4, 590.4, 1238.9],
+    [613.3, 1142.7, 621.5, 1148.2],
+    [615.9, 1135.2, 624.1, 1140.7],
+    [624.7, 1110.2, 632.9, 1115.7],
+    [518.3, 1073.8, 526.6, 1079.2],
+    [510.0, 1098.8, 518.3, 1104.2],
+    [513.0, 1102.2, 518.5, 1110.4],
+    [612.2, 1136.3, 617.7, 1144.5],
+    [623.6, 1103.8, 629.1, 1112.0],
+    [524.7, 1069.9, 530.2, 1078.1],
+    [517.2, 1067.3, 522.7, 1075.5],
+    [513.0, 1065.9, 518.5, 1074.1],
+]
+
+[[node]]
+id = "n0"
+at = [630.1, 1109.2]
+
+[[node]]
+id = "n1"
+at = [523.7, 1072.7]
+
+[[node]]
+id = "n2"
+at = [618.7, 1141.7]
+
+[[node]]
+id = "n3"
+at = [512.9, 1105.3]
+
+[[node]]
+id = "n4"
+at = [585.0, 1239.9]
+
+[[node]]
+id = "n5"
+at = [512.0, 1068.7]
+
+[[node]]
+id = "n6"
+at = [512.0, 1105.0]
+
+[[street]]
+name = "Calle Constitución"
+through = ["n4", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Constitución (tramo 2)"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle San Marcos"
+through = ["n1", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Solidaridad"
+through = ["n6", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Traspalacio"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Traspalacio (tramo 2)"
+through = ["n1", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 1280.0, 5.0, 5.0], [768.0, 1280.0, 5.0, 5.0], [768.0, 1024.0, 5.0, 5.0], [512.0, 1024.0, 5.0, 5.0], [512.0, 1063.5, 5.0, 5.0], [631.9, 1104.3, 1.5, 1.5], [634.4, 1106.1, 1.5, 1.5], [635.3, 1109.3, 1.5, 1.5], [589.9, 1241.7, 1.5, 1.5], [588.1, 1244.1, 1.5, 1.5], [584.9, 1245.1, 1.0, 1.0], [582.8, 1244.6, 1.0, 1.0], [580.9, 1243.1, 1.0, 1.0], [579.9, 1240.8, 1.0, 1.0], [580.0, 1238.7, 1.0, 1.0], [612.0, 1144.9, 5.0, 5.0], [512.0, 1110.5, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[519.5, 1102.0, 5.0, 5.0], [615.5, 1135.1, 5.0, 5.0], [623.5, 1112.4, 5.0, 5.0], [527.0, 1079.3, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[512.0, 1091.5, 5.0, 5.0], [517.1, 1075.9, 2.5, 2.5], [512.0, 1074.2, 2.5, 2.5]]

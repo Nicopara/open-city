@@ -1,0 +1,154 @@
+# Generado por tools/ciudades/cabanillas_del_campo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d6_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1777.6, 948.0, 1783.8, 956.2],
+    [1766.8, 955.3, 1774.8, 962.5],
+    [1766.0, 956.2, 1774.0, 963.4],
+    [1764.1, 965.0, 1771.9, 969.0],
+    [1764.9, 972.8, 1772.7, 976.8],
+    [1768.6, 977.4, 1775.9, 985.3],
+    [1778.9, 982.5, 1783.7, 990.6],
+    [1781.7, 983.1, 1786.5, 991.2],
+    [1774.8, 1017.4, 1783.1, 1023.0],
+    [1783.9, 990.4, 1791.7, 994.0],
+    [1783.9, 990.2, 1791.7, 993.8],
+    [1785.4, 941.1, 1793.2, 948.6],
+    [1783.1, 943.7, 1790.9, 951.2],
+    [1699.3, 982.6, 1704.0, 990.7],
+    [1537.6, 1016.9, 1542.3, 1025.0],
+    [1736.2, 974.8, 1740.9, 982.9],
+    [1707.2, 980.9, 1711.9, 989.0],
+    [1760.8, 961.0, 1767.5, 969.1],
+    [1742.6, 971.9, 1749.3, 980.0],
+    [1744.8, 974.3, 1748.2, 982.0],
+    [1763.5, 974.8, 1766.9, 982.5],
+]
+
+[[node]]
+id = "n0"
+at = [1705.6, 985.8]
+
+[[node]]
+id = "n1"
+at = [1784.3, 950.4]
+
+[[node]]
+id = "n2"
+at = [1773.2, 955.7]
+
+[[node]]
+id = "n3"
+at = [1767.6, 963.0]
+
+[[node]]
+id = "n4"
+at = [1769.2, 978.8]
+
+[[node]]
+id = "n5"
+at = [1788.0, 988.0]
+
+[[node]]
+id = "n6"
+at = [1742.5, 978.0]
+
+[[node]]
+id = "n7"
+at = [1777.4, 985.7]
+
+[[node]]
+id = "n8"
+at = [1787.6, 996.2]
+
+[[node]]
+id = "n9"
+at = [1536.0, 1021.8]
+
+[[node]]
+id = "n10"
+at = [1777.6, 1024.0]
+
+[[node]]
+id = "n11"
+at = [1792.0, 941.9]
+
+[[street]]
+name = "CM-1007"
+through = ["n1", "n2", "n3"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "CM-1007 (tramo 2)"
+through = ["n3", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "CM-1007 (tramo 3)"
+through = ["n4", "n7", "n5"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Calle Lope de Vega"
+through = ["n10", "n8", "n5"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de Benalaque"
+through = ["n11", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Carretera de Guadalajara a Torrelaguna"
+through = ["n0", "n9"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Carretera de Guadalajara a Torrelaguna (tramo 2)"
+through = ["n6", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Carretera de Guadalajara a Torrelaguna (tramo 3)"
+through = ["n3", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "Carretera de Guadalajara a Torrelaguna (tramo 4)"
+through = ["n6", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 768.0, 5.0, 5.0], [1536.0, 768.0, 5.0, 5.0], [1536.0, 1014.7, 5.0, 5.0], [1740.0, 971.5, 5.0, 5.0], [1762.9, 957.7, 4.5, 4.5], [1769.2, 950.1, 4.5, 4.5], [1783.5, 943.6, 3.5, 3.5], [1788.8, 937.7, 1.5, 1.5], [1792.0, 936.7, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1772.4, 1024.0, 5.0, 5.0], [1782.5, 993.9, 4.0, 4.0], [1774.1, 991.8, 4.0, 4.0], [1766.6, 985.6, 4.5, 4.5], [1743.1, 984.9, 5.0, 5.0], [1558.9, 1024.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1792.0, 949.6, 0.5, 0.5], [1791.2, 950.5, 0.5, 0.5], [1790.5, 953.4, 1.0, 1.0], [1788.9, 955.5, 1.0, 1.0], [1777.7, 961.2, 2.0, 2.0], [1774.7, 965.0, 2.0, 2.0], [1775.8, 975.3, 3.0, 3.0], [1780.5, 979.3, 3.0, 3.0], [1789.5, 981.3, 1.0, 1.0], [1792.0, 982.4, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[1792.0, 1024.0, 4.0, 4.0], [1792.0, 999.4, 5.0, 5.0], [1783.1, 1024.0, 4.0, 4.0]]

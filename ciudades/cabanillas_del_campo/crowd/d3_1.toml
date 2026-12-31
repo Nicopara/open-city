@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/cabanillas_del_campo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[769.7, 510.3], [1022.3, 510.3], [1022.3, 484.0], [1019.9, 483.3], [1017.4, 479.6], [1003.4, 403.1], [1005.5, 382.7], [995.0, 365.9], [950.1, 345.2], [895.7, 306.8], [888.0, 295.9], [769.7, 323.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 6
+points = [[769.7, 257.7], [769.7, 309.7], [888.9, 281.6], [946.4, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 3
+points = [[1022.3, 257.7], [973.0, 257.7], [970.1, 261.9], [945.6, 273.3], [975.7, 298.3], [987.9, 305.9], [1022.3, 313.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 3
+points = [[967.1, 337.8], [976.7, 315.2], [967.3, 309.4], [931.6, 279.6], [901.6, 291.4], [905.2, 296.6], [957.5, 333.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 2
+points = [[1000.6, 353.3], [1009.4, 351.6], [1014.9, 326.0], [989.4, 320.4], [979.6, 343.6]]

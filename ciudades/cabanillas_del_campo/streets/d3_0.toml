@@ -1,0 +1,36 @@
+# Generado por tools/ciudades/cabanillas_del_campo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1017.3, 114.1, 1024.9, 121.8],
+    [946.8, 46.2, 955.0, 53.1],
+    [916.4, -0.1, 924.6, 6.8],
+]
+
+[[node]]
+id = "n0"
+at = [953.1, 53.0]
+
+[[node]]
+id = "n1"
+at = [1024.0, 120.7]
+
+[[node]]
+id = "n2"
+at = [918.3, 0.0]
+
+[[street]]
+name = "Calle las Arcas"
+through = ["n1", "n0", "n2"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 0.0, 5.0, 5.0], [768.0, 256.0, 5.0, 5.0], [1024.0, 256.0, 5.0, 5.0], [1024.0, 125.9, 1.0, 1.0], [1022.1, 125.5, 1.0, 1.0], [1020.4, 124.4, 1.0, 1.0], [949.2, 56.4, 5.0, 5.0], [913.9, 2.9, 1.5, 1.5], [913.1, 0.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1024.0, 0.0, 5.0, 5.0], [924.5, 0.0, 5.0, 5.0], [957.2, 49.6, 5.0, 5.0], [1024.0, 113.5, 5.0, 5.0]]

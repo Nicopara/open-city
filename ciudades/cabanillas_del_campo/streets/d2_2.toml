@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/cabanillas_del_campo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [761.3, 634.3, 767.7, 642.5],
+    [708.2, 605.0, 714.6, 613.2],
+]
+
+[[node]]
+id = "n0"
+at = [707.9, 607.2]
+
+[[node]]
+id = "n1"
+at = [768.0, 640.3]
+
+[[street]]
+name = "Calle Malcriado"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 512.0, 5.0, 5.0], [512.0, 512.0, 5.0, 5.0], [512.0, 768.0, 5.0, 5.0], [768.0, 768.0, 5.0, 5.0], [768.0, 645.5, 1.0, 1.0], [765.5, 644.8, 1.0, 1.0], [705.4, 611.7, 1.5, 1.5], [703.4, 609.6, 1.0, 1.0], [702.7, 607.2, 1.0, 1.0], [703.4, 604.7, 1.0, 1.0], [705.0, 602.8, 1.0, 1.0], [707.4, 602.0, 1.0, 1.0], [709.9, 602.3, 1.0, 1.0], [768.0, 634.3, 5.0, 5.0]]

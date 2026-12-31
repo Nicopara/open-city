@@ -1,0 +1,93 @@
+# Generado por tools/ciudades/atienza/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [512.2, 1231.9, 518.7, 1240.0],
+    [515.5, 1230.1, 522.0, 1238.2],
+    [516.5, 1228.4, 519.9, 1236.1],
+    [514.3, 1228.5, 517.7, 1236.2],
+    [670.5, 1252.8, 674.5, 1260.7],
+    [746.8, 1261.3, 750.8, 1269.2],
+    [755.0, 1261.6, 758.6, 1269.4],
+    [762.2, 1261.2, 765.8, 1269.0],
+    [524.4, 1228.6, 528.0, 1236.3],
+    [549.0, 1230.6, 553.8, 1238.7],
+    [617.1, 1245.7, 621.3, 1253.6],
+    [662.4, 1251.8, 666.6, 1259.7],
+]
+
+[[node]]
+id = "n0"
+at = [668.5, 1256.3]
+
+[[node]]
+id = "n1"
+at = [615.2, 1249.1]
+
+[[node]]
+id = "n2"
+at = [522.2, 1232.2]
+
+[[node]]
+id = "n3"
+at = [547.5, 1233.8]
+
+[[node]]
+id = "n4"
+at = [752.8, 1265.7]
+
+[[node]]
+id = "n5"
+at = [512.0, 1232.4]
+
+[[node]]
+id = "n6"
+at = [512.0, 1237.9]
+
+[[node]]
+id = "n7"
+at = [768.0, 1264.9]
+
+[[street]]
+name = "Carretera a Hiende la Encina"
+through = ["n6", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera a Hiende la Encina (tramo 2)"
+through = ["n2", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera a Hiende la Encina (tramo 3)"
+through = ["n0", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera a Hiende la Encina (tramo 4)"
+through = ["n4", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Carretera a Hiendelaencina"
+through = ["n2", "n3", "n1", "n0"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1024.0, 5.0, 5.0], [512.0, 1024.0, 5.0, 5.0], [512.0, 1227.9, 4.5, 4.5], [522.5, 1227.7, 4.5, 4.5], [548.2, 1229.4, 5.0, 5.0], [616.0, 1244.7, 5.0, 5.0], [669.0, 1251.9, 5.0, 5.0], [753.0, 1261.2, 5.0, 5.0], [768.0, 1260.4, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 1280.0, 5.0, 5.0], [768.0, 1280.0, 5.0, 5.0], [768.0, 1269.4, 5.0, 5.0], [752.3, 1270.1, 5.0, 5.0], [667.9, 1260.8, 5.0, 5.0], [614.3, 1253.5, 5.0, 5.0], [546.9, 1238.3, 5.0, 5.0], [523.3, 1236.8, 4.5, 4.5], [514.2, 1241.8, 1.0, 1.0], [512.0, 1242.4, 1.0, 1.0]]

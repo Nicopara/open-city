@@ -18,11 +18,12 @@ from shapely.geometry import Point, Polygon
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "molina_de_aragon"
-CATEDRAL = (428.7, 204.6)    # centro del Convento de Santa Clara de Molina de Aragón en el juego
+from distrito import DIST  # noqa: E402
+CATEDRAL = (428.7, 204.6) if DIST == "d1_0" else (-9999.0, -9999.0)    # Convento de Santa Clara (solo d1_0)
 
 
 def main() -> None:
-    st = tomllib.loads((CITY / "streets" / "d1_0.toml").read_text(encoding="utf-8"))
+    st = tomllib.loads((CITY / "streets" / f"{DIST}.toml").read_text(encoding="utf-8"))
     blocks = []
     for b in st["block"]:
         pts = [(c[0], c[1]) for c in b["corners"]]
@@ -69,7 +70,7 @@ def main() -> None:
             out.append("")
 
     (CITY / "crowd").mkdir(exist_ok=True)
-    (CITY / "crowd" / "d1_0.toml").write_text("\n".join(out), encoding="utf-8")
+    (CITY / "crowd" / f"{DIST}.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"paseos {n_routes}, paseantes {total_walkers}")
 
 

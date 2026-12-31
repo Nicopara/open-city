@@ -22,12 +22,9 @@ from shapely.ops import unary_union
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "molina_de_aragon"
-OSM = ROOT.parent / "trabajo" / "molina_de_aragon" / "osm_centro.xml"
 
-X0, Y_TOP = 593400.0, 4522272.0
-XOFF = 256.0                     # distrito d1_0: la columna 1 (x 256..512)
-Z0 = 0.0                        # distrito d1_0: la columna 1 (x 256..512)
-CELL = 256.0
+
+from distrito import CELL, DIST, OSM, X0, XOFF, Y_TOP, Z0, ZOFF  # noqa: E402
 T = Transformer.from_crs("EPSG:4326", "EPSG:25830", always_xy=True)
 
 # media anchura de la calzada (m) según el tipo de vía de OSM
@@ -40,7 +37,7 @@ SKIP = {"footway", "steps", "path", "cycleway", "proposed", "construction", "bri
 
 
 CAR = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
-       "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
+       "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",}
 SPEED = {"primary": 11.0, "secondary": 10.0, "tertiary": 9.0, "residential": 7.0, "unclassified": 7.0}
 
 
@@ -289,7 +286,7 @@ def main() -> None:
             cruces.append((min(xs), min(zs), max(xs), max(zs)))
 
     out = ["# Generado por tools/ciudades/molina_de_aragon/calles.py — no se edita a mano.",
-           "# Red de calles (nudos y calles) y aceras (manzanas) del distrito d1_0 según OpenStreetMap (ODbL-1.0).", ""]
+           f"# Red de calles (nudos y calles) y aceras (manzanas) del distrito {DIST} según OpenStreetMap (ODbL-1.0).", ""]
     out.append("# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.")
     out.append("crossings = [")
     for x0, z0, x1, z1 in cruces:
@@ -325,7 +322,7 @@ def main() -> None:
         out.append(f'name = "Manzana {i}"')
         out.append(f"corners = [{corners}]")
         out.append("")
-    (CITY / "streets" / "d1_0.toml").write_text("\n".join(out), encoding="utf-8")
+    (CITY / "streets" / f"{DIST}.toml").write_text("\n".join(out), encoding="utf-8")
     print(f"calles OSM {len(lines)}, manzanas {len(blocks)} (con hueco {holes}), área manzanas {sum(b.area for b in blocks):.0f} m² de {CELL*CELL:.0f}")
 
 

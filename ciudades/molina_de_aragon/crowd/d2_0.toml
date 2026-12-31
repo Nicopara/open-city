@@ -1,0 +1,22 @@
+# Generado por tools/ciudades/molina_de_aragon/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[766.3, 1.7], [513.7, 1.7], [513.7, 171.9], [538.8, 175.9], [549.9, 173.9], [559.2, 168.5], [606.0, 122.3], [618.4, 116.7], [639.1, 115.5], [700.8, 138.5], [714.3, 126.5], [749.4, 101.7], [752.6, 102.5], [754.8, 105.0], [755.3, 108.2], [753.8, 111.0], [723.8, 133.1], [726.7, 144.6], [748.0, 149.6], [766.3, 156.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 7
+points = [[513.7, 254.3], [608.8, 254.3], [684.4, 153.0], [635.4, 134.7], [623.4, 135.7], [617.4, 138.1], [571.6, 183.8], [557.6, 191.8], [538.9, 195.5], [513.7, 191.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 5
+points = [[719.9, 254.3], [726.1, 203.7], [724.4, 187.6], [720.3, 177.0], [712.2, 170.3], [688.6, 164.7], [622.0, 254.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 4
+points = [[720.9, 163.1], [729.5, 170.6], [735.1, 184.9], [737.1, 204.1], [730.9, 254.3], [766.3, 254.3], [766.3, 176.8], [742.8, 168.2]]

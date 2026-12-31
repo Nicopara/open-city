@@ -20,6 +20,7 @@ from shapely.ops import unary_union
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CITY = ROOT / "ciudades" / "molina_de_aragon"
+from distrito import DIST  # noqa: E402
 INI, FIN = "# >>> mobiliario", "# <<< mobiliario"
 
 
@@ -42,8 +43,8 @@ def pasos(ring, cada):
 
 
 def main() -> None:
-    st = tomllib.loads((CITY / "streets" / "d1_0.toml").read_text(encoding="utf-8"))
-    sc = tomllib.loads((CITY / "scenery" / "d1_0.toml").read_text(encoding="utf-8"))
+    st = tomllib.loads((CITY / "streets" / f"{DIST}.toml").read_text(encoding="utf-8"))
+    sc = tomllib.loads((CITY / "scenery" / f"{DIST}.toml").read_text(encoding="utf-8"))
     solids = []
     for g in sc.get("group", []):
         for p in g.get("pieces", []):
@@ -76,7 +77,7 @@ def main() -> None:
         lines.append(f'    {{ kind = "{p["kind"]}", at = [{p["at"][0]}, {p["at"][1]}]{extra} }},')
     lines += ["]", FIN]
 
-    path = CITY / "scenery" / "d1_0.toml"
+    path = CITY / "scenery" / f"{DIST}.toml"
     txt = path.read_text(encoding="utf-8")
     if INI in txt and FIN in txt:
         a, b = txt.index(INI), txt.index(FIN) + len(FIN)

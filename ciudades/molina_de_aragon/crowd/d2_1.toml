@@ -1,0 +1,62 @@
+# Generado por tools/ciudades/molina_de_aragon/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 6
+points = [[766.3, 257.7], [618.9, 257.7], [597.9, 288.5], [714.6, 332.2], [766.3, 348.6]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 6
+points = [[554.5, 416.0], [711.2, 439.3], [717.1, 382.9], [705.2, 383.5], [567.9, 359.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[513.7, 257.7], [513.7, 331.9], [561.5, 340.7], [570.6, 310.2], [575.9, 299.8], [605.9, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 5
+points = [[572.5, 342.7], [707.0, 366.2], [727.0, 364.5], [726.9, 362.7], [706.7, 353.6], [583.3, 309.3], [580.9, 314.2]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 3
+points = [[766.3, 510.3], [766.3, 465.6], [719.3, 451.6], [690.3, 507.9], [692.0, 510.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 6"
+walkers = 4
+points = [[613.3, 510.3], [621.2, 490.4], [541.2, 457.1], [523.2, 499.5], [541.8, 507.2], [544.2, 510.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 7"
+walkers = 3
+points = [[640.8, 440.0], [551.6, 426.7], [545.0, 446.8], [625.2, 480.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 8"
+walkers = 3
+points = [[766.3, 375.8], [728.3, 381.9], [722.1, 440.9], [766.3, 454.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 9"
+walkers = 3
+points = [[635.4, 484.5], [680.2, 503.2], [707.8, 449.9], [652.0, 441.6]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 10"
+walkers = 3
+points = [[513.7, 409.7], [526.0, 408.7], [543.8, 413.7], [557.0, 357.5], [513.7, 349.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 11"
+walkers = 5
+points = [[762.6, 358.8], [710.9, 342.6], [591.2, 297.7], [589.6, 299.8], [710.6, 343.3], [748.2, 361.0]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 14"
+walkers = 2
+points = [[513.7, 423.2], [515.2, 423.7], [535.5, 440.5], [540.8, 424.3], [524.8, 419.8], [513.7, 420.8]]

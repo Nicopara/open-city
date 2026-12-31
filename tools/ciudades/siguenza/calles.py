@@ -37,9 +37,7 @@ SKIP = {"footway", "steps", "path", "cycleway", "proposed", "construction", "bri
 
 
 CAR = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
-       "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
-       # el casco de Sigüenza es casi todo living_street / pedestrian: también son calles del juego
-       "living_street", "pedestrian"}
+       "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",}
 SPEED = {"primary": 11.0, "secondary": 10.0, "tertiary": 9.0, "residential": 7.0, "unclassified": 7.0}
 
 

@@ -24,20 +24,15 @@ from shapely.geometry.polygon import orient
 
 HERE = Path(__file__).resolve().parent
 CITY = HERE.parents[2] / "ciudades" / "molina_de_aragon"
-DOSS = HERE.parents[2] / "reconstructor" / "data" / "dossiers" / "molina_de_aragon_d1_0"
+from distrito import CELL, DIST, DOSS, X0, XOFF, Y_TOP, Z0, ZOFF  # noqa: E402
 sys.path.insert(0, str(HERE.parent / "santander"))
 import glb  # noqa: E402
 
-# Origen del distrito d1_0 (esquina NO) en UTM 30N: x = X - X0, z = Y_TOP - Y.
-X0, Y_TOP = 593400.0, 4522272.0
-XOFF = 256.0                      # distrito d1_0: la columna 1 (x 256..512)
-Z0 = 0.0                        # el distrito es d1_0: la fila 1 de la cuadrícula (z 256..512)
-CELL = 256.0
 FLOOR = 3.0
 
 # El Convento de Santa Clara (3 partes catastrales) va como modelo propio (convento_santa_clara.glb),
 # no como bloque de relleno: se excluye de casas_d1_0.glb.
-PALACIO = {"4023004WL9242S_part10", "4023004WL9242S_part6", "4023004WL9242S_part17"}
+PALACIO = {"4023004WL9242S_part10", "4023004WL9242S_part6", "4023004WL9242S_part17"} if DIST == "d1_0" else set()
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -229,8 +224,8 @@ def main() -> None:
     district = box(XOFF, Z0, XOFF + CELL, Z0 + CELL)
 
     scene = glb.Scene(MATERIALS)
-    muro = scene.mesh("d1_0", "revoco")
-    teja = scene.mesh("d1_0", "teja")
+    muro = scene.mesh(DIST, "revoco")
+    teja = scene.mesh(DIST, "teja")
     ground = load_relief()
     solids = []
     n_parts = 0
@@ -272,28 +267,29 @@ def main() -> None:
                 n_parts += 1
 
     (CITY / "models").mkdir(parents=True, exist_ok=True)
-    out = CITY / "models" / "casas_d1_0.glb"
+    out = CITY / "models" / f"casas_{DIST}.glb"
     scene.write(out)
 
     lines = ["# Generado por tools/ciudades/molina_de_aragon/genera.py — no se edita a mano.",
-             "# Bloques del distrito d1_0: Catastro (plantas) + MDSnE (alturas).", "",
+             f"# Bloques del distrito {DIST}: Catastro (plantas) + MDSnE (alturas).", "",
              "[[group]]", 'name = "Casas"', "",
-             "[[group.pieces]]", 'kind = "model"', 'file = "casas_d1_0.glb"',
+             "[[group.pieces]]", 'kind = "model"', f'file = "casas_{DIST}.glb"',
              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
     for s in solids:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    # El Convento de Santa Clara como modelo propio (convento_santa_clara.glb), con sus cajas solid.
-    pboxes = palace_boxes(parts, alt, ground)
-    lines += ["[[group]]", 'name = "Convento de Santa Clara"', "",
-              "[[group.pieces]]", 'kind = "model"', 'file = "convento_santa_clara.glb"',
-              "at = [0.00, 0.00]", "absolute = true", "solid = ["]
-    for s in pboxes:
-        lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
-    lines.append("]")
-    lines.append("")
-    (CITY / "scenery" / "d1_0.toml").write_text("\n".join(lines), encoding="utf-8")
+    # El Convento de Santa Clara como modelo propio (solo en su cuadrado, d1_0), con sus cajas solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d1_0" else []
+    if DIST == "d1_0":
+        lines += ["[[group]]", 'name = "Convento de Santa Clara"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "convento_santa_clara.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s in pboxes:
+            lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
+    (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + convento {len(pboxes)}")
 
 

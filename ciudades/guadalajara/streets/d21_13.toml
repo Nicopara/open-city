@@ -1,0 +1,14 @@
+# Generado por tools/ciudades/guadalajara/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d21_13 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+]
+
+node = []
+
+street = []
+
+[[block]]
+name = "Manzana 1"
+corners = [[5376.0, 3328.0, 5.0, 5.0], [5376.0, 3584.0, 5.0, 5.0], [5632.0, 3584.0, 5.0, 5.0], [5632.0, 3328.0, 5.0, 5.0]]

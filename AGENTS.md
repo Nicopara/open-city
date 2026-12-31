@@ -43,6 +43,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Cogolludo | [cogolludo.md](docs/aprendizaje/cogolludo.md) | Palacio con patio (hueco + tejado en anillo) y σ de relieve alto (24) |
 | Atienza | [atienza.md](docs/aprendizaje/atienza.md) | Monumento fuera de Catastro (castillo desde OSM) y σ de relieve 40 |
 | Checa | [checa.md](docs/aprendizaje/checa.md) | Ciudad nueva (6 × 6) y monumento fuera de la cuadrícula (iglesia en su lugar) |
+| Azuqueca de Henares | [azuqueca_de_henares.md](docs/aprendizaje/azuqueca_de_henares.md) | Ciudad grande (13 × 9, 48 cuadrados, rejilla de 8 m) y retranqueo de acera 1,4 m |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

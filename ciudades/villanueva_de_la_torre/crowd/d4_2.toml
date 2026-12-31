@@ -1,0 +1,22 @@
+# Generado por tools/ciudades/villanueva_de_la_torre/gente.py — no se edita a mano.
+# Paseos de gente del distrito d4_2: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1025.7, 513.7], [1025.7, 766.3], [1186.9, 766.3], [1211.2, 714.9], [1230.7, 690.9], [1253.0, 676.7], [1193.2, 564.4], [1129.7, 521.1], [1127.8, 519.0], [1127.1, 513.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 7
+points = [[1278.3, 513.7], [1145.7, 513.7], [1204.9, 554.1], [1248.6, 636.2], [1253.4, 643.9], [1265.5, 653.0], [1273.1, 525.4], [1275.3, 521.0], [1278.3, 519.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 3
+points = [[1278.3, 684.7], [1274.0, 686.7], [1263.2, 686.5], [1240.0, 701.1], [1226.5, 717.8], [1246.4, 733.5], [1278.3, 750.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 3
+points = [[1278.3, 766.3], [1238.9, 745.0], [1219.3, 729.7], [1201.9, 766.3]]

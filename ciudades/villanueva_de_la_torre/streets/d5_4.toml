@@ -1,0 +1,78 @@
+# Generado por tools/ciudades/villanueva_de_la_torre/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d5_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1327.4, 1022.1, 1334.3, 1030.2],
+    [1344.8, 1033.6, 1351.7, 1041.7],
+    [1351.5, 1037.9, 1358.4, 1046.0],
+    [1529.2, 1154.1, 1536.1, 1162.2],
+    [1345.3, 1039.7, 1353.4, 1046.6],
+    [1278.2, 1140.6, 1286.3, 1147.5],
+    [1355.7, 1023.9, 1363.9, 1030.8],
+    [1349.7, 1033.0, 1357.9, 1039.9],
+]
+
+[[node]]
+id = "n0"
+at = [1351.6, 1039.8]
+
+[[node]]
+id = "n1"
+at = [1280.0, 1147.4]
+
+[[node]]
+id = "n2"
+at = [1327.5, 1024.0]
+
+[[node]]
+id = "n3"
+at = [1362.0, 1024.0]
+
+[[node]]
+id = "n4"
+at = [1536.0, 1160.3]
+
+[[street]]
+name = "Calle Sierra de Ayllón"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Sierra de Ayllón (tramo 2)"
+through = ["n0", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Sierra del Alto Rey"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Cuesta Chica"
+through = ["n3", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1280.0, 1280.0, 5.0, 5.0], [1536.0, 1280.0, 5.0, 5.0], [1536.0, 1165.5, 1.5, 1.5], [1533.2, 1164.7, 1.5, 1.5], [1353.1, 1047.0, 5.0, 5.0], [1284.3, 1150.3, 1.0, 1.0], [1282.4, 1152.0, 1.0, 1.0], [1280.0, 1152.6, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1536.0, 1024.0, 5.0, 5.0], [1367.2, 1024.0, 1.0, 1.0], [1366.6, 1026.5, 1.0, 1.0], [1358.9, 1038.3, 5.0, 5.0], [1536.0, 1154.1, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1280.0, 1024.0, 5.0, 5.0], [1280.0, 1138.0, 5.0, 5.0], [1344.4, 1041.3, 5.0, 5.0], [1324.3, 1028.1, 1.0, 1.0], [1322.9, 1026.4, 1.0, 1.0], [1322.3, 1024.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[1337.0, 1024.0, 5.0, 5.0], [1350.1, 1032.6, 4.5, 4.5], [1355.8, 1024.0, 4.5, 4.5]]

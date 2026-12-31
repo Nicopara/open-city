@@ -1,0 +1,61 @@
+# Generado por tools/ciudades/azuqueca_de_henares/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d5_5 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1279.9, 1390.3, 1286.8, 1398.4],
+    [1291.9, 1382.1, 1298.8, 1390.2],
+    [1297.6, 1377.2, 1305.3, 1384.8],
+    [1390.4, 1279.1, 1398.1, 1286.7],
+    [1279.2, 1365.4, 1286.7, 1373.2],
+    [1292.0, 1377.3, 1299.5, 1385.1],
+]
+
+[[node]]
+id = "n0"
+at = [1298.7, 1383.9]
+
+[[node]]
+id = "n1"
+at = [1280.0, 1366.6]
+
+[[node]]
+id = "n2"
+at = [1280.0, 1396.6]
+
+[[node]]
+id = "n3"
+at = [1397.0, 1280.0]
+
+[[street]]
+name = "Avenida del Ferrocarril"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida del Ferrocarril (tramo 2)"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Azafrán"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1280.0, 1536.0, 5.0, 5.0], [1536.0, 1536.0, 5.0, 5.0], [1536.0, 1280.0, 5.0, 5.0], [1402.2, 1280.0, 1.0, 1.0], [1401.8, 1281.9, 1.0, 1.0], [1400.7, 1283.6, 1.0, 1.0], [1302.4, 1387.6, 5.0, 5.0], [1282.9, 1401.0, 1.5, 1.5], [1280.0, 1401.8, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1280.0, 1280.0, 5.0, 5.0], [1280.0, 1361.4, 1.5, 1.5], [1283.2, 1362.5, 1.5, 1.5], [1298.4, 1376.6, 5.0, 5.0], [1389.8, 1280.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1280.0, 1390.3, 5.0, 5.0], [1290.4, 1383.3, 5.0, 5.0], [1280.0, 1373.7, 5.0, 5.0]]

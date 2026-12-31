@@ -1,0 +1,109 @@
+# Generado por tools/ciudades/azuqueca_de_henares/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_6 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [510.7, 1671.9, 518.5, 1679.3],
+    [611.7, 1556.1, 619.5, 1563.5],
+    [602.3, 1546.4, 610.0, 1550.0],
+    [607.3, 1549.7, 613.0, 1557.9],
+    [611.6, 1551.3, 617.3, 1559.5],
+    [599.4, 1543.5, 607.2, 1550.9],
+    [510.7, 1645.9, 518.5, 1653.3],
+    [605.0, 1536.0, 613.1, 1542.8],
+    [604.0, 1537.4, 612.1, 1544.2],
+    [616.7, 1550.0, 624.6, 1557.2],
+    [627.8, 1535.6, 635.7, 1542.8],
+    [595.8, 1534.7, 603.2, 1542.5],
+    [599.2, 1537.7, 606.6, 1545.5],
+]
+
+[[node]]
+id = "n0"
+at = [606.4, 1552.4]
+
+[[node]]
+id = "n1"
+at = [605.9, 1544.2]
+
+[[node]]
+id = "n2"
+at = [618.2, 1556.8]
+
+[[node]]
+id = "n3"
+at = [512.0, 1652.6]
+
+[[node]]
+id = "n4"
+at = [512.0, 1678.6]
+
+[[node]]
+id = "n5"
+at = [596.5, 1536.0]
+
+[[node]]
+id = "n6"
+at = [611.2, 1536.0]
+
+[[node]]
+id = "n7"
+at = [634.2, 1536.0]
+
+[[street]]
+name = "Avenida de Alcalá"
+through = ["n4", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de Alcalá (tramo 2)"
+through = ["n1", "n0", "n2"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de Alcalá (tramo 3)"
+through = ["n1", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de Alcalá (tramo 4)"
+through = ["n6", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de Alcalá (tramo 5)"
+through = ["n2", "n7"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Avenida de Federico García Lorca"
+through = ["n5", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 1792.0, 5.0, 5.0], [768.0, 1792.0, 5.0, 5.0], [768.0, 1536.0, 5.0, 5.0], [639.4, 1536.0, 1.5, 1.5], [638.4, 1539.1, 1.5, 1.5], [622.1, 1560.2, 5.0, 5.0], [515.9, 1682.0, 1.0, 1.0], [514.3, 1683.3, 1.0, 1.0], [512.0, 1683.8, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 1536.0, 5.0, 5.0], [512.0, 1644.7, 5.0, 5.0], [598.5, 1544.7, 3.5, 3.5], [592.5, 1539.2, 1.5, 1.5], [591.3, 1536.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[512.0, 1670.7, 5.0, 5.0], [609.4, 1559.1, 2.5, 2.5], [604.1, 1557.1, 1.0, 1.0], [602.6, 1555.9, 1.0, 1.0], [515.9, 1656.0, 1.0, 1.0], [514.3, 1657.3, 1.0, 1.0], [512.0, 1657.8, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[616.4, 1536.0, 1.0, 1.0], [615.8, 1538.5, 1.0, 1.0], [611.2, 1545.6, 1.5, 1.5], [611.3, 1548.7, 1.5, 1.5], [616.4, 1550.6, 2.5, 2.5], [627.7, 1536.0, 5.0, 5.0]]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cifuentes — paseos de gente del distrito d0_0 (paso 6b).
+"""Cifuentes — paseos de gente del distrito activo (CIF_DIST) (paso 6b).
 
 Lee las manzanas (aceras) de ciudades/cifuentes/streets/d3_3.toml y saca un
 recorrido cerrado por el interior de cada acera (a 1,7 m del bordillo), con su
@@ -33,7 +33,7 @@ def main() -> None:
         blocks.append((b["name"], p))
 
     out = ["# Generado por tools/ciudades/cifuentes/gente.py — no se edita a mano.",
-           "# Paseos de gente del distrito d0_0: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
+           f"# Paseos de gente del distrito {DIST}: vueltas por el interior de cada acera (sin cruzar calzada).", ""]
     n_routes = 0
     total_walkers = 0
     for name, poly in blocks:

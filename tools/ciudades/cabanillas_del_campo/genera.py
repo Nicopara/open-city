@@ -31,7 +31,7 @@ import glb  # noqa: E402
 FLOOR = 3.0
 
 # Sin monumento propio de momento: el castillo de Don Juan Manuel va en el paso 4.
-PALACIO = set()   # sin monumento propio todavía
+PALACIO = {"0289608VK8908N_part1"} if DIST == "d4_1" else set()   # iglesia de San Pedro y San Pablo
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -278,7 +278,16 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    pboxes = []   # sin monumento propio todavía
+    # La iglesia de San Pedro y San Pablo como modelo propio (solo en d4_1), con sus cajas solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d4_1" else []
+    if DIST == "d4_1":
+        lines += ["[[group]]", 'name = "Iglesia de San Pedro y San Pablo"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "iglesia_cabanillas.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s2 in pboxes:
+            lines.append(f"    {{ center = {s2['center']}, size = {s2['size']}, yaw_deg = {s2['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

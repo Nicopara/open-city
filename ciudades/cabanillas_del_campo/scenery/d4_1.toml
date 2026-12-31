@@ -366,7 +366,6 @@ solid = [
     { center = [1264.78, 8.26, 273.87], size = [16.14, 3.37, 7.78], yaw_deg = -120.9 },
     { center = [1268.83, 8.81, 293.95], size = [23.14, 5.66, 15.06], yaw_deg = -44.9 },
     { center = [1276.35, 10.44, 281.83], size = [13.26, 8.42, 6.3], yaw_deg = -114.6 },
-    { center = [1267.43, 10.94, 335.96], size = [35.64, 13.3, 32.39], yaw_deg = -155.6 },
     { center = [1254.73, 10.58, 317.5], size = [37.81, 9.5, 12.97], yaw_deg = -178.6 },
     { center = [1254.46, 12.65, 310.63], size = [33.5, 13.56, 14.79], yaw_deg = 24.0 },
     { center = [1247.65, 7.89, 306.67], size = [3.46, 3.33, 3.27], yaw_deg = 143.0 },
@@ -388,6 +387,18 @@ solid = [
     { center = [1024.12, -0.18, 265.12], size = [6.78, 3.38, 4.83], yaw_deg = 52.9 },
     { center = [1031.04, -0.87, 285.29], size = [8.55, 3.44, 4.63], yaw_deg = 136.3 },
     { center = [1026.34, 1.52, 298.59], size = [10.64, 8.4, 4.68], yaw_deg = -90.0 },
+]
+
+[[group]]
+name = "Iglesia de San Pedro y San Pablo"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_cabanillas.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [1267.43, 10.94, 335.96], size = [35.64, 13.3, 32.39], yaw_deg = -155.6 },
 ]
 
 # >>> mobiliario

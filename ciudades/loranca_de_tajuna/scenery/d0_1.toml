@@ -33,7 +33,6 @@ solid = [
     { center = [187.12, 29.51, 321.3], size = [6.08, 3.85, 6.3], yaw_deg = -167.5 },
     { center = [179.08, 30.82, 315.23], size = [8.57, 4.11, 8.33], yaw_deg = 12.7 },
     { center = [153.82, 32.77, 319.68], size = [6.51, 3.99, 8.27], yaw_deg = -171.8 },
-    { center = [167.11, 34.45, 316.25], size = [21.86, 12.77, 33.5], yaw_deg = -79.0 },
     { center = [177.65, 28.82, 336.82], size = [19.87, 4.06, 6.52], yaw_deg = -159.8 },
     { center = [168.3, 28.93, 342.67], size = [30.24, 4.92, 11.9], yaw_deg = 175.2 },
     { center = [182.87, 29.26, 343.32], size = [6.07, 6.71, 4.02], yaw_deg = -104.3 },
@@ -143,6 +142,18 @@ solid = [
     { center = [237.66, 8.94, 497.77], size = [13.75, 3.72, 4.92], yaw_deg = 72.7 },
     { center = [215.42, 10.15, 510.26], size = [4.75, 3.5, 3.3], yaw_deg = 50.7 },
     { center = [232.62, 8.78, 508.83], size = [6.84, 3.56, 4.59], yaw_deg = 49.1 },
+]
+
+[[group]]
+name = "Iglesia de Loranca de Tajuña"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_loranca_de_tajuna.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [167.11, 34.45, 316.25], size = [33.5, 12.77, 21.86], yaw_deg = 11.0 },
 ]
 
 # >>> mobiliario

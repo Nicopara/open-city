@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/trillo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[257.7, 1.7], [257.7, 254.3], [503.0, 254.3], [481.4, 215.4], [437.1, 120.4], [431.5, 104.5], [426.9, 97.1], [421.8, 79.9], [418.8, 76.0], [418.4, 71.8], [419.4, 69.4], [415.9, 66.1], [404.6, 39.0], [384.3, 1.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 5
+points = [[510.3, 93.1], [449.5, 87.8], [444.8, 88.5], [443.7, 92.1], [444.8, 99.8], [450.2, 114.9], [494.0, 209.0], [510.3, 238.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[510.3, 1.7], [403.7, 1.7], [418.7, 28.6], [427.8, 33.1], [454.8, 37.4], [459.0, 40.0], [467.3, 41.6], [510.3, 23.1]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 2
+points = [[510.3, 38.2], [472.3, 54.8], [469.4, 59.3], [478.4, 68.2], [490.8, 73.8], [510.3, 75.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 2
+points = [[431.3, 65.6], [441.5, 71.2], [445.5, 70.7], [450.8, 66.0], [451.7, 59.4], [447.9, 54.2], [439.3, 53.0], [434.0, 57.1]]

@@ -1,0 +1,41 @@
+# Generado por tools/ciudades/trillo/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [667.3, 765.5, 673.4, 773.8],
+    [710.9, 787.0, 718.3, 794.8],
+    [761.7, 834.4, 769.8, 841.3],
+    [761.7, 834.4, 769.8, 841.3],
+]
+
+[[node]]
+id = "n0"
+at = [763.5, 834.5]
+
+[[node]]
+id = "n1"
+at = [711.6, 788.2]
+
+[[node]]
+id = "n2"
+at = [666.7, 768.0]
+
+[[node]]
+id = "n3"
+at = [768.0, 841.2]
+
+[[street]]
+name = "Calle Constitución"
+through = ["n2", "n1", "n0", "n3"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 768.0, 5.0, 5.0], [512.0, 1024.0, 5.0, 5.0], [768.0, 1024.0, 5.0, 5.0], [768.0, 846.5, 1.0, 1.0], [766.1, 846.2, 1.0, 1.0], [764.3, 845.1, 1.0, 1.0], [759.4, 838.0, 4.0, 4.0], [708.7, 792.8, 5.0, 5.0], [664.1, 772.7, 1.0, 1.0], [662.1, 770.8, 1.0, 1.0], [661.3, 768.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 768.0, 5.0, 5.0], [679.7, 768.0, 5.0, 5.0], [714.7, 783.9, 5.0, 5.0], [768.0, 831.6, 5.0, 5.0]]

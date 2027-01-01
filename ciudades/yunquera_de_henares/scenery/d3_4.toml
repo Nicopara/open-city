@@ -48,7 +48,6 @@ solid = [
     { center = [830.59, 9.95, 1029.14], size = [31.32, 11.51, 13.65], yaw_deg = 36.7 },
     { center = [807.32, 6.34, 1043.29], size = [23.05, 3.47, 2.87], yaw_deg = -128.1 },
     { center = [823.28, 6.08, 1024.85], size = [7.36, 3.36, 2.59], yaw_deg = 31.9 },
-    { center = [854.23, 10.26, 1260.7], size = [24.3, 14.06, 40.37], yaw_deg = 105.0 },
     { center = [831.66, 7.51, 1210.22], size = [12.14, 8.48, 11.69], yaw_deg = -15.8 },
     { center = [841.25, 6.38, 1210.42], size = [6.87, 6.41, 6.54], yaw_deg = 165.7 },
     { center = [840.3, 4.86, 1205.32], size = [2.67, 3.34, 2.87], yaw_deg = -14.3 },
@@ -347,6 +346,18 @@ solid = [
     { center = [943.91, 5.24, 1052.6], size = [5.07, 3.34, 13.41], yaw_deg = -120.6 },
     { center = [945.27, 5.32, 1049.14], size = [12.25, 3.33, 4.09], yaw_deg = 149.8 },
     { center = [947.27, 6.9, 1044.63], size = [11.24, 6.4, 9.08], yaw_deg = -29.6 },
+]
+
+[[group]]
+name = "Iglesia parroquial de San Pedro"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_yunquera_de_henares.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [854.23, 10.26, 1260.7], size = [40.37, 14.06, 24.3], yaw_deg = -165.0 },
 ]
 
 # >>> mobiliario

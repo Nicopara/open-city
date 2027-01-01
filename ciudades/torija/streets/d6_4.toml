@@ -1,0 +1,61 @@
+# Generado por tools/ciudades/torija/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d6_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1605.1, 1273.3, 1612.9, 1280.7],
+    [1764.5, 1087.9, 1772.3, 1095.3],
+    [1770.0, 1082.0, 1777.6, 1089.6],
+    [1785.4, 1066.6, 1793.0, 1074.2],
+    [1770.3, 1087.3, 1777.7, 1095.1],
+    [1785.3, 1100.3, 1792.7, 1108.1],
+]
+
+[[node]]
+id = "n0"
+at = [1771.0, 1088.6]
+
+[[node]]
+id = "n1"
+at = [1606.4, 1280.0]
+
+[[node]]
+id = "n2"
+at = [1792.0, 1067.6]
+
+[[node]]
+id = "n3"
+at = [1792.0, 1106.8]
+
+[[street]]
+name = "Calle Río Tajo"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Río Tajo (tramo 2)"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Señorío de Molina"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1792.0, 1024.0, 5.0, 5.0], [1536.0, 1024.0, 5.0, 5.0], [1536.0, 1280.0, 5.0, 5.0], [1601.2, 1280.0, 1.5, 1.5], [1602.5, 1276.6, 1.5, 1.5], [1767.1, 1085.2, 5.0, 5.0], [1788.4, 1063.9, 1.0, 1.0], [1790.1, 1062.8, 1.0, 1.0], [1792.0, 1062.4, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 1280.0, 5.0, 5.0], [1792.0, 1112.0, 1.5, 1.5], [1788.6, 1110.8, 1.5, 1.5], [1771.5, 1096.0, 5.0, 5.0], [1613.3, 1280.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1792.0, 1075.0, 5.0, 5.0], [1778.6, 1088.4, 5.0, 5.0], [1792.0, 1099.9, 5.0, 5.0]]

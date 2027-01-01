@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/torija/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d6_5 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1534.6, 1359.3, 1542.5, 1366.5],
+    [1599.9, 1279.5, 1607.8, 1286.7],
+]
+
+[[node]]
+id = "n0"
+at = [1536.0, 1366.0]
+
+[[node]]
+id = "n1"
+at = [1606.4, 1280.0]
+
+[[street]]
+name = "Calle Río Tajo"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1536.0, 1536.0, 5.0, 5.0], [1792.0, 1536.0, 5.0, 5.0], [1792.0, 1280.0, 5.0, 5.0], [1611.6, 1280.0, 1.5, 1.5], [1610.5, 1283.3, 1.5, 1.5], [1540.0, 1369.3, 1.0, 1.0], [1538.1, 1370.8, 1.0, 1.0], [1536.0, 1371.2, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1536.0, 1280.0, 5.0, 5.0], [1536.0, 1357.8, 5.0, 5.0], [1599.7, 1280.0, 5.0, 5.0]]

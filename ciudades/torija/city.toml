@@ -1,0 +1,58 @@
+# Torija — casco en cuadrícula 9×7 de 256 m (piloto d4_4)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Torija"
+description = "Casco de Torija en cuadrícula de 256 m: castillo, ayuntamiento e iglesia de la Asunción."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [1477.0, 1134.0]
+look_at = [1477.0, 1134.0]
+
+[[district]]
+at = [6, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 6]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 3]
+kind = "free"
+cars = 0

@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/torija/gente.py — no se edita a mano.
+# Paseos de gente del distrito d6_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1537.7, 1022.3], [1790.3, 1022.3], [1790.3, 819.0], [1537.7, 910.6]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[1790.3, 769.7], [1537.7, 769.7], [1537.7, 894.6], [1790.3, 802.9]]

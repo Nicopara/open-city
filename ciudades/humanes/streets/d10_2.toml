@@ -1,0 +1,58 @@
+# Generado por tools/ciudades/humanes/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d10_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [2566.5, 758.8, 2572.4, 767.1],
+    [2560.7, 761.3, 2566.6, 769.6],
+    [2574.2, 758.5, 2579.6, 766.7],
+    [2587.4, 762.7, 2592.8, 770.9],
+    [2557.1, 740.0, 2565.3, 745.4],
+    [2563.5, 751.9, 2571.2, 759.5],
+    [2566.4, 754.8, 2574.1, 762.4],
+]
+
+[[node]]
+id = "n0"
+at = [2564.5, 752.9]
+
+[[node]]
+id = "n1"
+at = [2573.1, 761.4]
+
+[[node]]
+id = "n2"
+at = [2560.0, 738.9]
+
+[[node]]
+id = "n3"
+at = [2560.0, 767.0]
+
+[[node]]
+id = "n4"
+at = [2593.9, 768.0]
+
+[[street]]
+name = "Calle"
+through = ["n1", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "GU-190"
+through = ["n1", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Paseo Estación"
+through = ["n2", "n0", "n1"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2816.0, 768.0, 5.0, 5.0], [2816.0, 512.0, 5.0, 5.0], [2560.0, 512.0, 5.0, 5.0], [2560.0, 732.9, 1.5, 1.5], [2563.2, 733.8, 1.5, 1.5], [2565.2, 735.9, 1.5, 1.5], [2569.8, 749.7, 4.0, 4.0], [2576.3, 756.1, 4.0, 4.0], [2596.8, 762.7, 1.5, 1.5], [2599.2, 765.1, 1.5, 1.5], [2599.9, 768.0, 1.5, 1.5]]

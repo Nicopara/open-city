@@ -1,0 +1,70 @@
+# Generado por tools/ciudades/humanes/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_1 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [651.9, 280.5, 659.8, 287.8],
+    [638.8, 263.8, 646.7, 271.1],
+    [633.9, 257.5, 641.8, 264.7],
+    [632.4, 255.6, 640.3, 262.8],
+    [693.9, 333.6, 701.9, 340.8],
+    [656.8, 286.8, 664.8, 294.0],
+    [761.5, 417.6, 769.5, 424.8],
+    [698.9, 339.8, 706.9, 347.0],
+]
+
+[[node]]
+id = "n0"
+at = [640.3, 264.3]
+
+[[node]]
+id = "n1"
+at = [700.4, 340.3]
+
+[[node]]
+id = "n2"
+at = [658.3, 287.3]
+
+[[node]]
+id = "n3"
+at = [633.9, 256.0]
+
+[[node]]
+id = "n4"
+at = [768.0, 424.3]
+
+[[street]]
+name = "CM-1004"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "CM-1004 (tramo 2)"
+through = ["n0", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "CM-1004 (tramo 3)"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[street]]
+name = "CM-1004 (tramo 4)"
+through = ["n4", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 10.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 256.0, 5.0, 5.0], [512.0, 512.0, 5.0, 5.0], [768.0, 512.0, 5.0, 5.0], [768.0, 431.3, 1.5, 1.5], [765.2, 430.7, 1.5, 1.5], [762.5, 428.7, 1.5, 1.5], [694.9, 344.7, 5.0, 5.0], [628.3, 260.3, 1.0, 1.0], [627.3, 258.4, 1.0, 1.0], [626.9, 256.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 256.0, 5.0, 5.0], [642.8, 256.0, 5.0, 5.0], [705.9, 335.9, 5.0, 5.0], [768.0, 413.0, 5.0, 5.0]]

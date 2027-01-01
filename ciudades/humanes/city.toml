@@ -1,0 +1,88 @@
+# Humanes — casco en cuadrícula 11×6 de 256 m (piloto d5_3)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Humanes"
+description = "Casco de Humanes en cuadrícula de 256 m: ayuntamiento e iglesia de San Esteban."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [1408.0, 768.0]
+look_at = [1408.0, 768.0]
+
+[[district]]
+at = [4, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [9, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [9, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [8, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [10, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [7, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 1]
+kind = "free"
+cars = 0

@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/humanes/gente.py — no se edita a mano.
+# Paseos de gente del distrito d6_4: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1537.7, 1278.3], [1790.3, 1278.3], [1790.3, 1025.7], [1627.7, 1025.7], [1609.8, 1053.3], [1678.0, 1103.3], [1680.3, 1106.9], [1680.2, 1111.0], [1678.3, 1114.0], [1675.4, 1115.5], [1570.3, 1142.2], [1537.7, 1162.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 4
+points = [[1537.7, 1025.7], [1537.7, 1144.7], [1560.9, 1130.0], [1582.2, 1109.7], [1590.3, 1095.2], [1596.6, 1072.4], [1596.6, 1064.6], [1588.1, 1054.2], [1552.8, 1031.0], [1550.3, 1025.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 3
+points = [[1612.0, 1072.4], [1604.5, 1101.5], [1594.8, 1119.1], [1591.5, 1122.3], [1657.3, 1105.6]]

@@ -1,0 +1,31 @@
+# Generado por tools/ciudades/humanes/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d7_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1793.8, 711.5, 1798.1, 719.5],
+    [2041.9, 671.5, 2046.2, 679.5],
+]
+
+[[node]]
+id = "n0"
+at = [1792.0, 716.1]
+
+[[node]]
+id = "n1"
+at = [2048.0, 674.9]
+
+[[street]]
+name = "Paseo Estación"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[2048.0, 512.0, 5.0, 5.0], [1792.0, 512.0, 5.0, 5.0], [1792.0, 709.9, 5.0, 5.0], [2048.0, 668.9, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1792.0, 768.0, 5.0, 5.0], [2048.0, 768.0, 5.0, 5.0], [2048.0, 681.1, 5.0, 5.0], [1792.0, 722.1, 5.0, 5.0]]

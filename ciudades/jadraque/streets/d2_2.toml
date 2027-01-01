@@ -1,0 +1,66 @@
+# Generado por tools/ciudades/jadraque/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [512.8, 550.9, 518.6, 559.1],
+    [551.4, 566.2, 557.2, 574.4],
+    [559.9, 568.3, 564.0, 576.3],
+    [762.0, 594.7, 766.1, 602.7],
+    [551.4, 569.2, 557.3, 577.5],
+    [539.2, 573.6, 542.4, 581.2],
+    [514.4, 573.7, 517.6, 581.3],
+]
+
+[[node]]
+id = "n0"
+at = [544.8, 577.4]
+
+[[node]]
+id = "n1"
+at = [558.0, 571.8]
+
+[[node]]
+id = "n2"
+at = [512.0, 553.5]
+
+[[node]]
+id = "n3"
+at = [512.0, 577.5]
+
+[[node]]
+id = "n4"
+at = [768.0, 599.2]
+
+[[street]]
+name = "CM-101a"
+through = ["n2", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "CM-101a (tramo 2)"
+through = ["n1", "n4"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "Calle"
+through = ["n1", "n0", "n3"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 768.0, 5.0, 5.0], [768.0, 768.0, 5.0, 5.0], [768.0, 605.2, 5.0, 5.0], [557.5, 577.8, 5.0, 5.0], [545.5, 582.7, 5.0, 5.0], [512.0, 582.8, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 512.0, 5.0, 5.0], [512.0, 512.0, 5.0, 5.0], [512.0, 547.5, 1.0, 1.0], [514.2, 547.9, 1.0, 1.0], [559.6, 565.9, 5.0, 5.0], [768.0, 593.1, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[512.0, 572.1, 5.0, 5.0], [542.4, 572.1, 5.0, 5.0], [512.0, 560.0, 5.0, 5.0]]

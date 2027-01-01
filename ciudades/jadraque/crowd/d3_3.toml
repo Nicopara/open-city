@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/jadraque/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[943.0, 1022.3], [1022.3, 1022.3], [1022.3, 769.7], [769.7, 769.7], [769.7, 1022.3], [916.6, 1022.3], [908.0, 956.9], [909.8, 951.9], [915.0, 949.5], [919.4, 951.0], [921.9, 954.8], [928.9, 1003.0], [941.6, 1013.8], [943.6, 1016.8]]

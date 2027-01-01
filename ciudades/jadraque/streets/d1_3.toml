@@ -1,0 +1,44 @@
+# Generado por tools/ciudades/jadraque/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d1_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [492.8, 1017.4, 501.1, 1023.0],
+    [452.0, 903.2, 460.3, 908.8],
+    [457.1, 898.4, 460.5, 906.1],
+    [506.3, 899.4, 509.7, 907.1],
+]
+
+[[node]]
+id = "n0"
+at = [454.8, 902.2]
+
+[[node]]
+id = "n1"
+at = [498.3, 1024.0]
+
+[[node]]
+id = "n2"
+at = [512.0, 903.3]
+
+[[street]]
+name = "Calle"
+through = ["n1", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Los Fresnos"
+through = ["n0", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[512.0, 768.0, 5.0, 5.0], [256.0, 768.0, 5.0, 5.0], [256.0, 1024.0, 5.0, 5.0], [492.6, 1024.0, 5.0, 5.0], [449.8, 904.0, 1.0, 1.0], [449.5, 901.9, 1.0, 1.0], [451.0, 898.4, 1.5, 1.5], [454.5, 896.9, 1.5, 1.5], [512.0, 897.9, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 1024.0, 4.0, 4.0], [512.0, 908.6, 5.0, 5.0], [462.4, 907.7, 5.0, 5.0], [503.6, 1024.0, 4.0, 4.0]]

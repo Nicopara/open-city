@@ -110,7 +110,6 @@ solid = [
     { center = [1118.31, 0.44, 166.74], size = [7.16, 6.48, 8.72], yaw_deg = -75.2 },
     { center = [1120.1, 0.6, 173.94], size = [8.5, 6.47, 7.96], yaw_deg = 15.0 },
     { center = [1112.94, -0.5, 146.95], size = [21.04, 5.6, 9.33], yaw_deg = 14.6 },
-    { center = [1055.29, 1.05, 75.46], size = [14.35, 6.76, 28.08], yaw_deg = -67.6 },
     { center = [1040.35, 3.2, 78.63], size = [5.61, 9.41, 5.84], yaw_deg = 22.2 },
     { center = [1071.2, 0.27, 39.19], size = [37.51, 6.67, 5.34], yaw_deg = 68.6 },
     { center = [1078.99, 2.04, 33.09], size = [56.28, 10.76, 11.25], yaw_deg = 75.5 },
@@ -208,6 +207,18 @@ solid = [
     { center = [1124.65, -1.57, 20.28], size = [11.15, 4.37, 12.21], yaw_deg = -90.9 },
     { center = [1146.47, -1.94, 19.27], size = [25.18, 4.57, 7.84], yaw_deg = -1.5 },
     { center = [1162.23, -2.21, 22.45], size = [19.68, 4.42, 6.44], yaw_deg = 105.0 },
+]
+
+[[group]]
+name = "Iglesia de San Mateo Apóstol"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_pozo_de_guadalajara.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [1055.29, 1.05, 75.46], size = [28.08, 6.76, 14.35], yaw_deg = 22.4 },
 ]
 
 # >>> mobiliario

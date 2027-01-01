@@ -61,6 +61,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Fontanar | [fontanar.md](docs/aprendizaje/fontanar.md) | Planta en L (580 m² en caja de 1.122): el tejado a cuatro aguas deja bloques sueltos → tejado que sigue el contorno |
 | Torija | [torija.md](docs/aprendizaje/torija.md) | Castillo de dos partes: filtrar la parte del recinto en el GML (el bucle se queda con la última); torres al máximo del láser |
 | Humanes | [humanes.md](docs/aprendizaje/humanes.md) | «Un giro pasa a 0,70 m del bordillo» → subir el buffer de acera a 1,55 m y regenerar calles, gente y mobiliario |
+| Pozo de Guadalajara | [pozo_de_guadalajara.md](docs/aprendizaje/pozo_de_guadalajara.md) | Con iglesias bajas (< 8 m) hay que bajar las filas de ventanas o flotan sobre el tejado; rejilla ampliada por el este |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

@@ -72,7 +72,6 @@ solid = [
     { center = [533.54, -1.68, 587.83], size = [13.22, 4.64, 6.02], yaw_deg = 161.7 },
     { center = [543.43, 0.18, 596.44], size = [13.33, 9.64, 4.15], yaw_deg = 156.8 },
     { center = [542.27, -1.35, 599.42], size = [2.5, 6.64, 13.34], yaw_deg = -112.1 },
-    { center = [573.0, 0.93, 517.53], size = [28.13, 10.04, 13.61], yaw_deg = 5.1 },
     { center = [529.2, 0.94, 521.69], size = [16.41, 5.54, 7.23], yaw_deg = -112.6 },
     { center = [532.6, 1.53, 512.16], size = [8.2, 6.45, 3.79], yaw_deg = -22.7 },
     { center = [541.36, 1.15, 513.0], size = [8.74, 6.5, 5.6], yaw_deg = -22.5 },
@@ -81,6 +80,18 @@ solid = [
     { center = [520.83, 1.01, 527.07], size = [18.54, 5.77, 7.92], yaw_deg = -22.3 },
     { center = [580.1, -5.91, 670.21], size = [2.36, 3.35, 1.95], yaw_deg = -7.8 },
     { center = [580.69, -6.06, 660.34], size = [9.84, 3.02, 8.09], yaw_deg = -10.3 },
+]
+
+[[group]]
+name = "Iglesia de la Cátedra de San Pedro en Antioquía"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_galapagos.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [573.0, 0.93, 517.53], size = [28.13, 10.04, 13.61], yaw_deg = 5.1 },
 ]
 
 # >>> mobiliario

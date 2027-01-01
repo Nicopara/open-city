@@ -57,6 +57,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Uceda | [uceda.md](docs/aprendizaje/uceda.md) | Si una parte es una torre, su altura es el máximo del MDSnE, no el p50; los huecos del Catastro tumban el tejado inclinado |
 | Horche | [horche.md](docs/aprendizaje/horche.md) | Planta de iglesia irregular: el tejado sigue el contorno; un «giro se sube a la acera» sin calle cerca bloqueó d3_3 |
 | Mondéjar | [mondejar.md](docs/aprendizaje/mondejar.md) | Iglesia en tres partes del Catastro (nave 20 m, torre 40 m, anexo 14 m); σ 10 para 69 m de desnivel |
+| Galápagos | [galapagos.md](docs/aprendizaje/galapagos.md) | Pueblo disperso (21 edificios en 6 cuadrados); ábside curvo → tejado a cuatro aguas, no el que sigue el contorno |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

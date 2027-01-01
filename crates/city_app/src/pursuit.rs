@@ -709,11 +709,13 @@ fn spawn_bar(mut commands: Commands) {
 fn show_bar(
     alert: Res<Alert>,
     escape: Res<Escape>,
+    scope: Option<Res<crate::scope::ScopeView>>,
     mut bar: Query<&mut Visibility, With<ChaseBar>>,
     mut fills: Query<(&Fill, &mut Node)>,
 ) {
     let Ok(mut vis) = bar.single_mut() else { return };
-    let on = alert.0.level > 0 && (escape.met || escape.away > 0.0);
+    let scoped = scope.is_some_and(|s| s.active || s.frame.hide_body);
+    let on = alert.0.level > 0 && (escape.met || escape.away > 0.0) && !scoped;
     vis.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
     for (fill, mut node) in &mut fills {
         let k = if *fill == Fill::Caught { escape.caught } else { escape.away };

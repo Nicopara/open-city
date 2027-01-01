@@ -26,6 +26,34 @@ pub const EYEBOX_DEADZONE_DEG_PER_SEC: f32 = 35.0;
 /// Pausa del retroceso pesado en dos fases.
 pub const HEAVY_DWELL_S: f32 = 0.06;
 pub const HEAVY_BURST_MULT: f32 = 2.2;
+/// Superficie de pantalla que ocupa la lente a máximo zoom (33 %).
+pub const MAX_ZOOM_LENS_AREA: f32 = 0.33;
+/// Daño de la bala de referencia del francotirador (patada y recuperación base).
+pub const SNIPER_DAMAGE_REF: f32 = 72.0;
+/// Ganancia de la patada de mira respecto al disparo de referencia.
+pub const SCOPE_RECOIL_GAIN: f32 = 1.6;
+/// Tiempo extra de recuperación del retroceso por cada vez el daño de referencia.
+pub const SCOPE_RECOIL_RECOVERY_EXTRA: f32 = 0.5;
+
+/// Escala del retroceso según el daño de la bala (referencia 72, acotada 0,25..2,5).
+/// Un daño no finito o no positivo usa la referencia.
+pub fn damage_scale(shot_damage: f32) -> f32 {
+    if !shot_damage.is_finite() || shot_damage <= 0.0 {
+        1.0
+    } else {
+        (shot_damage / SNIPER_DAMAGE_REF).clamp(0.25, 2.5)
+    }
+}
+
+/// Multiplicador de los impulsos del retroceso de la mira para `shot_damage`.
+pub fn recoil_gain(shot_damage: f32) -> f32 {
+    SCOPE_RECOIL_GAIN * damage_scale(shot_damage)
+}
+
+/// Factor de tiempo de los muelles de recuperación del retroceso (1 = base).
+pub fn recoil_recovery(shot_damage: f32) -> f32 {
+    1.0 + SCOPE_RECOIL_RECOVERY_EXTRA * damage_scale(shot_damage)
+}
 
 /// Ajustes de mira de un arma (valores por defecto del francotirador).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -49,6 +77,8 @@ pub struct ScopeSpec {
     pub cross_kick: f32,
     /// (rigidez, amortiguación) del muelle de la cruz roja central.
     pub cross_spring: (f32, f32),
+    /// Daño por bala del arma: escala la patada de la mira y su recuperación.
+    pub shot_damage: f32,
     pub heavy: bool,
     /// Retardo (s) antes de volver a mostrar el cuerpo al salir de la mira.
     pub body_restore_delay: f32,
@@ -59,11 +89,13 @@ impl Default for ScopeSpec {
         Self {
             uses_scope: true,
             variable_zoom: true,
-            wide_fov_deg: 60.0,
-            narrow_fov_deg: 28.0,
+            wide_fov_deg: 50.0,
+            narrow_fov_deg: 22.0,
             ads_fov_deg: 60.0,
             radius_wide: 0.23,
-            radius_narrow: 0.16,
+            // Radio estrecho de referencia a 16:9; en `step` se deriva del área
+            // con `lens_radius_for_area` y `MAX_ZOOM_LENS_AREA`.
+            radius_narrow: 0.432,
             feather: 0.20,
             vignette_strength: 1.0,
             zoom_step: 0.12,
@@ -74,6 +106,7 @@ impl Default for ScopeSpec {
             iris_kick: 0.12,
             cross_kick: 0.75,
             cross_spring: (240.0, 16.0),
+            shot_damage: SNIPER_DAMAGE_REF,
             heavy: false,
             body_restore_delay: 0.0,
         }
@@ -246,6 +279,16 @@ pub fn scope_bezel_radius_normalized(aspect_ratio: f32, inner_radius: f32) -> f3
     (inner_radius * portrait_fit).max(0.05 * portrait_fit) * 1.03
 }
 
+/// Radio normalizado a la altura para que la lente ocupe `area` (fracción de la
+/// superficie de pantalla) con el `portrait_fit` del shader:
+/// `π·(r·portrait_fit)² / aspect = area`, con `portrait_fit = min(1, aspect/0.65)`.
+pub fn lens_radius_for_area(area: f32, aspect_ratio: f32) -> f32 {
+    let aspect = aspect_ratio.max(0.1);
+    let portrait_fit = (aspect / 0.65).min(1.0);
+    let radius_height = (area.max(0.0) * aspect / PI).sqrt();
+    (radius_height / portrait_fit).max(0.05)
+}
+
 /// Paso analítico exacto de un oscilador armónico amortiguado:
 /// `x'' + d·x' + k·(x - target) = 0` (subcrítico, crítico o sobreamortiguado).
 pub fn step_harmonic_spring(
@@ -305,8 +348,9 @@ pub fn trigger_shot_kick(state: &mut ScopeState, spec: &ScopeSpec, random_unit_x
     if !spec.uses_scope {
         return;
     }
-    let kick = spec.iris_kick.max(0.05);
-    let cross_kick = spec.cross_kick.max(0.10);
+    let gain = recoil_gain(spec.shot_damage);
+    let kick = spec.iris_kick.max(0.05) * gain;
+    let cross_kick = spec.cross_kick.max(0.10) * gain;
 
     if spec.heavy {
         let dwell = if HEAVY_DWELL_S > 0.01 { HEAVY_DWELL_S } else { 0.06 };
@@ -321,9 +365,9 @@ pub fn trigger_shot_kick(state: &mut ScopeState, spec: &ScopeSpec, random_unit_x
         state.cross_scale_velocity += cross_kick * 26.0;
         state.zoom_velocity += kick * 25.0;
     } else {
-        state.iris_velocity = (state.iris_velocity + kick * 22.0).clamp(-8.0, 14.0);
-        state.zoom_velocity = (state.zoom_velocity + kick * 15.0).clamp(-5.0, 10.0);
-        state.cross_scale_velocity = (state.cross_scale_velocity + cross_kick * 18.0).clamp(-6.0, 16.0);
+        state.iris_velocity = (state.iris_velocity + kick * 22.0).clamp(-16.0, 28.0);
+        state.zoom_velocity = (state.zoom_velocity + kick * 15.0).clamp(-10.0, 20.0);
+        state.cross_scale_velocity = (state.cross_scale_velocity + cross_kick * 18.0).clamp(-12.0, 26.0);
     }
 
     let recoil_kick_base = if spec.shadow_recoil_kick > 0.0 {
@@ -420,7 +464,9 @@ pub fn step(
         dt,
     );
 
-    // Cruz roja central: ~12 % de sobreimpulso, se asienta en ~0.15 s.
+    // Cruz roja central: ~12 % de sobreimpulso; con más daño tarda más en volver.
+    let recovery = recoil_recovery(spec.shot_damage);
+    let recovery_sq = recovery * recovery;
     let (cross_stiffness, cross_damping) = spec.cross_spring;
     let cross_stiffness = if cross_stiffness > 1.0 { cross_stiffness } else { 240.0 };
     let cross_damping = if cross_damping > 0.1 { cross_damping } else { 16.0 };
@@ -428,8 +474,8 @@ pub fn step(
         &mut state.cross_scale,
         &mut state.cross_scale_velocity,
         1.0,
-        cross_stiffness,
-        cross_damping,
+        cross_stiffness / recovery_sq,
+        cross_damping / recovery,
         dt,
     );
     if (state.cross_scale - 1.0).abs() <= 0.001 && state.cross_scale_velocity.abs() <= 0.005 {
@@ -475,16 +521,16 @@ pub fn step(
         &mut ex,
         &mut evx,
         target_eyebox.x,
-        EYEBOX_SPRING_STIFFNESS,
-        EYEBOX_SPRING_DAMPING,
+        EYEBOX_SPRING_STIFFNESS / recovery_sq,
+        EYEBOX_SPRING_DAMPING / recovery,
         dt,
     );
     step_harmonic_spring(
         &mut ey,
         &mut evy,
         target_eyebox.y,
-        EYEBOX_SPRING_STIFFNESS,
-        EYEBOX_SPRING_DAMPING,
+        EYEBOX_SPRING_STIFFNESS / recovery_sq,
+        EYEBOX_SPRING_DAMPING / recovery,
         dt,
     );
     state.eyebox_offset = Vec2::new(ex, ey);
@@ -510,8 +556,16 @@ pub fn step(
 
     let has_scope = spec.uses_scope;
     let radius_wide = if has_scope { spec.radius_wide } else { 0.23 };
-    let radius_narrow = if has_scope { spec.radius_narrow } else { 0.16 };
-    let inner = radius_wide + (radius_narrow - radius_wide) * state.zoom_norm;
+    // A máximo zoom la lente ocupa siempre MAX_ZOOM_LENS_AREA de la pantalla, sea cual sea el aspecto.
+    let radius_narrow = if has_scope {
+        lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect_ratio)
+    } else {
+        0.16
+    };
+    // El muelle del zoom puede sobreimpulsar un poco; la lente y el FOV efectivos
+    // no salen nunca de [0, 1] (si no, el 33 % de lente y los 22° de FOV se pasan).
+    let zoom_eff = state.zoom_norm.clamp(0.0, 1.0);
+    let inner = radius_wide + (radius_narrow - radius_wide) * zoom_eff;
     let feather = if has_scope { spec.feather } else { 0.20 };
     let outer = inner + feather.max(0.01);
     let strength = if has_scope { spec.vignette_strength } else { 1.0 };
@@ -522,7 +576,7 @@ pub fn step(
         -defocus_mult.max(0.001)
     };
     let target_fov_deg = if has_scope {
-        target_fov(spec, state.zoom_norm)
+        target_fov(spec, zoom_eff)
     } else {
         0.0
     };
@@ -537,7 +591,7 @@ pub fn step(
         signed_defocus,
         iris: state.iris,
         cross_scale: state.cross_scale,
-        zoom_norm: state.zoom_norm,
+        zoom_norm: zoom_eff,
         target_fov_deg,
         hide_body,
     }
@@ -554,9 +608,9 @@ mod tests {
     #[test]
     fn fov_ramps_from_wide_to_narrow() {
         let spec = ScopeSpec::default();
-        assert!((target_fov(&spec, 0.0) - 60.0).abs() < 1e-4);
-        assert!((target_fov(&spec, 0.5) - 44.0).abs() < 1e-4);
-        assert!((target_fov(&spec, 1.0) - 28.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 0.0) - 50.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 0.5) - 36.0).abs() < 1e-4);
+        assert!((target_fov(&spec, 1.0) - 22.0).abs() < 1e-4);
         let bad = ScopeSpec { wide_fov_deg: 0.0, ads_fov_deg: 55.0, ..spec };
         assert_eq!(target_fov(&bad, 0.5), 55.0);
         let clamp_low = ScopeSpec { wide_fov_deg: 2.0, narrow_fov_deg: 1.5, ..spec };
@@ -808,5 +862,138 @@ mod tests {
         let portrait = scope_bezel_radius_normalized(0.5, 0.23);
         assert!(portrait < landscape);
         assert!((portrait - 0.23 * (0.5 / 0.65) * 1.03).abs() < 1e-5);
+    }
+
+    #[test]
+    fn lens_radius_for_area_is_33_percent_at_every_aspect() {
+        for aspect in [16.0 / 9.0, 4.0 / 3.0, 21.0 / 9.0, 0.5] {
+            let r = lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect);
+            let portrait_fit = (aspect / 0.65_f32).min(1.0);
+            let area = PI * (r * portrait_fit) * (r * portrait_fit) / aspect;
+            assert!((area - MAX_ZOOM_LENS_AREA).abs() < 1e-4, "aspecto {aspect}: área {area}");
+        }
+        let r16 = lens_radius_for_area(MAX_ZOOM_LENS_AREA, 16.0 / 9.0);
+        assert!((r16 - 0.432).abs() < 0.002, "radio a 16:9: {r16}");
+        // El bisel del shader sigue cuadrando con el radio máximo.
+        let bezel = scope_bezel_radius_normalized(16.0 / 9.0, r16);
+        assert!((bezel - r16 * 1.03).abs() < 1e-5);
+        assert!(scope_bezel_radius_normalized(4.0 / 3.0, lens_radius_for_area(MAX_ZOOM_LENS_AREA, 4.0 / 3.0)) < bezel);
+    }
+
+    #[test]
+    fn step_uses_area_lens_radius_at_max_zoom() {
+        let spec = ScopeSpec::default();
+        let mut state = ScopeState::initial();
+        state.zoom_target = 1.0;
+        let aspect = 16.0 / 9.0;
+        let mut frame = ScopeFrame::default();
+        for _ in 0..180 {
+            frame = step(&mut state, true, &spec, 0.0, 0.0, aspect, 1.0 / 60.0);
+        }
+        assert!(state.zoom_norm > 0.99, "{}", state.zoom_norm);
+        let expected = lens_radius_for_area(MAX_ZOOM_LENS_AREA, aspect);
+        assert!((frame.inner_radius - expected).abs() < 1e-3, "{} vs {expected}", frame.inner_radius);
+        assert!((frame.outer_radius - (expected + spec.feather)).abs() < 1e-3);
+        assert!((frame.inner_radius - 0.432).abs() < 0.003, "16:9 ≈ 0,432: {}", frame.inner_radius);
+        // A 4:3 el radio baja para conservar el 33 % de esa pantalla.
+        let mut state43 = ScopeState::initial();
+        state43.zoom_target = 1.0;
+        let mut frame43 = ScopeFrame::default();
+        for _ in 0..180 {
+            frame43 = step(&mut state43, true, &spec, 0.0, 0.0, 4.0 / 3.0, 1.0 / 60.0);
+        }
+        let expected43 = lens_radius_for_area(MAX_ZOOM_LENS_AREA, 4.0 / 3.0);
+        assert!((frame43.inner_radius - expected43).abs() < 1e-3, "{} vs {expected43}", frame43.inner_radius);
+        assert!(frame43.inner_radius < frame.inner_radius);
+        // A medio zoom (0,5) la lente está entre el radio amplio y el estrecho.
+        let mut state_half = ScopeState::initial();
+        state_half.zoom_target = 0.5;
+        let mut frame_half = ScopeFrame::default();
+        for _ in 0..180 {
+            frame_half = step(&mut state_half, true, &spec, 0.0, 0.0, aspect, 1.0 / 60.0);
+        }
+        let half = spec.radius_wide + (expected - spec.radius_wide) * state_half.zoom_norm;
+        assert!((frame_half.inner_radius - half).abs() < 1e-3);
+    }
+
+    fn kick_profile(shot_damage: f32) -> (f32, f32, f32, f32, usize) {
+        let spec = ScopeSpec { shot_damage, ..ScopeSpec::default() };
+        let mut state = ScopeState::initial();
+        for _ in 0..120 {
+            tick(&mut state, true, &spec, 1.0 / 60.0);
+        }
+        let (mut peak_cross, mut peak_iris) = (1.0_f32, state.iris);
+        let (mut peak_zoom, mut peak_eyebox) = (0.0_f32, 0.0_f32);
+        trigger_shot_kick(&mut state, &spec, 0.5);
+        let mut last_out = 0usize;
+        for frame in 1..=900 {
+            tick(&mut state, true, &spec, 1.0 / 60.0);
+            peak_cross = peak_cross.max(state.cross_scale);
+            peak_iris = peak_iris.max(state.iris);
+            peak_zoom = peak_zoom.max(state.zoom_norm.abs());
+            peak_eyebox = peak_eyebox.max(state.eyebox_offset.length());
+            if (state.cross_scale - 1.0).abs() > 0.01 {
+                last_out = frame;
+            }
+        }
+        (peak_cross, peak_iris, peak_zoom, peak_eyebox, last_out)
+    }
+
+    #[test]
+    fn shot_recoil_scales_with_damage_and_recovers_slower() {
+        let lo = kick_profile(36.0);
+        let mid = kick_profile(72.0);
+        let hi = kick_profile(144.0);
+        for (name, a, b, c) in [
+            ("cruz", lo.0, mid.0, hi.0),
+            ("iris", lo.1, mid.1, hi.1),
+            ("zoom", lo.2, mid.2, hi.2),
+            ("eyebox", lo.3, mid.3, hi.3),
+        ] {
+            assert!(a < b && b < c, "{name} crece con el daño: {a} < {b} < {c}");
+        }
+        let (a, b, c) = (lo.4, mid.4, hi.4);
+        assert!(a < b && b < c, "recuperación más larga con más daño: {a} < {b} < {c}");
+        // El francotirador por defecto (72) pega más que antes (cruz ~1,47, iris ~1,12).
+        assert!(mid.0 > 1.5, "pico de cruz {}", mid.0);
+        assert!(mid.1 > 1.12, "pico de iris {}", mid.1);
+        assert!(mid.2 > 0.09, "pico de zoom {}", mid.2);
+        assert!(mid.3 > 0.004, "pico de eyebox {}", mid.3);
+    }
+
+    #[test]
+    fn recoil_helpers_sanitize_damage_and_scale_monotonically() {
+        assert_eq!(ScopeSpec::default().shot_damage, SNIPER_DAMAGE_REF);
+        assert_eq!(damage_scale(SNIPER_DAMAGE_REF), 1.0);
+        assert_eq!(damage_scale(0.0), 1.0);
+        assert_eq!(damage_scale(-50.0), 1.0);
+        assert_eq!(damage_scale(f32::NAN), 1.0);
+        assert_eq!(damage_scale(f32::INFINITY), 1.0);
+        assert_eq!(damage_scale(1.0), 0.25);
+        assert_eq!(damage_scale(100_000.0), 2.5);
+        assert!((recoil_gain(36.0) - SCOPE_RECOIL_GAIN * 0.5).abs() < 1e-5);
+        assert!((recoil_recovery(72.0) - 1.5).abs() < 1e-5);
+        assert!((recoil_recovery(144.0) - 2.0).abs() < 1e-5);
+        assert!((recoil_recovery(36.0) - 1.25).abs() < 1e-5);
+        // Un daño inválido no produce NaN ni infinitos en los muelles.
+        for bad in [f32::NAN, f32::INFINITY, 0.0, -10.0] {
+            let spec = ScopeSpec { shot_damage: bad, ..ScopeSpec::default() };
+            let mut state = ScopeState::initial();
+            tick(&mut state, true, &spec, 1.0 / 60.0);
+            trigger_shot_kick(&mut state, &spec, 0.5);
+            for _ in 0..120 {
+                tick(&mut state, true, &spec, 1.0 / 60.0);
+            }
+            assert!(
+                state.cross_scale.is_finite()
+                    && state.iris.is_finite()
+                    && state.zoom_norm.is_finite(),
+                "muelles finitos con daño {bad}"
+            );
+            assert!(
+                state.eyebox_offset.x.is_finite() && state.eyebox_offset.y.is_finite(),
+                "eyebox finito con daño {bad}"
+            );
+        }
     }
 }

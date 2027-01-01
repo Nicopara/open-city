@@ -400,6 +400,144 @@ fn synth_tuning() -> Vec<f32> {
     buf
 }
 
+/// Foley de subir el arma al apuntar: ropa/arma que se alza y un clic metálico pequeño.
+fn synth_ads_up() -> Vec<f32> {
+    let n = secs(0.16);
+    let mut rng = Rng(0xAD50_0001);
+    let (mut cloth_lo, mut cloth_hi) = (OnePole::new(380.0), OnePole::new(2_400.0));
+    let mut click_lp = OnePole::new(3_800.0);
+    let mut click_hp = OnePole::new(1_100.0);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let white = rng.next();
+        let cloth = (cloth_hi.process(white) - cloth_lo.process(white))
+            * (t / 0.028).min(1.0)
+            * (-t * 26.0).exp();
+        let u = t - 0.095;
+        let click_env = if u > 0.0 {
+            (-u * 170.0).exp() * (u / 0.0015).min(1.0)
+        } else {
+            0.0
+        };
+        let hp = white - click_hp.process(white);
+        let click = (hp * 0.9 + click_lp.process(hp) * 0.5) * click_env
+            + (std::f32::consts::TAU * 1_420.0 * u.max(0.0)).sin() * click_env * 0.22;
+        buf.push(cloth * 0.9 + click);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.56);
+    buf
+}
+
+/// Foley de bajar el arma al soltar el apuntado: aire/ropa más grave y un golpe sordo suave.
+fn synth_ads_down() -> Vec<f32> {
+    let n = secs(0.2);
+    let mut rng = Rng(0xAD50_0002);
+    let (mut lo, mut hi) = (OnePole::new(260.0), OnePole::new(1_500.0));
+    let mut thump_lp = OnePole::new(380.0);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let white = rng.next();
+        let cloth = (hi.process(white) - lo.process(white))
+            * (t / 0.035).min(1.0)
+            * (-t * 16.5).exp();
+        let u = t - 0.06;
+        let thump = if u > 0.0 {
+            thump_lp.process(white) * (-u * 75.0).exp() * (u / 0.004).min(1.0)
+        } else {
+            0.0
+        };
+        buf.push(cloth * 0.8 + thump * 1.1);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.5);
+    buf
+}
+
+/// Subir la mirilla del francotirador: golpecito seco, deslizar de lente y clic de encaje.
+fn synth_scope_up() -> Vec<f32> {
+    let n = secs(0.3);
+    let mut rng = Rng(0x5C0F_0001);
+    let mut tap_lp = OnePole::new(1_100.0);
+    let (mut air_lo, mut air_hi) = (OnePole::new(320.0), OnePole::new(2_000.0));
+    let mut click_hp = OnePole::new(1_500.0);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let white = rng.next();
+        let tap = tap_lp.process(white) * (-t * 90.0).exp() * (t * 2_200.0).min(1.0);
+        air_hi.set_cutoff(1_200.0 + 4_800.0 * (-((t - 0.13) / 0.075).powi(2)).exp());
+        let air_env = (t / 0.045).min(1.0) * (-(t - 0.11).max(0.0) * 9.0).exp();
+        let air = (air_hi.process(white) - air_lo.process(white)) * air_env;
+        let u = t - 0.235;
+        let click_env = if u > 0.0 {
+            (-u * 150.0).exp() * (u / 0.0012).min(1.0)
+        } else {
+            0.0
+        };
+        let click = ((white - click_hp.process(white)) * 1.1
+            + (std::f32::consts::TAU * 1_850.0 * u.max(0.0)).sin() * 0.25)
+            * click_env;
+        buf.push(tap * 0.75 + air * 0.95 + click);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.62);
+    buf
+}
+
+/// Cerrar la mirilla: lente que se recoge y un clic/cierre más suave que al abrir.
+fn synth_scope_down() -> Vec<f32> {
+    let n = secs(0.24);
+    let mut rng = Rng(0x5C0F_0002);
+    let (mut air_lo, mut air_hi) = (OnePole::new(260.0), OnePole::new(1_600.0));
+    let mut click_lp = OnePole::new(3_200.0);
+    let mut click_hp = OnePole::new(900.0);
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let white = rng.next();
+        air_hi.set_cutoff(1_000.0 + 2_800.0 * (-((t - 0.07) / 0.06).powi(2)).exp());
+        let air_env = (t / 0.03).min(1.0) * (-(t - 0.06).max(0.0) * 12.0).exp();
+        let air = (air_hi.process(white) - air_lo.process(white)) * air_env;
+        let u = t - 0.155;
+        let click_env = if u > 0.0 {
+            (-u * 135.0).exp() * (u / 0.0015).min(1.0)
+        } else {
+            0.0
+        };
+        let band = (white - click_hp.process(white)) * 0.7 + click_lp.process(white) * 0.45;
+        let click = band * click_env
+            + (std::f32::consts::TAU * 1_180.0 * u.max(0.0)).sin() * click_env * 0.16;
+        buf.push(air * 0.8 + click * 0.85);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.5);
+    buf
+}
+
+/// Trinquete del zoom: clic metálico corto con cuerpo grave muy leve.
+fn synth_scope_tick() -> Vec<f32> {
+    let n = secs(0.026);
+    let mut rng = Rng(0x5C0F_0003);
+    let (mut lo, mut hi) = (OnePole::new(500.0), OnePole::new(3_200.0));
+    let mut buf = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = i as f32 / SAMPLE_RATE as f32;
+        let white = rng.next();
+        let env = (t / 0.0008).min(1.0) * (-t * 135.0).exp();
+        let band = (hi.process(white) - lo.process(white)) * env;
+        let tone = (std::f32::consts::TAU * 1_560.0 * t).sin() * 0.5
+            + (std::f32::consts::TAU * 2_340.0 * t).sin() * 0.25;
+        let body = (std::f32::consts::TAU * 420.0 * t).sin() * (-t * 170.0).exp() * 0.35;
+        buf.push(band * 1.3 + tone * env + body);
+    }
+    fade_ends(&mut buf);
+    normalize(&mut buf, 0.58);
+    buf
+}
+
 /// Sirena: dos tonos que suben y bajan sin cortes, con algo de megafonía. Dos
 /// vaivenes enteros de 1,6 s, así que el bucle no se nota.
 fn synth_siren() -> Vec<f32> {
@@ -793,6 +931,12 @@ pub enum Clip {
     PleadWoman,
     ScreamMan,
     ScreamWoman,
+    // Foley de apuntar (ADS), mirilla del francotirador y zoom.
+    AdsUp,
+    AdsDown,
+    ScopeUp,
+    ScopeDown,
+    ScopeTick,
     /// Rueda de armas: paso de sector, clac metálico de accesorio, denegado.
     WheelTick,
     WheelClack,
@@ -800,7 +944,7 @@ pub enum Clip {
 }
 
 impl Clip {
-    const ALL: [Clip; 41] = [
+    const ALL: [Clip; 46] = [
         Clip::Engine,
         Clip::Ambience,
         Clip::Skid,
@@ -839,6 +983,11 @@ impl Clip {
         Clip::PleadWoman,
         Clip::ScreamMan,
         Clip::ScreamWoman,
+        Clip::AdsUp,
+        Clip::AdsDown,
+        Clip::ScopeUp,
+        Clip::ScopeDown,
+        Clip::ScopeTick,
         Clip::WheelTick,
         Clip::WheelClack,
         Clip::WheelDenied,
@@ -883,6 +1032,11 @@ impl Clip {
             Clip::PleadWoman => synth_voice(PLEAD, true),
             Clip::ScreamMan => synth_voice(SCREAM, false),
             Clip::ScreamWoman => synth_voice(SCREAM, true),
+            Clip::AdsUp => synth_ads_up(),
+            Clip::AdsDown => synth_ads_down(),
+            Clip::ScopeUp => synth_scope_up(),
+            Clip::ScopeDown => synth_scope_down(),
+            Clip::ScopeTick => synth_scope_tick(),
             Clip::WheelTick => synth_wheel_tick(),
             Clip::WheelClack => synth_wheel_clack(),
             Clip::WheelDenied => synth_wheel_denied(),
@@ -919,6 +1073,11 @@ impl Clip {
             Clip::PainMan | Clip::PainWoman => voice_s(PAIN),
             Clip::PleadMan | Clip::PleadWoman => voice_s(PLEAD),
             Clip::ScreamMan | Clip::ScreamWoman => voice_s(SCREAM),
+            Clip::AdsUp => 0.16,
+            Clip::AdsDown => 0.2,
+            Clip::ScopeUp => 0.3,
+            Clip::ScopeDown => 0.24,
+            Clip::ScopeTick => 0.026,
             Clip::WheelTick => 0.07,
             Clip::WheelClack => 0.12,
             Clip::WheelDenied => 0.26,
@@ -1672,6 +1831,38 @@ mod tests {
             assert!(r > 0.015, "{clip:?}: RMS {r}, clip casi mudo");
             assert!(buf.iter().all(|s| s.is_finite()), "{clip:?}: NaN/inf");
         }
+    }
+
+    #[test]
+    fn foley_clips_match_their_windows_and_are_not_silent() {
+        let windows = [
+            (Clip::AdsUp, 0.12, 0.2),
+            (Clip::AdsDown, 0.15, 0.25),
+            (Clip::ScopeUp, 0.25, 0.35),
+            (Clip::ScopeDown, 0.2, 0.3),
+            (Clip::ScopeTick, 0.010, 0.035),
+        ];
+        for (clip, lo, hi) in windows {
+            let dur = clip.duration_s();
+            assert!((lo..=hi).contains(&dur), "{clip:?}: duración {dur} fuera de {lo}..={hi}");
+            let buf = clip.synth();
+            assert_eq!(buf.len(), secs(dur), "{clip:?}: muestras");
+            let (p, r) = (peak(&buf), rms(&buf));
+            assert!(p > 0.4 && p <= 0.95, "{clip:?}: pico {p}");
+            assert!(r > 0.015, "{clip:?}: RMS {r}, casi mudo");
+            assert!(buf.iter().all(|s| s.is_finite()), "{clip:?}: NaN/inf");
+            assert!(buf[0].abs() < 1e-3 && buf[buf.len() - 1].abs() < 1e-3, "{clip:?}: sin fundido");
+        }
+        // Abrir/cerrar y subir/bajar no son el mismo sonido.
+        assert_ne!(Clip::AdsUp.synth(), Clip::AdsDown.synth());
+        assert_ne!(Clip::ScopeUp.synth(), Clip::ScopeDown.synth());
+    }
+
+    #[test]
+    fn silent_bank_has_no_gain() {
+        let bank = SoundBank::silent();
+        assert_eq!(bank.gain(), 0.0);
+        assert_eq!(bank.volume(), (1.0, true));
     }
 
     #[test]

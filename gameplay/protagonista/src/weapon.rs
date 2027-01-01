@@ -46,6 +46,7 @@ use crate::persons::Pedestrian;
 use crate::people::PlayerHurt;
 use crate::persons::RocketboxPed;
 use crate::bullet_marks::Impact;
+use crate::sound::{Clip, SoundBank};
 use city_render::decal::NoMarks;
 use city_render::destruction::{Puff, Scorch, Shockwave};
 use std::collections::HashMap;
@@ -150,7 +151,10 @@ impl WeaponKind {
     /// Reglas puras de la mira: solo el francotirador lleva visor.
     pub fn scope_spec(self) -> Option<city_feel::ScopeSpec> {
         match self {
-            Self::Sniper => Some(city_feel::ScopeSpec::default()),
+            Self::Sniper => Some(city_feel::ScopeSpec {
+                shot_damage: self.bullet_damage().unwrap_or(72.0),
+                ..city_feel::ScopeSpec::default()
+            }),
             _ => None,
         }
     }
@@ -331,9 +335,10 @@ impl WeaponKind {
 /// Arma equipada y estado del agarre que consume el IK en PostUpdate:
 /// objetivos de mano y direcciones en espacio de la raíz visual, con
 /// pesos suavizados de apuntado y de agarre (transición al cambiar).
-/// Muelle del apuntado (peso del arma y transición de cámara).
-pub const AIM_SPRING_HZ: f32 = 5.0;
-pub const AIM_SPRING_DAMPING: f32 = 0.7;
+/// Muelle crítico del apuntado: peso del arma, cámara (FOV, distancia, hombro),
+/// desenfoque y viñeta ADS se mueven con el mismo muelle, sin sobreimpulso.
+pub const AIM_SPRING_HZ: f32 = 2.4;
+pub const AIM_SPRING_DAMPING: f32 = 1.0;
 
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct GripState {
@@ -487,6 +492,72 @@ impl Attachments {
 /// `None` = manos vacías. Se resuelve igual que las teclas 1/2/3/4/5.
 #[derive(Message, Debug, Clone, Copy)]
 pub struct SelectWeapon(pub Option<WeaponKind>);
+
+/// Volumen del foley de subir/bajar el arma al apuntar (sobre el volumen general).
+pub const ADS_UP_VOLUME: f32 = 0.26;
+pub const ADS_DOWN_VOLUME: f32 = 0.22;
+
+/// Clip y volumen del foley de ADS para un cambio de apuntado; el francotirador
+/// tiene el suyo en la mirilla (`scope.rs`), así que aquí no suena.
+pub fn ads_sound(kind: WeaponKind, entering: bool) -> Option<(Clip, f32)> {
+    if kind == WeaponKind::Sniper {
+        return None;
+    }
+    Some(if entering {
+        (Clip::AdsUp, ADS_UP_VOLUME)
+    } else {
+        (Clip::AdsDown, ADS_DOWN_VOLUME)
+    })
+}
+
+/// Cambio de apuntado que debe sonar: solo transiciones reales, en tercera persona
+/// a pie, con el arma en la mano y sin pausa/menú.
+pub fn ads_transition_sound(
+    kind: WeaponKind,
+    prev: bool,
+    now: bool,
+    local_view: bool,
+    has_firearm: bool,
+    modal: bool,
+) -> Option<(Clip, f32)> {
+    if prev == now || !local_view || !has_firearm || modal {
+        return None;
+    }
+    ads_sound(kind, now)
+}
+
+/// Foley de entrar/salir de ADS con armas normales. Corre siempre (también en pausa
+/// o menú) para no dejar transiciones colgadas, pero allí no suena.
+pub fn ads_sounds(
+    aiming: Option<Res<Aiming>>,
+    grip: Option<Res<GripState>>,
+    driving: Option<Res<Driving>>,
+    mode: Option<Res<CameraMode>>,
+    paused: Option<Res<crate::game::Paused>>,
+    menu: Option<Res<crate::game::MenuOpen>>,
+    bank: Option<Res<SoundBank>>,
+    mut commands: Commands,
+    mut prev: Local<bool>,
+) {
+    let (Some(aiming), Some(grip)) = (aiming, grip) else {
+        *prev = false;
+        return;
+    };
+    let mode = mode.map_or(CameraMode::ThirdPerson, |m| *m);
+    let driving_now = driving.as_ref().is_some_and(|d| d.0.is_some());
+    let local_view = mode == CameraMode::ThirdPerson && !driving_now;
+    let has_firearm = !grip.unarmed && !grip.stowed;
+    let modal = crate::game::is_paused(&paused) || menu.as_ref().is_some_and(|m| m.0);
+    let now = aiming.0;
+    if !modal
+        && let Some((clip, volume)) =
+            ads_transition_sound(grip.kind, *prev, now, local_view, has_firearm, modal)
+        && let Some(bank) = bank.as_ref()
+    {
+        bank.play(&mut commands, clip, volume, 1.0);
+    }
+    *prev = if modal || !local_view || !has_firearm { false } else { now };
+}
 
 /// Disparo efectuado: lo consume el módulo de sonido para cada arma.
 #[derive(Message, Debug, Clone, Copy)]
@@ -751,6 +822,7 @@ impl Plugin for WeaponPlugin {
                     .chain()
                     .run_if(crate::game::not_paused),
             )
+            .add_systems(Update, ads_sounds.after(update_aiming))
             // IK de brazos y curl de dedos: después de que la animación
             // escriba los huesos y antes de propagar transformaciones.
             .add_systems(
@@ -2372,20 +2444,24 @@ mod tests {
     }
 
     #[test]
-    fn aiming_follows_a_spring_curve_and_settles() {
+    fn aiming_follows_a_critical_spring_curve_without_overshoot() {
         let dt = 1.0 / 60.0;
         let mut aim = FloatSpring::new(0.0);
-        let mut max = 0.0_f32;
+        let mut prev = 0.0;
         for _ in 0..60 {
-            max = max.max(aim.step(1.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt));
+            let v = aim.step(1.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt);
+            assert!(v >= prev - 1e-6, "sube monótono: {prev} -> {v}");
+            assert!(v <= 1.0 + 1e-5, "crítico sin sobreimpulso: {v}");
+            prev = v;
         }
-        assert!(max > 1.01, "el apuntado se pasa un poco del objetivo: {max}");
-        assert!((aim.value - 1.0).abs() < 0.01, "y se asienta: {}", aim.value);
-        let mut min = 2.0_f32;
+        assert!(prev > 0.99 && (aim.value - 1.0).abs() < 0.01, "y se asienta: {}", aim.value);
+        let mut prev = 1.0;
         for _ in 0..60 {
-            min = min.min(aim.step(0.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt));
+            let v = aim.step(0.0, AIM_SPRING_HZ, AIM_SPRING_DAMPING, dt);
+            assert!(v <= prev + 1e-6, "baja monótono: {prev} -> {v}");
+            assert!(v >= -1e-5, "al soltar tampoco rebota: {v}");
+            prev = v;
         }
-        assert!(min < -0.01, "al soltar también rebota un poco: {min}");
         assert!(aim.value.abs() < 0.01, "y vuelve al reposo: {}", aim.value);
     }
 
@@ -2393,8 +2469,10 @@ mod tests {
     fn sniper_reuses_rifle_mount_and_carries_the_scope() {
         let spec = WeaponKind::Sniper.scope_spec().expect("el francotirador lleva mira");
         assert!(spec.uses_scope && spec.variable_zoom);
-        assert!((spec.wide_fov_deg - 60.0).abs() < 1e-4);
-        assert!((spec.narrow_fov_deg - 28.0).abs() < 1e-4);
+        assert!((spec.wide_fov_deg - 50.0).abs() < 1e-4);
+        assert!((spec.narrow_fov_deg - 22.0).abs() < 1e-4);
+        assert_eq!(spec.shot_damage, 72.0);
+        assert_eq!(spec.shot_damage, WeaponKind::Sniper.bullet_damage().unwrap_or(72.0));
         for kind in [WeaponKind::Launcher, WeaponKind::Rifle, WeaponKind::Pistol] {
             assert!(kind.scope_spec().is_none(), "{kind:?} no lleva visor");
         }
@@ -2419,6 +2497,127 @@ mod tests {
             let at = WeaponKind::Sniper.aimed(0.0, pitch);
             assert!((at.distance(rest) - reach).abs() < 1e-5 && at.x > 0.12);
         }
+    }
+
+    #[test]
+    fn ads_foley_plays_only_on_real_weapon_transitions() {
+        assert_eq!(ads_transition_sound(WeaponKind::Rifle, false, false, true, true, false), None);
+        let (up_clip, up_vol) =
+            ads_transition_sound(WeaponKind::Rifle, false, true, true, true, false).expect("subir");
+        assert_eq!(up_clip, Clip::AdsUp);
+        let (down_clip, down_vol) =
+            ads_transition_sound(WeaponKind::Pistol, true, false, true, true, false).expect("bajar");
+        assert_eq!(down_clip, Clip::AdsDown);
+        assert!((0.2..=0.28).contains(&up_vol) && (0.2..=0.28).contains(&down_vol));
+        assert!(down_vol < up_vol, "bajar el arma suena más suave");
+        // El francotirador suena con la mirilla, no con el foley genérico.
+        assert_eq!(ads_transition_sound(WeaponKind::Sniper, false, true, true, true, false), None);
+        assert_eq!(ads_transition_sound(WeaponKind::Sniper, true, false, true, true, false), None);
+        for (local, firearm, modal) in [(false, true, false), (true, false, false), (true, true, true)] {
+            assert_eq!(
+                ads_transition_sound(WeaponKind::Rifle, false, true, local, firearm, modal),
+                None
+            );
+        }
+    }
+
+    fn ads_app(enabled: bool) -> App {
+        let mut app = App::new();
+        app.add_plugins((
+            MinimalPlugins,
+            bevy::asset::AssetPlugin::default(),
+            bevy::audio::AudioPlugin::default(),
+            crate::sound::SoundPlugin { enabled },
+        ));
+        app.add_systems(Update, ads_sounds);
+        app.insert_resource(Aiming(false));
+        app.insert_resource(Driving::default());
+        app.insert_resource(CameraMode::ThirdPerson);
+        let mut grip = GripState::default();
+        grip.kind = WeaponKind::Rifle;
+        grip.unarmed = false;
+        grip.stowed = false;
+        app.insert_resource(grip);
+        app
+    }
+
+    fn take_sounds(app: &mut App) -> usize {
+        let old: Vec<Entity> = app
+            .world_mut()
+            .query_filtered::<Entity, With<crate::sound::OneShotBaseSpeed>>()
+            .iter(app.world())
+            .collect();
+        for e in &old {
+            app.world_mut().despawn(*e);
+        }
+        old.len()
+    }
+
+    #[test]
+    fn ads_sounds_follow_transitions_and_respect_mute_and_menu() {
+        let mut app = ads_app(true);
+        app.update();
+        app.world_mut().resource_mut::<SoundBank>().set_volume(0.8, false);
+        assert_eq!(take_sounds(&mut app), 0, "sin cambio no suena");
+
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 1, "entrar en ADS suena una vez");
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "mantener apuntado no repite");
+
+        app.world_mut().resource_mut::<Aiming>().0 = false;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 1, "salir de ADS suena una vez");
+
+        // Arma guardada: ni al apuntar ni al sacarla mientras seguía apuntando.
+        app.world_mut().resource_mut::<GripState>().stowed = true;
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "arma guardada no suena");
+        app.world_mut().resource_mut::<GripState>().stowed = false;
+        app.world_mut().resource_mut::<Aiming>().0 = false;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "sin transición real no suena");
+
+        // Silenciado: no suena ahora ni al desmutear con el apuntado ya activo.
+        app.world_mut().resource_mut::<SoundBank>().set_volume(0.8, true);
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "silenciado no suena");
+        app.world_mut().resource_mut::<SoundBank>().set_volume(0.8, false);
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "desmutear no dispara un sonido atrasado");
+
+        // El francotirador no duplica el foley genérico.
+        app.world_mut().resource_mut::<Aiming>().0 = false;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 1, "salir de ADS con rifle");
+        app.world_mut().resource_mut::<GripState>().kind = WeaponKind::Sniper;
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "el francotirador delega en la mirilla");
+
+        // Menú abierto: la transición no suena.
+        app.world_mut().resource_mut::<GripState>().kind = WeaponKind::Rifle;
+        app.world_mut().resource_mut::<Aiming>().0 = false;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 1, "salir de ADS");
+        app.insert_resource(crate::game::MenuOpen(true));
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "con menú abierto no suena");
+        let _ = take_sounds(&mut app);
+    }
+
+    #[test]
+    fn ads_sounds_respect_disabled_bank() {
+        let mut app = ads_app(false);
+        app.update();
+        app.world_mut().resource_mut::<SoundBank>().set_volume(0.8, false);
+        app.world_mut().resource_mut::<Aiming>().0 = true;
+        app.update();
+        assert_eq!(take_sounds(&mut app), 0, "OC_SOUND=0 no suena");
     }
 
     #[test]

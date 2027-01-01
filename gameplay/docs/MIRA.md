@@ -28,12 +28,34 @@ shader WESL), sin CEF.
   persona está bajo la línea de puntería a menos de 60 m (sin pared en medio), dorado
   reservado para un futuro bloqueo de objetivos (`locked`).
 - **Mira de francotirador**: el `WeaponKind::Sniper` (tecla `4`) cambia la mira CS
-  por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 60°→28°
+  por un visor con shader propio (`crates/city_render/src/rifle_scope.wesl`): FOV 50°→22°
   con zoom variable en rueda, iris de resorte, sombra de *eyebox*, retícula negra y cruz
-  roja con retroceso. Mientras el visor está abierto (o cerrándose) la mira CS se oculta
-  (`ReticleState.scoped`), el cuerpo del jugador se oculta y el giro del ratón se escala
-  al FOV. Teclas de arma: `1` lanzamisiles, `2` rifle, `3` pistola, `4` francotirador,
+  roja con retroceso. El iris entra desde fuera de la pantalla hacia dentro (la apertura arranca
+  en 1,30 y se cierra hasta la lente), igual que sale pero al revés. El retroceso escala con el daño de la bala (`ScopeSpec::shot_damage`,
+  72 por defecto): a 72 el impulso de cruz, iris, zoom y *eyebox* sube un 60 % y la cruz y el
+  *eyebox* tardan un 50 % más en asentarse; a 144 el impulso se duplica y la recuperación pasa
+  a 2×, con topes para que el golpe no se recorte (36 < 72 < 144 crecen de forma monótona).
+  El disparo añade además vibración de pantalla y golpe de FOV escalados con el daño
+  (`sniper_shot_feedback`: a 72, trauma 0,44, retroceso 0,072 rad y FOV −3,8°).
+  A máximo zoom la lente ocupa **el 33 % de la superficie de pantalla**
+  (`MAX_ZOOM_LENS_AREA = 0,33`; radio derivado del aspecto con `lens_radius_for_area`, ≈0,432
+  en unidades de altura a 16:9, círculo de ≈933 px de diámetro a 1080p, en vez del 0,16
+  anterior). Mientras el visor está abierto (o cerrándose) se oculta toda la HUD (veto,
+  hora/estrellas, dinero/arma/munición, vida/chaleco/minimapa, velocidad/ayuda, emisora,
+  encargo, barra de persecución y avisos), la mira CS (`ReticleState.scoped`), el cuerpo del
+  jugador y el desenfoque de personaje; al cerrarse del todo la HUD vuelve. El giro del ratón
+  se escala al FOV. Teclas de arma: `1` lanzamisiles, `2` rifle, `3` pistola, `4` francotirador,
   `5` manos vacías.
+
+- **Sonidos de ADS, mirilla y zoom** (procedurales en `gameplay/protagonista/src/sound.rs`,
+  sin assets): al entrar o salir de ADS con un arma normal en tercera persona a pie suena
+  `Clip::AdsUp` / `Clip::AdsDown` (volumen 0,26 / 0,22, solo en transiciones reales; se calla en
+  pausa, menú, conducción, cámara libre y con el arma guardada). El francotirador delega en la
+  mirilla: al abrir `scoped` suena `Clip::ScopeUp` (0,28) y al soltar `Clip::ScopeDown` (0,22),
+  todo por `SoundBank` (respeta M, +/−, `OC_SOUND=0`, tono de hitstop/cámara lenta y filtro de
+  conmoción). Con la mira abierta y zoom variable, cada escalón real de `step_zoom` dispara un
+  `Clip::ScopeTick` (0,16) de trinquete con tono determinista 0,94–1,06, limitado a un tick cada
+  35 ms y como mucho 2 por fotograma; no suena en el tope de zoom, en cadera ni en pausa/menú.
 
 ## Controles y ajustes
 
@@ -73,17 +95,30 @@ su posición 0–7. `crosshair_style`: `dynamic`, `classic_static`, `hybrid`, `d
 - `gameplay/protagonista/src/crosshair.rs`: `CrosshairPlugin`, nodo único centrado con
   `GlobalZIndex(100)`, lectura de `ShotFired`/`BulletHit`/`Punched`, velocidad del
   jugador, objetivo bajo la mira y ajustes; teclas `O`/`N` con `Notice`.
-- `gameplay/sensaciones/src/scope.rs`: reglas puras de la mira: `ScopeSpec`, `ScopeState`,
-  `ScopeFrame`, muelles armónicos exactos, FOV, sensibilidad, zoom, `should_be_scoped`,
-  patada de disparo y pruebas.
+- `gameplay/sensaciones/src/scope.rs`: reglas puras de la mira: `ScopeSpec` (con `shot_damage`),
+  `ScopeState`, `ScopeFrame`, muelles armónicos exactos, FOV, sensibilidad, zoom,
+  `should_be_scoped`, patada de disparo escalada por daño (`damage_scale`, `recoil_gain`,
+  `recoil_recovery`), `MAX_ZOOM_LENS_AREA` y `lens_radius_for_area(area, aspect)` (radio que
+  conserva la fracción de área con el `portrait_fit = min(1, aspect/0.65)` del shader) y pruebas.
 - `crates/city_render/src/rifle_scope.rs` + `rifle_scope.wesl`: componente
   `RifleScope` (`FullscreenMaterial`) con uniforms `a/b/c` y el shader de bisel,
   iris, lente, retícula y cruz roja; va después de `FeelPostFx` y antes de
   `tonemapping`, con modo `lite` en calidad Baja.
 - `gameplay/protagonista/src/scope.rs`: `ScopePlugin` (`ScopeView`, `update_scope` antes de
   `player::third_person_camera` y después de `weapon::update_aiming`, `sync_scope` en
-  PostUpdate que cuelga/quita `RifleScope` de la cámara). Reinicio duro al cambiar de
-  arma o salir de la vista local.
+  PostUpdate que cuelga/quita `RifleScope` de la cámara, y `hide_hud_when_scoped` que oculta las
+  raíces `HudRoot` mientras `active || frame.hide_body` y las restaura al cerrar del todo).
+  Reinicio duro al cambiar de arma o salir de la vista local. Dispara los sonidos de abrir/cerrar
+  mirilla y el trinquete de zoom (`scope_transition_sound`, `zoom_tick_plan`, `zoom_tick_speed`)
+  con el limitador en `ScopeView`.
+- `gameplay/protagonista/src/weapon.rs`: `ads_sounds` dispara `AdsUp`/`AdsDown` al cambiar
+  `Aiming.0` con arma normal en tercera persona a pie (el francotirador delega en la mirilla).
+- `gameplay/protagonista/src/sound.rs`: clips `AdsUp`, `AdsDown`, `ScopeUp`, `ScopeDown` y
+  `ScopeTick` en `Clip`/`Clip::ALL`, sintetizados en código como el resto.
+- `crates/city_app/src/hud.rs`: marca con `HudRoot` las raíces estáticas de la HUD (velo de
+  daño, hora/estrellas, dinero/arma/munición, vida/chaleco/minimapa, velocidad/ayuda); los hijos
+  quedan ocultos con la raíz. La HUD dinámica añade `!scoped` en sus condiciones de visibilidad
+  (`radio.rs` panel, `missions.rs` texto, `pursuit.rs` barra y `show_notices` de `player.rs`).
 - `crates/city_app/src/menu.rs` y `menu_view.rs`: filas de Ajustes para color, borde y
   comportamiento; `settings.rs` las guarda en `ajustes.json`.
 - `crates/city_app/src/prueba_crosshair.rs`: prueba visual automática.
@@ -100,9 +135,9 @@ OC_PRUEBA=scope OC_TITULO=0 ./target/release/open-city
 La prueba en juego real deja `logs/crosshair.txt` y capturas `logs/crosshair-*.png`:
 oculta en cadera, apuntando en reposo, ráfaga con el hueco abierto, recuperación,
 acierto desde cadera, acierto a la cabeza apuntando y cámara libre tapándola.
-`OC_PRUEBA=scope` recorre la mira del francotirador (abrir/cerrar, zoom con rueda,
-disparo), oculta la mira CS mientras el visor está abierto y guarda `logs/scope.txt`,
-`logs/scope-*.png` y `logs/showcase-*.png`.
+`OC_PRUEBA=scope` recorre la mira del francotirador (abrir/cerrar, zoom con rueda, lente al
+33 % de la pantalla, HUD oculta con el visor abierto y restaurada al cerrar, patada de disparo) y
+guarda `logs/scope.txt`, `logs/scope-*.png` y `logs/showcase-*.png`.
 
 El francotirador se compra en la armería (`900 $` con 15 balas; `10 balas de
 francotirador` por `150 $`) y las partidas antiguas de 3 huecos se cargan con el

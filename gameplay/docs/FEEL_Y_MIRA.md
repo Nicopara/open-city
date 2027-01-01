@@ -14,17 +14,20 @@ Documentos hermanos, con más detalle de integración: [`FEEL.md`](FEEL.md) y
 
 | Pieza | Crate / archivos | Dependencias | Responsabilidad |
 | --- | --- | --- | --- |
-| Núcleo de game feel | `gameplay/sensaciones` | Solo `glam` | `FeelRuntime`: trauma², hitstop, cámara lenta, tono de audio, muelles, curvas, feedbacks temporizados, haptics y ondas de choque; `DriveCamera`: cámara de acción de conducción |
+| Núcleo de game feel | `gameplay/sensaciones` | Solo `glam` | `FeelRuntime`: trauma², hitstop, cámara lenta, tono de audio, muelles, curvas, feedbacks temporizados, haptics y ondas de choque; `DriveCamera`: cámara de acción de conducción (freno suave, FOV lento y retraso longitudinal) |
+| Aceleración con compromiso | `crates/city_physics/src/character.rs`, `gameplay/protagonista/src/player.rs` | Avian/Tnua, Bevy | `MoveBlend { run, crouch }`, `speed_scale_blended`, `Sprint` (armado/compromiso/rampa) y FOV crítico lento |
 | Adaptador Bevy de Feel | `gameplay/protagonista/src/feel.rs`, `player.rs` | Bevy, Avian, `city_feel` | `FeelPlugin`, `Feel`, colección de eventos del juego, cámara (a pie, ADS y cámara de acción al conducir), post-FX, sonido, vibración y prueba `OC_PRUEBA=feel` |
 | Post-FX de Feel | `crates/city_render/src/feel_postfx.{rs,wesl}` | `FullscreenMaterial` de Bevy | Shader de blur radial, aberración cromática, viñeta, flash y arco direccional |
+| Desenfoque del personaje al apuntar | `crates/city_render/src/character_blur.{rs,wesl}` | Pase de render propio | `CharacterBlur` + textura de máscara: blur en espiral áurea con desaturado/oscurizado proporcional |
+| Cámara de máscara y control del desenfoque | `gameplay/protagonista/src/ads_blur.rs` | Bevy, `city_render` | `AdsMaskCamera` (capa 1, media resolución), `CharacterBlurMask`, capas/materiales del jugador y `step_ads_blur` regido por `aim_weight` |
 | Núcleo de la mira | `gameplay/mira` | Ninguna | Formas, paleta, apertura dinámica, hitmarker, resolución y síntesis del tick |
 | Shader de la mira | `crates/city_render/src/reticle.{rs,wesl}` | `UiMaterial` de Bevy | `ReticleMaterial` + SDF WESL para cruz, punto, formas, borde e hitmarker |
 | Adaptador Bevy de la mira | `gameplay/protagonista/src/crosshair.rs` | Bevy, Avian, `city_crosshair`, `city_render` | `CrosshairPlugin`: nodo UI único, visibilidad ADS, objetivos, hitmarker, tick, ajustes y teclas `O`/`N` |
 | Ajustes y menú | `crates/city_app/src/settings.rs`, `menu.rs`, `menu_view.rs` | Bevy | Filas de Ajustes y persistencia en `ajustes.json` |
 | Prueba en juego de la mira | `crates/city_app/src/prueba_crosshair.rs` | Bevy | `OC_PRUEBA=crosshair`: comprueba el shader real y deja capturas/log |
-| Núcleo de la mira del francotirador | `gameplay/sensaciones/src/scope.rs` | Solo `glam` | `ScopeSpec`, `ScopeState`, `ScopeFrame`, muelles armónicos, FOV/zoom/sensibilidad, `should_be_scoped` y patada de disparo |
+| Núcleo de la mira del francotirador | `gameplay/sensaciones/src/scope.rs` | Solo `glam` | `ScopeSpec`, `ScopeState`, `ScopeFrame`, muelles armónicos, FOV/zoom/sensibilidad, `should_be_scoped`, patada de disparo, lente al 33 % (`MAX_ZOOM_LENS_AREA`, `lens_radius_for_area`) |
 | Shader del visor | `crates/city_render/src/rifle_scope.{rs,wesl}` | `FullscreenMaterial` de Bevy | `RifleScope` (uniforms `a/b/c`), bisel, iris, lente, retícula y cruz roja; modo `lite` en calidad Baja |
-| Plugin de la mira del francotirador | `gameplay/protagonista/src/scope.rs` | Bevy, `city_feel`, `city_render` | `ScopePlugin`, `ScopeView`, `update_scope` y `sync_scope` |
+| Plugin de la mira del francotirador | `gameplay/protagonista/src/scope.rs` | Bevy, `city_feel`, `city_render` | `ScopePlugin`, `ScopeView`, `update_scope`, `sync_scope`, `HudRoot` y `hide_hud_when_scoped` |
 | Prueba del francotirador | `crates/city_app/src/prueba_scope.rs` | Bevy | `OC_PRUEBA=scope`: abrir/cerrar mira, zoom con rueda, disparo, viñetas y capturas |
 
 Idea clave: **ningún núcleo puro conoce Bevy, el reloj del sistema, ficheros ni variables de
@@ -112,7 +115,9 @@ cuenta. `unscaled_dt` se limita internamente a `0.05 s` para evitar saltos enorm
 - **`FloatSpring`** (`spring.rs`): muelle con `value` y `velocity`; resuelve las tres ramas
   (subamortiguado, crítico, sobreamortiguado) con fórmulas exactas y `dt` limitado a `0.05`.
   Tiene `reset`, `set`, `impulse` y `step_value` estático. Se usa en el apuntado del arma y de la
-  cámara (`AIM_SPRING_HZ = 5.0`, `AIM_SPRING_DAMPING = 0.7`) y en la verificación de FPS.
+  cámara (`AIM_SPRING_HZ = 2.4`, `AIM_SPRING_DAMPING = 1.0`, crítico sin sobreimpulso), en el FOV
+  (`FOV_SPRING_HZ/DAMPING` son esas mismas constantes), en el FOV de agacharse
+  (`CROUCH_FOV_SPRING_HZ = 1.8`, amortiguación `1.0`, crítico) y en la verificación de FPS.
 - **Curvas** (`curves.rs`): 14 curvas analíticas (`FovKick`, `RadialKick`, `UpwardsKick`,
   `RadialBlur`, `OvershootSnap`, `PunchDecay`, `AnticipationDip`, `DoublePulse`, `HitStopFreeze`,
   `RecoilKick`, `EaseOutExpo`, `SineBell`, `ConcussionMuffle`, `SpringDamped`) más
@@ -134,8 +139,13 @@ cuenta. `unscaled_dt` se limita internamente a `0.05 s` para evitar saltos enorm
 - **Cámara de acción al conducir** (`drive_cam.rs`): `DriveCamera::step(&DriveCamInput) ->
   DriveCamFrame` con muelles `FloatSpring`. Sin Bevy ni estado global. Modela seguimiento con
   inercia (yaw con retardo y mirada sesgada en curva/derrape), FOV por velocidad + aceleración +
-  nitro que se cierra al frenar, frenada de servicio que acerca la cámara al coche y endurece el
-  seguimiento (no con freno de mano ni en marcha atrás), altura/lateral/roll acotados y pulso breve
+  nitro que se cierra al frenar (muelles lentos: subida `1,5 Hz`, bajada `1,8 Hz`, amortiguación
+  `1,0`, también para el tirón de marcha), frenada de servicio que acerca la cámara al coche y
+  endurece el seguimiento (no con freno de mano ni en marcha atrás; peso en muelle `1,2 Hz`/`0,95`,
+  `follow_hz` con `0,6·brake_v` y tope `3,2`, distancia `2,2 Hz`/`0,9` en ambos sentidos, ~1 s sin
+  sobreimpulso), retraso longitudinal al acelerar (`DriveCamFrame::lag_m`, muelle `1,3 Hz`/`0,9`,
+  `0..LAG_MAX_M = 1,4 m`, objetivo `LAG_MAX_M·clamp(gain·accel_ms2/8,0,1)` solo con aceleración
+  positiva, reset en primer fotograma/salto grande), altura/lateral/roll acotados y pulso breve
   de vibración y FOV al cambiar de marcha (escalado por RPM/carga). La intensidad se elige con
   `DriveCamIntensity` (`Soft`, `Normal`, `Marked`) y las vibraciones respetan `shake_enabled`.
   El **rumor de alta velocidad** usa la envolvente `speed_rumble_envelope` (expuesta en
@@ -428,20 +438,32 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   `rifle` de Quaternius con poses/grips calcados del rifle. Dispersión base 0,04°, sonido propio
   `Clip::Sniper`, icono `assets/ui/sniper.png`, 4 huecos en `Ammo` (compatibilidad al leer saves de
   3 huecos, con el francotirador vacío) y compra en la armería (900 $ con 15 balas; 150 $ por 10).
-  `WeaponKind::scope_spec()` devuelve `Some(ScopeSpec::default())` solo para el francotirador.
-- **Reglas puras** (`city_feel::scope`, 13 tests): `ScopeSpec` (FOV amplio 60°, estrecho 28°,
-  radios 0,23/0,16, pluma 0,20, viñeta 1,0, paso de zoom 0,12, kick de iris 0,12, kick de cruz
-  0,75, muelle de cruz 240/16, `heavy=false`), `ScopeState` (iris, opacidad de viñeta, zoom,
-  escala de cruz, *eyebox* y muelles) y `ScopeFrame` (estado visible, radios, opacidad, eyebox,
-  defocus, iris, escala de cruz, `zoom_norm`, `target_fov_deg`, `hide_body`). Funciones:
-  `step_harmonic_spring` (analítica exacta), `exp_interp_to`, `target_fov`, `step_zoom`,
+  `WeaponKind::scope_spec()` devuelve `Some(ScopeSpec { shot_damage: bullet_damage().unwrap_or(72.0),
+  ..Default::default() })` solo para el francotirador: el daño del arma escala la patada.
+- **Reglas puras** (`city_feel::scope`, 17 tests): `ScopeSpec` (FOV amplio 50°, estrecho 22°,
+  radios 0,23/0,432, pluma 0,20, viñeta 1,0, paso de zoom 0,12, kick de iris 0,12, kick de cruz
+  0,75, muelle de cruz 240/16, `shot_damage = 72`, `heavy=false`), `ScopeState` (iris, opacidad de
+  viñeta, zoom, escala de cruz, *eyebox* y muelles) y `ScopeFrame` (estado visible, radios,
+  opacidad, eyebox, defocus, iris, escala de cruz, `zoom_norm`, `target_fov_deg`, `hide_body`).
+  Funciones: `step_harmonic_spring` (analítica exacta), `exp_interp_to`, `target_fov`, `step_zoom`,
   `look_sensitivity_scale` (`tan(cur/2)/tan(ref/2)` acotado), `should_be_scoped`,
-  `trigger_shot_kick` y `step_scope`. `ScopeView.active` es la condición lógica de apuntado;
+  `trigger_shot_kick`, `step_scope`, `MAX_ZOOM_LENS_AREA = 0,33` y
+  `lens_radius_for_area(area, aspect)`: a máximo zoom la lente ocupa el 33 % de la superficie de
+  pantalla en cualquier aspecto (radio `r` con `π·(r·portrait_fit)²/aspect = area`, ≈0,432 a 16:9,
+  ≈0,374 a 4:3, ≈0,495 a 21:9). `ScopeView.active` es la condición lógica de apuntado;
   `ScopeView.frame.active` es que el visor esté visible (aún cerrándose).
+- **Retroceso escalado con el daño**: `damage_scale(d) = clamp(d/72, 0,25, 2,5)` (1 si `d` no es
+  finito o ≤ 0), `recoil_gain(d) = 1,6 · damage_scale` y
+  `recoil_recovery(d) = 1 + 0,5 · damage_scale`. `trigger_shot_kick` multiplica los impulsos de
+  iris, zoom, cruz y *eyebox* por `recoil_gain` (topes de velocidad subidos para no recortar el
+  golpe) y `step_scope` alarga los muelles de la cruz (`rigidez/f²`, `amortiguación/f`) y del
+  *eyebox* por `recoil_recovery` (a 72: impulso 1,6× y recuperación 1,5×; a 144: 3,2× y 2,0×; la
+  apertura y el zoom normales no se hacen más lentos).
 - **Shader y material** (`city_render/src/rifle_scope.{rs,wesl}`): `RifleScope` es un
   `FullscreenMaterial` con uniforms `a = (center.x, center.y, aspect, inner_radius)`,
   `b = (outer_radius, vignette_opacity, eyebox_x, eyebox_y)` y
-  `c = (signed_defocus, iris, cross_scale, lite)`. Dibuja bisel negro, pupila/iris con resorte,
+  `c = (signed_defocus, iris, cross_scale, lite)`. Dibuja bisel negro, pupila/iris con resorte
+  (entra desde fuera de la pantalla cerrando hasta la lente, igual que sale pero al revés),
   tubo, lente con distorsión y aberración cromática, retícula negra dinámica y cruz roja central;
   se ordena después de `FeelPostFx` y antes de `tonemapping`. En calidad Baja usa el modo `lite`
   (menos muestras de blur).
@@ -449,22 +471,45 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   `CameraMode`, menú/pausa y la rueda; con el francotirador apuntando en tercera persona a pie
   activa `ScopeView`, aplica la rueda al zoom variable (9 pasos de 0,12 hasta 1,0), dispara la
   patada con `ShotFired` y avanza los muelles. `update_scope` va después de `weapon::update_aiming`
-  y antes de `player::third_person_camera`; `sync_scope` (PostUpdate) cuelga o quita `RifleScope`
-  de la `MainCamera`. Al cambiar de arma o salir de la vista local hace un reset duro.
+  y antes de `player::third_person_camera`; `sync_scope` (PostUpdate) actualiza `RifleScope` in
+  situ mientras la mira está abierta (solo lo inserta si falta o lo quita al cerrarse, sin
+  reinsertarlo cada fotograma de zoom). Al cambiar de arma o salir de la vista local hace un
+  reset duro.
 - **Cámara y cuerpo** (`player.rs`): con `ScopeView.active` el FOV de la cámara pasa a
-  `ScopeView.target_fov_rad`, la distancia es 2,2 y el hombro (0,75, 0,35); el giro del ratón se
+  `ScopeView.target_fov_rad` (50°→22°), la distancia es 1,8 y el hombro izquierdo/arriba
+  (−0,75, 0,525); el giro del ratón se
   multiplica por `look_sensitivity_scale(fov, wide_fov)`; la rueda no toca el zoom de cadera; y
   `frame.hide_body` oculta `PlayerVisualRoot` mientras el iris siga abierto. La mira CS se oculta
-  con `ScopeView.active || frame.active` y la viñeta ADS de Feel se anula mientras `ScopeView.active`.
+  con `ScopeView.active || frame.active`, la viñeta ADS de Feel (0,28) se anula mientras
+  `ScopeView.active` y el desenfoque de personaje también. La `MainCamera` ve las capas 0 y 1.
+- **HUD oculta con la mira abierta**: `gameplay/protagonista/src/scope.rs` define el marcador
+  `HudRoot` y `hide_hud_when_scoped` (PostUpdate): las raíces estáticas que marca
+  `crates/city_app/src/hud.rs` (velo de daño, hora/estrellas, dinero/arma/munición,
+  vida/chaleco/minimapa, velocidad/ayuda) pasan a `Visibility::Hidden` mientras
+  `ScopeView.active || frame.hide_body` y vuelven a `Inherited` cuando el visor se cierra del
+  todo. La HUD dinámica añade `!scoped` (misma condición) en `radio.rs::show_panel`,
+  `missions.rs::show`, `pursuit.rs::show_bar` y `player.rs::show_notices`; la mira CS ya se
+  oculta con `ScopeView.active || frame.active`. `OC_PRUEBA=scope` comprueba que las raíces
+  `HudRoot` están todas ocultas con la mira abierta y restauradas al cerrar.
 
 ## 3. Cómo se conectan Feel y la mira
 
-- **Apuntado (ADS)**: `weapon.rs` y `player.rs` mueven el peso del arma y la transición de cámara
-  (FOV, distancia, hombro) con `city_feel::FloatSpring` a 5 Hz y amortiguación 0.7. `Aiming.0` es
-  la señal que enciende la mira y el apuntado de la cámara a la vez.
+- **Apuntado (ADS)**: `weapon.rs` y `player.rs` mueven el peso del arma, la cámara (FOV,
+  distancia y hombro), el desenfoque y la viñeta con el mismo `FloatSpring` crítico
+  (`AIM_SPRING_HZ = 2.4`, `AIM_SPRING_DAMPING = 1.0`; `FOV_SPRING_HZ/DAMPING` son alias de esas
+  constantes): una sola transición suave y monótona, sin escalones ni sobreimpulso. La cámara ADS
+  normal pasa a distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525) y FOV 0,68 rad (~39°); el
+  lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado (−0,85, 0,18). El zoom de la mira
+  conserva sus muelles propios. `Aiming.0` es la señal que enciende la mira y el apuntado de
+  la cámara a la vez. En tercera persona el personaje se ve desenfocado mientras apunta
+  (`CharacterBlur`, ver el bloque de desenfoque más abajo).
 - **Disparos y aciertos**: un `ShotFired` abre el hueco de la mira y, a la vez, dispara el cue de
-  Feel (retroceso, sacudida, FOV, haptics). Un `BulletHit` sobre una persona alimenta el hitstop
-  breve de Feel y el hitmarker/tick de la mira; no se pisan porque cada uno lee su propio mensaje.
+  Feel (retroceso, sacudida, FOV, haptics). En el francotirador, `sniper_shot_feedback(damage)`
+  escala trauma, retroceso de cámara y FOV con el daño de la bala (referencia 72: 0,44, 0,072 rad
+  y −3,8°; dispersión lateral por `sniper_damage_scale`), y `WeaponKind::scope_spec()` pasa ese
+  mismo daño a `ScopeSpec::shot_damage` para escalar la patada de la mira. Un `BulletHit` sobre
+  una persona alimenta el hitstop breve de Feel y el hitmarker/tick de la mira; no se pisan
+  porque cada uno lee su propio mensaje.
   El criterio de "persona" para el hitmarker es el mismo tipo de entidad que usa el juego para
   daño a peatones (`Pedestrian`/`RocketboxPed`).
 - **Audio compartido**: el tick de la mira pasa por `SoundBank` y usa los mismos getters que Feel
@@ -473,24 +518,49 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   apagado, y se aclara al recuperarse.
 - **Ajustes y pausa**: el menú pausa el juego y oculta la mira; los ajustes de la mira
   (`settings.rs`) se guardan junto al resto en `ajustes.json`, sin tocar la configuración de Feel.
-- **Viñeta ADS**: `GripState::aim_weight()` (muelle 5 Hz/0,7) alimenta
-  `FeelRuntime::set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,14`; se desvanece sola al
+- **Viñeta ADS**: `GripState::aim_weight()` (muelle 2,4 Hz/1,0) alimenta
+  `FeelRuntime::set_ads_hold_modulation` con `ADS_VIGNETTE_STRENGTH = 0,28`; se desvanece sola al
   soltar y se anula mientras `ScopeView.active` está activo. `step_feel` corre después de
   `weapon::update_aiming` y `scope::update_scope`.
 - **Viñeta de agachado**: `player::Crouching { on, weight }` (C a pie; 1,2 m/s, sin salto,
   cámara −0,45 m, clip `crouch`, se levanta al conducir o salir de tercera persona) →
   `sync_stance_vignette` (después de `player::step_crouch`) escribe
   `StanceVignette(weight * CROUCH_VIGNETTE)` con `CROUCH_VIGNETTE = 0,08` →
-  `FeelRuntime::set_stance_vignette`, que se suma a las demás viñetas.
-- **FOV dinámico a pie**: `speed_fov_boost_rad` (0 por debajo de 1,8 m/s, smoothstep hasta +8° a
-  5,0 m/s, solo horizontal) se suma al FOV base en `third_person_camera` si no se apunta ni se usa
-  la mira; el muelle de FOV lo suaviza. Conducir no cambia.
+  `FeelRuntime::set_stance_vignette`, que se suma a las demás viñetas. `step_crouch` suaviza el
+  peso a 6 Hz (~0,4 s) y lo escribe en `MoveBlend.crouch`.
+- **Viñeta de velocidad en coche**: `driving_speed_vignette(speed_ms, max_speed_ms)` en
+  `collect_driving_cues` (0 por debajo del 35 % de la velocidad máxima, smoothstep hasta 0,38 al
+  95 %; escala con la máxima: misma fracción da la misma viñeta y a igualdad de km/h un coche más
+  rápido da menos). Se suaviza a 2,5 Hz (`DrivingCueTimers`) y se pasa cada fotograma a
+  `FeelRuntime::set_speed_vignette`; sin coche baja a 0 y se suma a las demás viñetas.
+- **FOV dinámico a pie**: `speed_fov_boost_rad(speed_ms, base_fov_rad)` (0 por debajo de 1,8 m/s,
+  smoothstep hasta `FOV_SPEED_BOOST_RAD` a 5,0 m/s, solo horizontal; escala con el FOV base:
+  8° a 60°, 12° a 90°, factor acotado 0,5..=2×) se suma al FOV base en `third_person_camera` si
+  no se apunta ni se usa la mira. El FOV base sale del ajuste `Settings.fov` (60..=110° en pasos
+  de 5°, por defecto 60°, Ajustes → Campo de visión (FOV), clave `"fov"` y `OC_FOV`). El muelle
+  crítico (`FOV_SPRING_HZ = 2,4`, amortiguación `1,0`, sin rebote) lo suaviza. Agacharse añade
+  un offset propio (`crouch_fov_offset_rad`, −4° a 60° escalado con el FOV base) con su muelle
+  crítico (`CROUCH_FOV_SPRING_HZ = 1,8`, amortiguación `1,0`) antes del muelle final de FOV y
+  fuera del visor de la mira. Conducir no cambia (`DriveCamera` y la clásica mantienen su FOV).
+- **Sprint con compromiso**: `Sprint` (armado `0,18 s`, compromiso `0,28 s`, subida `0,55 s`,
+  bajada `0,45 s`, smoothstep) escribe su peso en `MoveBlend.run`; `city_physics::character`
+  mezcla con `speed_scale_blended` (`lerp(andar, correr, smoothstep(run))` y luego agachado). Se
+  cancela al soltar movimiento, agacharse, apuntar, conducir o salir de tercera persona.
+- **Desenfoque del personaje al apuntar**: `crates/city_render/src/character_blur.{rs,wesl}`
+  (nodo de post-proceso tras `FeelPostFx` y antes de `tonemapping`, `CharacterBlur` en la cámara,
+  máscara de silueta, espiral áurea de 4/8/12 taps según calidad Baja/Media/Alta, radio 10/12/14 px
+  a 1080p y desaturado/oscurizado proporcional a `strength`) + `gameplay/protagonista/src/ads_blur.rs`
+  (`AdsMaskCamera` en capa 1 a media resolución que copia `Transform`/`Projection` de la
+  `MainCamera`, `CharacterBlurMask`, capas 0/1 y materiales forward de las mallas del jugador y
+  `step_ads_blur` con `blur_strength` = `aim_weight` salvo francotirador/mira/conducción/cadera;
+  a fuerza ≤ 0,01 se quita el componente y la máscara queda inactiva).
 - **Blur radial al aterrizar**: en `collect_driving_cues`, `harsh = ((impact − 3,5) / 8,5).clamp(0,1)`
   con `impact = (-min_vy).clamp(1,5, 12,0)` lanza un `RadialBlur` de `0,30 · harsh` durante 0,3 s
   (0 en aterrizajes suaves, 0,30 al máximo), si `Sacudida` y Feel están activos.
 - **Pruebas independientes**: `OC_PRUEBA=feel`, `OC_PRUEBA=crosshair` y `OC_PRUEBA=scope` se pueden
   ejecutar por separado; dejan log y capturas en `logs/` (la de `scope` incluye
-  `logs/showcase-*.png` de mira, ADS, agachado y blur de aterrizaje).
+  `logs/showcase-*.png` de mira, ADS, agachado y blur de aterrizaje; la de `crosshair` deja cadera
+  nítida y ADS con el personaje desenfocado).
 
 ---
 
@@ -498,9 +568,11 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
 
 | Qué | Dónde |
 | --- | --- |
-| Núcleo puro de Feel | `gameplay/sensaciones/src/{lib,runtime,spring,curves,feedbacks,haptics,blast,drive_cam}.rs` |
+| Núcleo puro de Feel | `gameplay/sensaciones/src/{lib,runtime,spring,curves,feedbacks,haptics,blast,drive_cam,scope}.rs` |
 | Documentación de Feel | `FEEL.md` |
-| Integración Bevy de Feel | `gameplay/protagonista/src/feel.rs`, `crates/city_render/src/feel_postfx.{rs,wesl}` |
+| Integración Bevy de Feel | `gameplay/protagonista/src/feel.rs`, `player.rs`, `crates/city_render/src/feel_postfx.{rs,wesl}` |
+| Desenfoque del personaje | `crates/city_render/src/character_blur.{rs,wesl}`, `gameplay/protagonista/src/ads_blur.rs` |
+| Movimiento con `MoveBlend` | `crates/city_physics/src/character.rs`, `gameplay/protagonista/src/player.rs` |
 | Núcleo puro de la mira | `gameplay/mira/src/{lib,style,colors,spread,resolve,hit,tests}.rs` |
 | Documentación de la mira | `MIRA.md` |
 | Shader de la mira | `crates/city_render/src/reticle.{rs,wesl}` |
@@ -512,6 +584,6 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
 | Prueba del francotirador | `crates/city_app/src/prueba_scope.rs` |
 | Ajustes | `crates/city_app/src/settings.rs`, `ajustes.json` (`camara_accion`, `camara_accion_intensidad`) |
 
-Verificación global del workspace (en la rama de la mira): `cargo test --release --workspace
---locked` pasa con 52 suites; `OC_PRUEBA=feel OC_TITULO=0`, `OC_PRUEBA=crosshair OC_TITULO=0` y
+Verificación global del workspace (en la rama new-feel-fixes): `cargo test --release --workspace
+--locked` en verde; `OC_PRUEBA=feel OC_TITULO=0`, `OC_PRUEBA=crosshair OC_TITULO=0` y
 `OC_PRUEBA=scope OC_TITULO=0` terminan con `RESULTADO: 0 fallos`.

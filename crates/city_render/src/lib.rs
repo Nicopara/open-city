@@ -35,6 +35,7 @@ pub mod reticle;
 pub mod speed_blur;
 pub mod feel_postfx;
 pub mod rifle_scope;
+pub mod character_blur;
 pub(crate) mod shape;
 pub mod territory;
 pub mod water;
@@ -74,6 +75,7 @@ pub struct CityRenderPlugin;
 
 impl Plugin for CityRenderPlugin {
     fn build(&self, app: &mut App) {
+        app.init_resource::<character_blur::CharacterBlurMask>();
         app.init_resource::<destruction::FxLimits>();
         app.add_plugins(PuffPlugin { ground: destruction::ground });
         app.init_resource::<pile::Piles>().add_systems(
@@ -99,6 +101,8 @@ impl Plugin for CityRenderPlugin {
             app.add_plugins(bevy::core_pipeline::fullscreen_material::FullscreenMaterialPlugin::<feel_postfx::FeelPostFx>::default());
             bevy::asset::embedded_asset!(app, "rifle_scope.wesl");
             app.add_plugins(bevy::core_pipeline::fullscreen_material::FullscreenMaterialPlugin::<rifle_scope::RifleScope>::default());
+            bevy::asset::embedded_asset!(app, "character_blur.wesl");
+            app.add_plugins(character_blur::CharacterBlurPlugin);
             bevy::asset::embedded_asset!(app, "reticle.wesl");
             app.add_plugins(bevy::ui_render::UiMaterialPlugin::<reticle::ReticleMaterial>::default());
             bevy::asset::embedded_asset!(app, "glass.wesl");

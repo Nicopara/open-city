@@ -43,6 +43,9 @@ impl Quality {
 /// Multiplica la velocidad normal del ratón.
 pub const MOUSE_RANGE: RangeInclusive<f32> = 0.2..=3.0;
 
+/// Campo de visión vertical a pie (grados): de 60° a 110° en pasos de 5°.
+pub const FOV_RANGE: RangeInclusive<f32> = 60.0..=110.0;
+
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct Settings {
     pub quality: Quality,
@@ -52,6 +55,8 @@ pub struct Settings {
     pub mouse: f32,
     pub invert_y: bool,
     pub shake: bool,
+    /// Campo de visión vertical a pie (grados, 60..=110).
+    pub fov: f32,
     /// Cámara de acción al conducir (si no, la cámara de conducción clásica).
     pub action_camera: bool,
     /// Intensidad de la cámara de acción (suave / normal / marcada).
@@ -76,6 +81,7 @@ impl Default for Settings {
             mouse: 1.0,
             invert_y: false,
             shake: true,
+            fov: 60.0,
             action_camera: true,
             action_camera_intensity: DriveCamIntensity::Normal,
             crosshair_color: ReticleColors::DEFAULT_INDEX,
@@ -99,6 +105,7 @@ impl Settings {
             "raton": short(self.mouse),
             "invertir_vertical": self.invert_y,
             "sacudida": self.shake,
+            "fov": short(self.fov),
             "camara_accion": self.action_camera,
             "camara_accion_intensidad": self.action_camera_intensity.key(),
             "crosshair_color": ReticleColors::key(self.crosshair_color),
@@ -126,6 +133,7 @@ impl Settings {
             mouse: number("raton", MOUSE_RANGE, d.mouse),
             invert_y: flag("invertir_vertical", d.invert_y),
             shake: flag("sacudida", d.shake),
+            fov: number("fov", FOV_RANGE, d.fov),
             action_camera: flag("camara_accion", d.action_camera),
             action_camera_intensity: v
                 .get("camara_accion_intensidad")
@@ -152,6 +160,7 @@ impl Settings {
             mouse: self.mouse,
             invert_y: self.invert_y,
             shake: pick(self.shake, start.shake, stored.shake),
+            fov: pick(self.fov, start.fov, stored.fov),
             action_camera: pick(self.action_camera, start.action_camera, stored.action_camera),
             action_camera_intensity: pick(self.action_camera_intensity, start.action_camera_intensity, stored.action_camera_intensity),
             crosshair_color: pick(self.crosshair_color, start.crosshair_color, stored.crosshair_color),
@@ -186,6 +195,7 @@ mod tests {
         mouse: 1.7,
         invert_y: true,
         shake: false,
+        fov: 85.0,
         action_camera: false,
         action_camera_intensity: DriveCamIntensity::Marked,
         crosshair_color: 3,
@@ -275,6 +285,23 @@ mod tests {
 
         let clamped = Settings::from_json(r#"{"crosshair_color":99}"#);
         assert_eq!(clamped.crosshair_color, ReticleColors::COUNT - 1);
+    }
+
+    #[test]
+    fn fov_roundtrips_validates_range_and_old_files_get_default() {
+        let old = r#"{"calidad":"alta","volumen":0.7,"raton":1.0}"#;
+        assert_eq!(Settings::from_json(old).fov, 60.0);
+        assert_eq!(Settings::from_json(r#"{"fov":90}"#).fov, 90.0);
+        assert_eq!(Settings::from_json(r#"{"fov":60}"#).fov, 60.0);
+        assert_eq!(Settings::from_json(r#"{"fov":110}"#).fov, 110.0);
+        for bad in [r#"{"fov":59.9}"#, r#"{"fov":110.1}"#, r#"{"fov":"alto"}"#] {
+            assert_eq!(Settings::from_json(bad).fov, 60.0, "{bad}");
+        }
+        let stored = Settings { fov: 80.0, ..default() };
+        let start = Settings { fov: 60.0, ..stored };
+        assert_eq!(start.to_store(start, stored), stored, "lo guardado se conserva");
+        let played = Settings { fov: 95.0, ..start };
+        assert_eq!(played.to_store(start, stored).fov, 95.0, "lo cambiado jugando se guarda");
     }
 
     #[test]

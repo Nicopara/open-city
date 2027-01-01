@@ -26,8 +26,8 @@ use bevy::time::{Fixed, Real, Virtual};
 use car_effects::sound::Bump;
 use city_feel::{
     CameraBasis, FeedbackCue, FeelCurveKind, FeelFeedback, FeelFeedbackKind, FeelRuntime,
-    FeelStepOutput, HapticCue, PRESET_NAMES, ShockCandidate, probe_height_offsets,
-    speed_rumble_envelope,
+    FeelStepOutput, HapticCue, PRESET_NAMES, SNIPER_DAMAGE_REF, ShockCandidate,
+    probe_height_offsets, speed_rumble_envelope,
 };
 use city_physics::vehicle::{Vehicle, VehicleSpec};
 use city_render::feel_postfx::FeelPostFx;
@@ -106,7 +106,45 @@ pub struct StanceVignette(pub f32);
 pub const CROUCH_VIGNETTE: f32 = 0.08;
 
 /// Fuerza sutil de la viñeta al apuntar (ADS), anulada mientras la mira está activa.
-pub const ADS_VIGNETTE_STRENGTH: f32 = 0.14;
+pub const ADS_VIGNETTE_STRENGTH: f32 = 0.28;
+
+/// Fuerza máxima de la viñeta al coger velocidad con el coche.
+pub const SPEED_VIGNETTE_MAX: f32 = 0.38;
+/// Fracción de la velocidad máxima donde arranca la viñeta y donde llega al tope.
+pub const SPEED_VIGNETTE_START: f32 = 0.35;
+pub const SPEED_VIGNETTE_FULL: f32 = 0.95;
+/// Hz del suavizado con que la viñeta de velocidad entra y sale.
+pub const SPEED_VIGNETTE_RATE_HZ: f32 = 2.5;
+
+/// Viñeta 0..1 al conducir según la velocidad normalizada por la máxima del coche:
+/// 0 por debajo de [`SPEED_VIGNETTE_START`], sube con smoothstep hasta
+/// [`SPEED_VIGNETTE_MAX`] en [`SPEED_VIGNETTE_FULL`]. A igualdad de fracción el valor
+/// no depende de la punta; a igualdad de km/h, un coche más rápido da menos viñeta.
+pub fn driving_speed_vignette(speed_ms: f32, max_speed_ms: f32) -> f32 {
+    if !speed_ms.is_finite() || !max_speed_ms.is_finite() {
+        return 0.0;
+    }
+    let ratio = (speed_ms.abs() / max_speed_ms.max(1.0)).clamp(0.0, 1.0);
+    let t = ((ratio - SPEED_VIGNETTE_START) / (SPEED_VIGNETTE_FULL - SPEED_VIGNETTE_START))
+        .clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t) * SPEED_VIGNETTE_MAX
+}
+
+/// Escala del disparo del francotirador respecto al daño de referencia (72), acotada.
+pub fn sniper_damage_scale(damage: f32) -> f32 {
+    if !damage.is_finite() || damage <= 0.0 {
+        1.0
+    } else {
+        (damage / SNIPER_DAMAGE_REF).clamp(0.25, 2.5)
+    }
+}
+
+/// Vibración de pantalla, retroceso de cámara y golpe de FOV del disparo del
+/// francotirador, escalados con el daño de la bala (referencia 72).
+pub fn sniper_shot_feedback(damage: f32) -> (f32, f32, f32) {
+    let scale = sniper_damage_scale(damage);
+    (0.44 * scale, 0.072 * scale, -3.8 * scale)
+}
 
 /// Gira `dir` un ángulo uniforme en disco dentro de un cono de semiángulo `deg` (determinista por `seed`).
 pub fn apply_bloom(dir: Vec3, deg: f32, seed: u64) -> Vec3 {
@@ -321,9 +359,15 @@ fn collect_gameplay_cues(
                         .play_haptic_cue(HapticCue::ShotHeavy, 1.0, None, None);
                 }
                 WeaponKind::Sniper => {
-                    feel.runtime.add_trauma(0.28);
-                    feel.runtime.add_recoil_kick(0.045, spread * 0.012);
-                    feel.runtime.add_fov_kick(-3.0);
+                    let damage = s
+                        .kind
+                        .scope_spec()
+                        .map_or(SNIPER_DAMAGE_REF, |spec| spec.shot_damage);
+                    let (trauma, pitch, fov_kick) = sniper_shot_feedback(damage);
+                    let scale = sniper_damage_scale(damage);
+                    feel.runtime.add_trauma(trauma);
+                    feel.runtime.add_recoil_kick(pitch, spread * 0.012 * scale);
+                    feel.runtime.add_fov_kick(fov_kick);
                     feel.runtime
                         .play_haptic_cue(HapticCue::ShotHeavy, 1.0, None, None);
                 }
@@ -721,6 +765,12 @@ struct DriveTrack {
     bump_cd: f64,
 }
 
+/// Estado suavizado de las viñetas de conducción.
+#[derive(Default)]
+struct DrivingCueTimers {
+    speed_vignette: f32,
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn collect_driving_cues(
     real: Res<Time<Real>>,
@@ -734,6 +784,7 @@ fn collect_driving_cues(
     cam: Query<(&Transform, Option<&Projection>), With<MainCamera>>,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     mut track: Local<DriveTrack>,
+    mut timers: Local<DrivingCueTimers>,
 ) {
     let basis = cam.single().ok().map_or(CameraBasis::default(), |(t, p)| {
         camera_basis(t, p, windows.single().ok())
@@ -774,6 +825,7 @@ fn collect_driving_cues(
 
     let driven_e = driving.as_ref().and_then(|d| d.0);
     let car = driven_e.and_then(|e| cars.get(e).ok());
+    let mut speed_vignette_target = 0.0;
     if let Some((v, vel, spec)) = car {
         // Rumor continuo del mando a alta velocidad: empieza al 50 % de la velocidad máxima
         // del coche y sube hasta el 88 %. Solo con cámara de acción, en el suelo y con
@@ -788,6 +840,7 @@ fn collect_driving_cues(
             0.0
         };
         feel.runtime.set_ambient_haptics(0.12 * rumble, 0.07 * rumble);
+        speed_vignette_target = driving_speed_vignette(v.speed_ms, max_speed);
         if shake_on {
             if v.nitro_on && !track.prev_nitro {
                 // El FOV sostenido del nitro lo lleva la cámara de acción; aquí queda el golpe de cámara.
@@ -888,6 +941,14 @@ fn collect_driving_cues(
             .add_trauma((b.push_ms * 0.025).clamp(0.04, 0.35));
         feel.runtime.add_recoil_kick(-0.004, 0.0);
     }
+
+    // La viñeta de velocidad entra y sale suave, también cuando no hay coche (vuelve a 0).
+    timers.speed_vignette +=
+        (speed_vignette_target - timers.speed_vignette) * (1.0 - (-dt * SPEED_VIGNETTE_RATE_HZ).exp());
+    if timers.speed_vignette.abs() < 1e-4 {
+        timers.speed_vignette = 0.0;
+    }
+    feel.runtime.set_speed_vignette(timers.speed_vignette);
 }
 
 /// Explosiones recientes: sirve para no duplicar el empuje físico de `blast.rs` con una onda.
@@ -1165,9 +1226,10 @@ pub fn apply_camera(
 fn sync_postfx(
     feel: Res<Feel>,
     mut commands: Commands,
-    cam: Query<(Entity, Option<&FeelPostFx>), With<MainCamera>>,
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    mut cam: Query<(Entity, Option<&mut FeelPostFx>), With<MainCamera>>,
 ) {
-    let Ok((e, current)) = cam.single() else {
+    let Ok((e, current)) = cam.single_mut() else {
         return;
     };
     let fx = &feel.last.postfx;
@@ -1178,6 +1240,9 @@ fn sync_postfx(
         }
         return;
     }
+    let aspect = windows
+        .single()
+        .map_or(16.0 / 9.0, |w| (w.width() / w.height().max(1.0)).max(0.5));
     let next = FeelPostFx {
         blur: Vec4::new(
             fx.radial_blur,
@@ -1188,17 +1253,22 @@ fn sync_postfx(
         vignette: Vec4::new(fx.vignette, fx.dir_damage, fx.dir_vector.x, fx.dir_vector.y),
         flash: Vec4::from_array(fx.flash_color),
         dir_color: Vec4::from_array(fx.dir_color),
-        quality: Vec4::new(feel.runtime.postfx_quality_tier as f32, 1.0, 0.0, 0.0),
+        quality: Vec4::new(feel.runtime.postfx_quality_tier as f32, 1.0, aspect, 0.0),
     };
-    let changed = current.is_none_or(|c| {
-        c.blur != next.blur
-            || c.vignette != next.vignette
-            || c.flash != next.flash
-            || c.dir_color != next.dir_color
-            || c.quality != next.quality
-    });
-    if changed {
-        commands.entity(e).insert(next);
+    match current {
+        Some(mut current) => {
+            if current.blur != next.blur
+                || current.vignette != next.vignette
+                || current.flash != next.flash
+                || current.dir_color != next.dir_color
+                || current.quality != next.quality
+            {
+                *current = next;
+            }
+        }
+        None => {
+            commands.entity(e).insert(next);
+        }
     }
 }
 
@@ -1864,6 +1934,180 @@ mod tests {
         assert_eq!(muted.haptic_low_freq, 0.0);
     }
 
+    #[derive(Resource, Default)]
+    struct PostFxWatch {
+        added: u32,
+        present: u32,
+        changed: u32,
+        last: Option<FeelPostFx>,
+    }
+
+    fn watch_postfx(
+        mut w: ResMut<PostFxWatch>,
+        added: Query<(), Added<FeelPostFx>>,
+        current: Query<&FeelPostFx, With<MainCamera>>,
+    ) {
+        if !added.is_empty() {
+            w.added += 1;
+        }
+        if let Ok(c) = current.single() {
+            w.present += 1;
+            if let Some(l) = w.last
+                && (l.blur != c.blur
+                    || l.vignette != c.vignette
+                    || l.flash != c.flash
+                    || l.dir_color != c.dir_color
+                    || l.quality != c.quality)
+            {
+                w.changed += 1;
+            }
+            w.last = Some(*c);
+        } else {
+            w.last = None;
+        }
+    }
+
+    fn chroma_flash_app() -> App {
+        let mut app = app_with_feel();
+        app.world_mut().resource_mut::<Feel>().runtime.play_transient(
+            FeelFeedback::new(FeelFeedbackKind::ChromaticFlash {
+                chromatic: 0.2,
+                vignette: 0.4,
+                flash_color: [0.0; 4],
+            })
+            .with_duration(0.5),
+            None,
+            1.0,
+            &CameraBasis::default(),
+        );
+        app
+    }
+
+    #[test]
+    fn postfx_stays_attached_and_mutates_in_place_each_frame() {
+        let mut app = chroma_flash_app();
+        app.init_resource::<PostFxWatch>();
+        app.add_systems(Last, watch_postfx);
+        app.update();
+        app.update();
+        let e = camera_entity(&mut app);
+        let last = app.world().get::<FeelPostFx>(e).copied();
+        assert!(last.is_some(), "FeelPostFx presente con el destello");
+        {
+            let mut w = app.world_mut().resource_mut::<PostFxWatch>();
+            w.added = 0;
+            w.present = 0;
+            w.changed = 0;
+            w.last = last;
+        }
+        for _ in 0..10 {
+            app.update();
+        }
+        let w = app.world().resource::<PostFxWatch>();
+        assert!(w.present >= 10, "sigue colgado todos los fotogramas: {}", w.present);
+        assert_eq!(w.added, 0, "no se reinserta mientras cambian los valores");
+        assert!(w.changed >= 8, "los uniforms cambian in situ: {}", w.changed);
+    }
+
+    #[test]
+    fn postfx_quality_z_carries_window_aspect() {
+        let mut app = chroma_flash_app();
+        app.world_mut().spawn((
+            bevy::window::Window {
+                resolution: bevy::window::WindowResolution::new(800, 600),
+                ..default()
+            },
+            bevy::window::PrimaryWindow,
+        ));
+        app.update();
+        let e = camera_entity(&mut app);
+        let fx = app.world().get::<FeelPostFx>(e).expect("post-FX activo");
+        assert!(
+            (fx.quality.z - 4.0 / 3.0).abs() < 1e-4,
+            "aspecto de ventana en quality.z: {}",
+            fx.quality.z
+        );
+    }
+
+    #[test]
+    fn driving_speed_vignette_is_monotone_thresholded_and_scales_with_max_speed() {
+        assert_eq!(driving_speed_vignette(0.0, 56.0), 0.0);
+        assert_eq!(driving_speed_vignette(f32::NAN, 56.0), 0.0);
+        assert_eq!(driving_speed_vignette(10.0, f32::INFINITY), 0.0);
+        assert_eq!(driving_speed_vignette(19.0, 56.0), 0.0, "bajo el 35 % no hay viñeta");
+        let top = driving_speed_vignette(56.0, 56.0);
+        assert!((top - SPEED_VIGNETTE_MAX).abs() < 1e-6, "tope: {top}");
+        assert!((SPEED_VIGNETTE_MAX - 0.38).abs() < 1e-6);
+        assert!((driving_speed_vignette(-56.0, 56.0) - top).abs() < 1e-6, "usa |velocidad|");
+        let full = SPEED_VIGNETTE_FULL * 56.0;
+        assert!((driving_speed_vignette(full, 56.0) - top).abs() < 1e-4, "llega al tope al 95 %");
+        assert!((driving_speed_vignette(90.0, 56.0) - top).abs() < 1e-6, "se acota por arriba");
+        let mut prev = 0.0;
+        for i in 0..=50 {
+            let v = SPEED_VIGNETTE_START * 56.0
+                + (SPEED_VIGNETTE_FULL - SPEED_VIGNETTE_START) * 56.0 * i as f32 / 50.0;
+            let val = driving_speed_vignette(v, 56.0);
+            assert!(val >= prev - 1e-6, "monótono en {v}: {val} < {prev}");
+            prev = val;
+        }
+        // Misma fracción, misma viñeta; misma velocidad en un coche más rápido, menos.
+        assert!(
+            (driving_speed_vignette(28.0, 56.0) - driving_speed_vignette(14.0, 28.0)).abs()
+                < 1e-6
+        );
+        assert!(
+            driving_speed_vignette(40.0, 56.0) > driving_speed_vignette(40.0, 84.0),
+            "escala con la velocidad máxima"
+        );
+    }
+
+    #[test]
+    fn driving_speed_vignette_rises_with_speed_and_decays_without_car() {
+        let mut app = app_with_feel();
+        app.insert_resource(crate::settings::Settings::default());
+        let car = app
+            .world_mut()
+            .spawn((
+                Vehicle::default(),
+                VehicleSpec {
+                    max_speed_ms: 56.0,
+                    ..Default::default()
+                },
+                LinearVelocity(Vec3::ZERO),
+            ))
+            .id();
+        {
+            let mut v = app.world_mut().get_mut::<Vehicle>(car).unwrap();
+            v.grounded = [true; 4];
+            v.speed_ms = 52.0;
+        }
+        app.insert_resource(Driving(Some(car)));
+        for _ in 0..60 {
+            app.update();
+        }
+        let fast = app.world().resource::<Feel>().last.postfx.vignette;
+        assert!(fast > 0.2, "viñeta con el coche a alta velocidad: {fast}");
+
+        app.world_mut().get_mut::<Vehicle>(car).unwrap().speed_ms = 8.0;
+        for _ in 0..180 {
+            app.update();
+        }
+        let slow = app.world().resource::<Feel>().last.postfx.vignette;
+        assert!(slow < 0.01, "baja y se apaga al frenar: {slow}");
+
+        app.world_mut().get_mut::<Vehicle>(car).unwrap().speed_ms = 52.0;
+        for _ in 0..60 {
+            app.update();
+        }
+        assert!(app.world().resource::<Feel>().last.postfx.vignette > 0.2);
+        app.insert_resource(Driving(None));
+        for _ in 0..180 {
+            app.update();
+        }
+        let off = app.world().resource::<Feel>().last.postfx.vignette;
+        assert!(off < 0.01, "sin coche vuelve a 0: {off}");
+    }
+
     fn camera_entity(app: &mut App) -> Entity {
         app.world_mut()
             .query_filtered::<Entity, With<MainCamera>>()
@@ -2039,5 +2283,40 @@ mod tests {
             .set_relative_speed(0.35);
         app.update();
         assert!(app.world().resource::<Time<Virtual>>().relative_speed() > 0.0);
+    }
+
+    #[test]
+    fn sniper_feedback_scales_with_damage_and_sanitizes() {
+        let lo = sniper_shot_feedback(36.0);
+        let mid = sniper_shot_feedback(72.0);
+        let hi = sniper_shot_feedback(144.0);
+        assert!(lo.0 < mid.0 && mid.0 < hi.0, "trauma: {} < {} < {}", lo.0, mid.0, hi.0);
+        assert!(lo.1 < mid.1 && mid.1 < hi.1, "recoil: {} < {} < {}", lo.1, mid.1, hi.1);
+        assert!(lo.2 > mid.2 && mid.2 > hi.2, "FOV: {} > {} > {}", lo.2, mid.2, hi.2);
+        assert!(mid.0 > 0.28 && mid.1 > 0.045 && mid.2 < -3.0, "{mid:?}");
+        for bad in [f32::NAN, f32::INFINITY, 0.0, -10.0] {
+            assert_eq!(sniper_shot_feedback(bad), sniper_shot_feedback(72.0));
+        }
+        assert_eq!(sniper_damage_scale(1.0), 0.25);
+        assert_eq!(sniper_damage_scale(100_000.0), 2.5);
+    }
+
+    #[test]
+    fn sniper_shot_feel_exceeds_lower_caliber_in_app() {
+        let shot = |kind: WeaponKind| {
+            let mut app = app_with_feel();
+            app.update();
+            app.world_mut()
+                .resource_mut::<Messages<ShotFired>>()
+                .write(ShotFired { kind, from: None });
+            app.update();
+            let last = app.world().resource::<Feel>().last;
+            (last.trauma_01, last.recoil_pitch_rad, last.fov_offset_deg)
+        };
+        let sniper = shot(WeaponKind::Sniper);
+        let pistol = shot(WeaponKind::Pistol);
+        assert!(sniper.0 > pistol.0 && sniper.0 > 0.35, "trauma {sniper:?}");
+        assert!(sniper.1 > pistol.1 && sniper.1 > 0.045, "retroceso {sniper:?}");
+        assert!(sniper.2 < pistol.2 && sniper.2 < -3.0, "FOV {sniper:?}");
     }
 }

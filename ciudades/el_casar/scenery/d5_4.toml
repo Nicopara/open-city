@@ -400,7 +400,6 @@ solid = [
     { center = [1495.87, -2.03, 1156.79], size = [11.59, 6.61, 11.18], yaw_deg = -23.4 },
     { center = [1527.61, -2.99, 1155.29], size = [4.33, 6.45, 8.68], yaw_deg = -26.9 },
     { center = [1523.85, -2.33, 1168.71], size = [8.6, 8.55, 12.32], yaw_deg = -24.7 },
-    { center = [1479.47, 1.16, 1111.58], size = [47.57, 10.4, 24.71], yaw_deg = 3.5 },
     { center = [1511.31, -0.6, 1052.28], size = [10.12, 3.49, 4.01], yaw_deg = 74.8 },
     { center = [1519.27, 1.73, 1040.92], size = [18.4, 8.1, 12.08], yaw_deg = -115.7 },
     { center = [1506.77, -0.47, 1052.49], size = [7.25, 3.46, 5.04], yaw_deg = 77.3 },
@@ -418,6 +417,18 @@ solid = [
     { center = [1472.1, 2.65, 1030.41], size = [9.95, 6.42, 3.64], yaw_deg = 65.7 },
     { center = [1528.04, 1.19, 1041.28], size = [13.07, 7.53, 15.32], yaw_deg = 143.2 },
     { center = [1528.33, -0.38, 1026.75], size = [15.33, 3.61, 5.49], yaw_deg = -180.0 },
+]
+
+[[group]]
+name = "Iglesia de la Asunción de Nuestra Señora"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_el_casar.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [1479.47, 1.16, 1111.58], size = [47.57, 10.4, 24.71], yaw_deg = 3.5 },
 ]
 
 # >>> mobiliario

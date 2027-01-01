@@ -61,6 +61,10 @@ Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro
 Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
 
 
+### Torrejón del Rey (`torrejon_del_rey`)
+Nicopara. Licencia ODbL-1.0. Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0.
+
+
 ### El Burgo de Osma (`burgo_de_osma`)
 javierabad01 (Pucela), Colaboradores de OpenStreetMap. Licencia ODbL-1.0. Calles, caminos y árboles: © colaboradores de OpenStreetMap (ODbL). Plantas y alturas de los edificios: Dirección General del Catastro. Terreno: Modelo Digital del Terreno del IGN; suelos, marcas y copas medidos sobre la ortofoto PNOA máxima actualidad (CC-BY 4.0 scne.es). Todo a través de Pucela, proyecto propio, con sus casas y monumentos hechos por código. Tiendas y encargos, inventados. Las fachadas de la Catedral, Santa Cristina, el Hospital de San Agustín y la Puerta de San Miguel llevan fotos de Wikimedia Commons de Zarateman (CC0), José Luis Filpo Cabana (CC BY 4.0) y M.Peinado (CC BY 2.0), retocadas; las demás portadas de monumentos son dibujo propio, con medidas tomadas mirando fotos CC BY-SA que no están en la ciudad. Lista completa: LEEME.md, en esta carpeta.
 

@@ -1,0 +1,27 @@
+# Generado por tools/ciudades/albalate_de_zorita/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_5 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [842.2, 1336.5, 850.4, 1342.2],
+    [821.6, 1280.9, 829.8, 1286.6],
+]
+
+[[node]]
+id = "n0"
+at = [847.7, 1343.1]
+
+[[node]]
+id = "n1"
+at = [824.3, 1280.0]
+
+[[street]]
+name = "Calle"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1280.0, 5.0, 5.0], [768.0, 1536.0, 5.0, 5.0], [1024.0, 1536.0, 5.0, 5.0], [1024.0, 1280.0, 5.0, 5.0], [830.0, 1280.0, 5.0, 5.0], [852.9, 1341.8, 1.0, 1.0], [852.9, 1344.3, 1.0, 1.0], [852.0, 1346.3, 1.0, 1.0], [850.0, 1348.0, 1.0, 1.0], [847.6, 1348.5, 1.0, 1.0], [844.6, 1347.5, 1.5, 1.5], [842.7, 1345.0, 1.5, 1.5], [818.9, 1280.0, 5.0, 5.0]]

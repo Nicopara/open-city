@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/albalate_de_zorita/gente.py — no se edita a mano.
+# Paseos de gente del distrito d2_4: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[513.7, 1025.7], [513.7, 1278.3], [766.3, 1278.3], [766.3, 1103.7], [721.1, 1128.4], [683.3, 1146.2], [677.2, 1145.7], [673.8, 1140.5], [674.5, 1136.5], [677.2, 1133.6], [714.4, 1115.9], [756.9, 1092.0], [739.3, 1025.7]]

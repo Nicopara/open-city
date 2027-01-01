@@ -1,0 +1,22 @@
+# Generado por tools/ciudades/galapagos/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1.7, 769.7], [1.7, 1022.3], [254.3, 1022.3], [254.3, 837.9], [251.3, 836.4], [232.2, 817.8], [224.2, 814.6], [206.9, 813.6], [189.1, 808.2], [175.2, 797.9], [163.8, 784.0], [133.3, 785.6], [114.6, 783.1], [111.6, 781.3], [103.5, 769.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 3
+points = [[254.3, 769.7], [215.4, 769.7], [202.3, 797.9], [209.3, 799.9], [227.1, 800.9], [238.9, 805.7], [254.3, 820.2]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 2
+points = [[169.5, 769.7], [184.9, 788.0], [189.9, 791.7], [200.4, 769.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 2
+points = [[120.0, 769.7], [133.9, 771.8], [152.7, 770.9], [152.4, 769.7]]

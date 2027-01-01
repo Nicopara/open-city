@@ -1,0 +1,201 @@
+# Generado por tools/ciudades/galapagos/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d0_4 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [64.0, 1209.0, 72.2, 1215.4],
+    [36.6, 1258.1, 44.8, 1264.5],
+    [32.8, 1265.1, 41.0, 1271.5],
+    [28.4, 1273.3, 36.6, 1279.7],
+    [60.2, 1274.0, 66.6, 1282.2],
+    [39.1, 1262.6, 45.5, 1270.8],
+    [1.9, 1242.9, 8.7, 1251.1],
+    [2.2, 1243.1, 9.0, 1251.3],
+    [10.1, 1246.4, 15.5, 1254.7],
+    [13.8, 1247.6, 19.2, 1255.9],
+    [13.6, 1246.4, 21.1, 1254.2],
+    [11.2, 1244.1, 18.7, 1251.9],
+    [6.3, 1241.3, 9.8, 1249.0],
+    [4.1, 1241.2, 7.6, 1248.9],
+    [32.0, 1258.6, 38.8, 1266.7],
+    [20.3, 1251.1, 27.1, 1259.2],
+    [193.9, 1274.0, 200.3, 1282.2],
+    [70.3, 1206.5, 76.7, 1214.7],
+    [-0.6, 1238.2, 7.6, 1244.2],
+    [7.0, 1221.1, 15.2, 1227.1],
+    [-1.0, 1251.8, 6.6, 1259.4],
+    [2.4, 1248.4, 10.0, 1256.0],
+    [8.3, 1239.6, 16.0, 1243.0],
+    [8.7, 1222.7, 16.4, 1226.1],
+    [10.3, 1213.7, 18.5, 1219.8],
+    [41.4, 1147.0, 49.6, 1153.5],
+    [57.7, 1119.7, 65.7, 1126.9],
+    [133.7, 1023.5, 141.7, 1030.7],
+]
+
+[[node]]
+id = "n0"
+at = [9.0, 1249.3]
+
+[[node]]
+id = "n1"
+at = [20.3, 1253.0]
+
+[[node]]
+id = "n2"
+at = [12.0, 1245.3]
+
+[[node]]
+id = "n3"
+at = [12.7, 1220.4]
+
+[[node]]
+id = "n4"
+at = [59.2, 1126.4]
+
+[[node]]
+id = "n5"
+at = [38.8, 1264.8]
+
+[[node]]
+id = "n6"
+at = [70.0, 1208.7]
+
+[[node]]
+id = "n7"
+at = [43.5, 1153.7]
+
+[[node]]
+id = "n8"
+at = [1.9, 1244.9]
+
+[[node]]
+id = "n9"
+at = [0.0, 1258.5]
+
+[[node]]
+id = "n10"
+at = [140.2, 1024.0]
+
+[[node]]
+id = "n11"
+at = [200.6, 1280.0]
+
+[[node]]
+id = "n12"
+at = [30.6, 1280.0]
+
+[[node]]
+id = "n13"
+at = [66.9, 1280.0]
+
+[[street]]
+name = "Calle Pintor Antonio López"
+through = ["n6", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Antonio López (tramo 2)"
+through = ["n5", "n12"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso"
+through = ["n13", "n5"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso (tramo 2)"
+through = ["n8", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso (tramo 3)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso (tramo 4)"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso (tramo 5)"
+through = ["n2", "n8"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Pablo Ruiz Picasso (tramo 6)"
+through = ["n5", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Pintor Salvador Dalí"
+through = ["n11", "n6"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "GU-1056"
+through = ["n8", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[street]]
+name = "GU-1056 (tramo 2)"
+through = ["n9", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[street]]
+name = "GU-1056 (tramo 3)"
+through = ["n2", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 8.0
+
+[[street]]
+name = "GU-1056 (tramo 4)"
+through = ["n3", "n7", "n4", "n10"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[256.0, 1280.0, 5.0, 5.0], [256.0, 1024.0, 5.0, 5.0], [146.1, 1024.0, 1.5, 1.5], [144.8, 1027.7, 1.5, 1.5], [64.1, 1129.7, 5.0, 5.0], [48.8, 1156.4, 5.0, 5.0], [17.0, 1225.3, 5.0, 5.0], [16.5, 1242.4, 4.5, 4.5], [23.5, 1248.8, 4.5, 4.5], [36.9, 1257.5, 5.0, 5.0], [65.7, 1205.9, 1.5, 1.5], [68.0, 1204.0, 1.0, 1.0], [70.7, 1203.6, 1.0, 1.0], [203.1, 1275.4, 1.0, 1.0], [205.0, 1277.2, 1.0, 1.0], [205.8, 1280.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[0.0, 1024.0, 5.0, 5.0], [0.0, 1234.7, 5.0, 5.0], [38.2, 1151.2, 5.0, 5.0], [54.3, 1123.2, 5.0, 5.0], [132.7, 1024.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[189.7, 1280.0, 5.0, 5.0], [72.1, 1215.8, 5.0, 5.0], [45.9, 1262.8, 5.0, 5.0], [69.7, 1275.7, 1.0, 1.0], [71.4, 1277.5, 1.0, 1.0], [72.1, 1280.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[0.0, 1280.0, 5.0, 5.0], [25.4, 1280.0, 1.0, 1.0], [26.0, 1277.6, 1.0, 1.0], [31.9, 1266.6, 5.0, 5.0], [18.1, 1257.7, 4.0, 4.0], [9.6, 1255.0, 4.0, 4.0], [2.7, 1261.9, 1.5, 1.5], [0.0, 1262.9, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 5"
+corners = [[55.9, 1280.0, 5.0, 5.0], [40.9, 1271.9, 4.0, 4.0], [36.5, 1280.0, 4.0, 4.0]]

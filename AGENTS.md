@@ -68,6 +68,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Tórtola de Henares | [tortola_de_henares.md](docs/aprendizaje/tortola_de_henares.md) | Si OSM no tiene edificios, el casco sale del Catastro; lee **todos** los `*-catastro.gml` del dossier (con `next()` un dossier de 2 GML da 0 triángulos) |
 | Trillo | [trillo.md](docs/aprendizaje/trillo.md) | Si el tejado que sigue el contorno deja picos, `add_gable_roof` (a dos aguas con hastiales) sale limpio; antes que a cuatro aguas |
 | Almoguera | [almoguera.md](docs/aprendizaje/almoguera.md) | Un castillo sin Catastro sale de las murallas `barrier=city_wall` de OSM (`castillo_geometria.py` de Almoguera) |
+| Valdeaveruelo | [valdeaveruelo.md](docs/aprendizaje/valdeaveruelo.md) | Casco pequeño (2 cuadrados, 78 edificios OSM); la ermita del cuadro suelto queda sin modelo |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

@@ -12,7 +12,6 @@ absolute = true
 solid = [
     { center = [344.39, 7.62, 151.4], size = [26.31, 8.4, 21.47], yaw_deg = -57.6 },
     { center = [355.85, 8.09, 142.41], size = [6.0, 6.98, 27.15], yaw_deg = 121.4 },
-    { center = [351.0, 11.02, 137.94], size = [23.86, 10.87, 10.51], yaw_deg = 31.5 },
     { center = [324.57, 5.35, 183.85], size = [7.28, 3.98, 4.77], yaw_deg = 139.5 },
     { center = [315.37, 4.58, 194.89], size = [24.58, 4.31, 7.18], yaw_deg = 50.1 },
     { center = [300.16, 4.02, 211.44], size = [5.34, 3.8, 16.12], yaw_deg = -50.7 },
@@ -187,6 +186,18 @@ solid = [
     { center = [487.71, -0.11, 85.61], size = [7.46, 3.63, 3.27], yaw_deg = 134.1 },
     { center = [478.37, 1.06, 92.71], size = [7.81, 6.74, 10.63], yaw_deg = 45.2 },
     { center = [480.52, 0.17, 83.92], size = [11.7, 3.81, 5.0], yaw_deg = 74.2 },
+]
+
+[[group]]
+name = "Iglesia de San Juan"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_valdeaveruelo.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [351.0, 11.02, 137.94], size = [23.86, 10.87, 10.51], yaw_deg = 31.5 },
 ]
 
 # >>> mobiliario

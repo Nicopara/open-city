@@ -1,0 +1,28 @@
+# Yebes — casco en cuadrícula 4×4 de 256 m (piloto d0_2)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Yebes"
+description = "Casco de Yebes en cuadrícula de 256 m: ayuntamiento e iglesia parroquial de San Bartolomé Apóstol."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [128.0, 640.0]
+look_at = [128.0, 640.0]
+
+[[district]]
+at = [0, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 0]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [1, 0]
+kind = "free"
+cars = 0

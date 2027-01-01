@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/yebes/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[257.7, 1.7], [257.7, 254.3], [297.9, 254.3], [299.8, 250.6], [349.2, 203.7], [364.4, 184.7], [369.1, 170.8], [393.1, 62.9], [411.0, 23.2], [423.5, 15.3], [433.8, 1.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[510.3, 254.3], [510.3, 1.7], [448.3, 1.7], [432.4, 23.7], [424.4, 29.9], [407.6, 67.7], [383.8, 174.7], [378.7, 189.7], [377.4, 213.9], [373.0, 237.9], [373.0, 254.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 2
+points = [[354.3, 219.6], [317.9, 254.3], [357.8, 254.3], [358.0, 235.8]]

@@ -1,0 +1,44 @@
+# Generado por tools/ciudades/yebes/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [510.8, 143.6, 518.6, 151.1],
+    [606.0, 247.4, 613.8, 254.9],
+    [611.8, 247.5, 619.3, 255.3],
+    [710.5, 155.9, 718.0, 163.7],
+]
+
+[[node]]
+id = "n0"
+at = [612.6, 254.1]
+
+[[node]]
+id = "n1"
+at = [717.2, 157.1]
+
+[[node]]
+id = "n2"
+at = [512.0, 144.4]
+
+[[street]]
+name = "Calle Río San Andrés"
+through = ["n2", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Río Ungría"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 256.0, 5.0, 5.0], [768.0, 0.0, 5.0, 5.0], [512.0, 0.0, 5.0, 5.0], [512.0, 139.2, 1.0, 1.0], [514.1, 139.6, 1.0, 1.0], [515.8, 140.9, 1.0, 1.0], [612.9, 246.7, 5.0, 5.0], [714.0, 153.0, 1.0, 1.0], [716.3, 152.0, 1.0, 1.0], [718.4, 152.1, 1.0, 1.0], [720.6, 153.2, 1.0, 1.0], [722.0, 155.3, 1.0, 1.0], [722.2, 158.3, 1.5, 1.5], [720.7, 160.9, 1.5, 1.5], [618.2, 256.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[512.0, 256.0, 5.0, 5.0], [607.4, 256.0, 5.0, 5.0], [512.0, 152.1, 5.0, 5.0]]

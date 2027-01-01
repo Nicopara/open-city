@@ -48,6 +48,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Marchamalo | [marchamalo.md](docs/aprendizaje/marchamalo.md) | POI de iglesia desplazado 59 m (mirar la ortofoto) y torre de 23 m |
 | Cabanillas del Campo | [cabanillas_del_campo.md](docs/aprendizaje/cabanillas_del_campo.md) | POI de iglesia desplazado 123 m: sacar el edificio OSM place_of_worship |
 | Villanueva de la Torre | [villanueva_de_la_torre.md](docs/aprendizaje/villanueva_de_la_torre.md) | OSM casi vacío (198 edificios): ampliar la tesela y buscar place_of_worship sin nombre |
+| El Casar | [el_casar.md](docs/aprendizaje/el_casar.md) | Cuesta del 23 % con σ 4: subir σ a 10 y regenerar todos los distritos |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

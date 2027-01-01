@@ -14,8 +14,11 @@ Deja `trailer-<formato>.mp4` en esa carpeta. Los efectos son los sonidos del jue
 `--cancion-desde` y, con la explosión, salta a `--cancion-golpe`. Con `--sin-musica`
 quedan solo los efectos, para poner la canción en la propia red social. Con `--logo` el título
 escrito se cambia por esa imagen, que debe tener el fondo transparente.
+
+La codificación es H.264 con VAAPI (GPU) por defecto y vuelta a libx264 (CPU) si
+no está disponible. `OC_ENCODER=auto|cpu|vaapi` elige (auto por defecto).
 """
-import argparse, json, math, subprocess, tempfile
+import argparse, json, math, os, subprocess, sys, tempfile
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +26,32 @@ from PIL import Image, ImageDraw, ImageFont
 
 RATE, FPS, BEAT = 44100, 60, 0.375  # 160 pulsos por minuto
 SIZES = {"horizontal": (1920, 1080), "vertical": (1080, 1920)}
+VAAPI_DEVICE = "/dev/dri/renderD128"
+_vaapi = None
+
+
+def vaapi_available():
+    """Prueba corta de que VAAPI puede codificar en esta máquina (se hace una vez)."""
+    global _vaapi
+    if _vaapi is None:
+        _vaapi = Path(VAAPI_DEVICE).exists() and subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=128x128:r=30", "-frames:v", "3",
+             "-vaapi_device", VAAPI_DEVICE, "-vf", "format=nv12,hwupload",
+             "-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "18", "-f", "null", "-"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    return _vaapi
+
+
+def pick_encoder():
+    """`OC_ENCODER=auto|cpu|vaapi` (auto por defecto): GPU si se puede, si no CPU."""
+    pref = os.environ.get("OC_ENCODER", "auto").strip()
+    if pref == "cpu":
+        return "cpu"
+    if vaapi_available():
+        return "vaapi"
+    if pref == "vaapi":
+        print("OC_ENCODER=vaapi pedido pero VAAPI no está disponible; se usa CPU", file=sys.stderr)
+    return "cpu"
 # Plano, desde qué segundo suyo y cuánto dura. Todo cae en el compás. Las persecuciones salen
 # distintas en cada toma: si se vuelven a grabar, hay que elegir otra vez el tramo de cada formato.
 # Si no coincide en los dos: {"horizontal": 2.5, "vertical": 3.4}.
@@ -445,8 +474,17 @@ def cut(args, form, tmp):
     i = add("-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", str(sound))
     graph.append(f"[{i}:a]{level(sound)}[a]")
     out = args.planos / f"trailer-{form}{'-sin-musica' if args.sin_musica else ''}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", ";".join(graph), "-map", f"[{last}]", "-map", "[a]", "-t", f"{TOTAL_S}",
-                    "-c:v", "libx264", "-preset", args.ajuste, "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(FPS), "-ac", "2", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], check=True)
+    encoder = pick_encoder()
+    print(f"encoder: {'VAAPI (GPU)' if encoder == 'vaapi' else 'CPU (libx264)'}")
+    if encoder == "vaapi":
+        graph.append(f"[{last}]format=nv12,hwupload[vout]")
+        video = ["-init_hw_device", f"vaapi=va:{VAAPI_DEVICE}", "-filter_hw_device", "va"]
+        vmap, codec = "[vout]", ["-c:v", "h264_vaapi", "-rc_mode", "CQP", "-qp", "17", "-pix_fmt", "yuv420p", "-profile:v", "high"]
+    else:
+        video, vmap = [], f"[{last}]"
+        codec = ["-c:v", "libx264", "-preset", args.ajuste, "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high"]
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *video, *inputs, "-filter_complex", ";".join(graph), "-map", vmap, "-map", "[a]", "-t", f"{TOTAL_S}",
+                    *codec, "-r", str(FPS), "-ac", "2", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(out)], check=True)
     print(out)
 
 

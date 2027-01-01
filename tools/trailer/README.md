@@ -19,6 +19,8 @@ tools/trailer/monta.py <carpeta> --letra Anton-Regular.ttf   # monta trailer-hor
 
 El modo de grabación está en `crates/city_app/src/film.rs` (`OC_RODAJE`).
 
+Tanto la grabación (`film.rs`, `showcase.rs`) como el montaje (`monta.py`) codifican H.264 con **VAAPI (GPU) por defecto** y vuelven a libx264 (CPU) si no hay dispositivo o la prueba de ffmpeg falla. `OC_ENCODER=auto|cpu|vaapi` fuerza la elección; en `auto` se prueba `/dev/dri/renderD128`.
+
 El coche del tráiler es el BMW M3 GTR de Cdevida (`coches/listos/bmw_m3_gtr`), con licencia CC BY 4.0: al publicar el
 vídeo hay que citar al autor. El plano `pizza` usa todavía el Aspire de reparto, que **es de un juego comercial**, no está
 en git y no tiene sustituto. Las patrullas de ese juego también salen si están en el ordenador donde se graba. Para una

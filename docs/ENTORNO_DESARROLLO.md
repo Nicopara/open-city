@@ -118,6 +118,8 @@ En Linux, lo que prepara la tarjeta gráfica NVIDIA se guarda en `~/.cache/open-
 | `OC_PANTALLA=inicio\|ciudades\|pausa\|controles\|ajustes` | Arranca con esa pantalla abierta, para capturas |
 | `OC_CALIDAD=baja\|media\|alta` | Fija la calidad gráfica sin guardarla |
 | `OC_FOV=60..110` | Fija el campo de visión vertical a pie (grados) sin guardarlo |
+| `OC_MANDO_DEMO=1` | Inyecta entradas sintéticas de mando por el mismo mapeo que uno real (`mando.rs`), útil para probar y grabar sin hardware. Con `OC_SHOWCASE` el mando lo guioniza la captura |
+| `OC_ENCODER=auto\|cpu\|vaapi` | Codificador de vídeo de las capturas (`film.rs`, `showcase.rs`) y del montaje (`tools/trailer/monta.py`): `auto` (por defecto) usa VAAPI si `/dev/dri/renderD128` pasa una prueba corta y, si no, CPU (libx264); `cpu` y `vaapi` lo fuerzan |
 | `OC_LUZ=0`, `OC_DESGASTE=0` | Sin la luz calculada de cada rincón, sin el desgaste de las fachadas ([ASPECTO.md](ASPECTO.md)) |
 | `OC_HORNEAR=1` | Calcula la luz de la ciudad entera y sale. No hace falta: jugando se calcula sola. Con `=jugando`, también en mediciones y capturas |
 | `OC_PRUEBA=guardado` con `OC_PRUEBA_CASOS=rompe` y después `=carga` | Rompe, guarda y carga; la segunda, en otro arranque. Las dos con la misma `OC_SAVES`. Resultado en `logs/guardado-*.txt` |

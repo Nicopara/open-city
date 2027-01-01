@@ -312,11 +312,11 @@ impl Film {
 
 /// Escribe los fotogramas en orden en ffmpeg.
 fn writer(out: &str, size: UVec2, pixels: &str) -> std::io::Result<(SyncSender<(u32, Vec<u8>)>, JoinHandle<()>)> {
-    let mut ffmpeg = Command::new("ffmpeg")
-        .args(["-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", pixels, "-s", &format!("{}x{}", size.x, size.y), "-r", &FPS.to_string(), "-i", "-"])
-        .args(["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-pix_fmt", "yuv420p", out])
-        .stdin(Stdio::piped())
-        .spawn()?;
+    let encoder = crate::encode::elegir();
+    let goal = crate::bench::bench_resolution();
+    info!("rodaje: grabando {}x{} → {}x{} con {}", size.x, size.y, goal.0, goal.1, encoder.label());
+    let args = crate::encode::ffmpeg_args(out, (size.x, size.y), goal, pixels, FPS, encoder);
+    let mut ffmpeg = Command::new("ffmpeg").args(&args).stdin(Stdio::piped()).spawn()?;
     let mut to = ffmpeg.stdin.take().ok_or(std::io::ErrorKind::BrokenPipe)?;
     let (pipe, frames) = sync_channel::<(u32, Vec<u8>)>(QUEUE);
     let thread = std::thread::spawn(move || {

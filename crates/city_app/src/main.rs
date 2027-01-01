@@ -77,14 +77,22 @@ fn main() {
     let perf = city_app::bench::perf_enabled();
     let prueba = city_app::diag::prueba_activa();
     let film = city_app::film::enabled();
-    let window = if bench || rb_bench || screenshot || prueba || film {
+    let showcase = city_app::showcase::enabled();
+    if showcase || film {
+        // En X11 con DPI 2×, bevy_winit multiplica el tamaño físico por la escala
+        // adivinada aunque `scale_factor_override` sea 1: la captura salía a
+        // 3840×2160. Se fuerza escala 1 al backend X11/XWayland.
+        // SAFETY: al principio de main, antes de crear hilos.
+        unsafe { std::env::set_var("WINIT_X11_SCALE_FACTOR", "1") };
+    }
+    let window = if bench || rb_bench || screenshot || prueba || film || showcase {
         let (w, h) = city_app::bench::bench_resolution();
         Window {
             title: format!("Open City — medición {w} × {h}"),
             resolution: bevy::window::WindowResolution::new(w, h).with_scale_factor_override(1.0),
             resizable: false,
             // Capturas de fondo: nunca una ventana encima del escritorio.
-            visible: !(screenshot || prueba || film),
+            visible: !(screenshot || prueba || film || showcase),
             // Sin vsync solo midiendo; la captura conserva el modo normal.
             // `OC_NO_VSYNC=1`: bench de la demo de destrucción (weapon.rs).
             present_mode: if std::env::var_os("OC_NO_VSYNC").is_some() {
@@ -163,7 +171,7 @@ fn main() {
         // Solo Rocketbox: la medición no mezcla peatones del distrito ni tráfico.
         app.add_plugins(city_app::rocketbox::RocketboxPlugin);
     } else {
-        app.add_plugins((city_app::pedestrian::PedestrianPlugin, city_app::witness::WitnessPlugin, city_app::police::PolicePlugin, (city_app::traffic::TrafficPlugin, city_app::train::TrainPlugin, city_app::dents::DentsPlugin), city_app::rocketbox::RocketboxPlugin, (city_app::driving::DrivingPlugin, city_app::boost::BoostPlugin, city_app::crash::CrashPlugin, city_app::ragdoll::RagdollPlugin, city_app::seat::SeatPlugin, city_app::drivers::DriversPlugin), (city_app::blast::BlastPlugin, city_app::charred::CharredPlugin), (city_app::people::PeoplePlugin, city_app::fists::FistsPlugin, city_app::grudge::GrudgePlugin, city_app::stickup::StickupPlugin, city_app::voices::VoicesPlugin), city_app::furniture::FurniturePlugin, city_app::wanted::WantedPlugin, (city_app::savegame::SavePlugin, city_app::hud::HudPlugin, city_app::menu::MenuPlugin, city_app::tourist::TouristPlugin), city_app::diag::DiagPlugin, (city_app::pursuit::PursuitPlugin, city_app::roadblock::RoadblockPlugin, (city_app::shop::ShopPlugin, city_app::doors::DoorsPlugin), city_app::missions::MissionsPlugin, city_app::weather::WeatherPlugin, city_app::aura::AuraPlugin, city_app::minigames::MinigamesPlugin, city_app::press::PressPlugin), (city_app::shake::ShakePlugin, city_app::feel::FeelPlugin, city_app::crosshair::CrosshairPlugin, city_app::scope::ScopePlugin, city_app::film::FilmPlugin), city_app::config::DestructionPlugin));
+        app.add_plugins((city_app::pedestrian::PedestrianPlugin, city_app::witness::WitnessPlugin, city_app::police::PolicePlugin, (city_app::traffic::TrafficPlugin, city_app::train::TrainPlugin, city_app::dents::DentsPlugin), city_app::rocketbox::RocketboxPlugin, (city_app::driving::DrivingPlugin, city_app::boost::BoostPlugin, city_app::crash::CrashPlugin, city_app::ragdoll::RagdollPlugin, city_app::seat::SeatPlugin, city_app::drivers::DriversPlugin), (city_app::blast::BlastPlugin, city_app::charred::CharredPlugin), (city_app::people::PeoplePlugin, city_app::fists::FistsPlugin, city_app::grudge::GrudgePlugin, city_app::stickup::StickupPlugin, city_app::voices::VoicesPlugin), city_app::furniture::FurniturePlugin, city_app::wanted::WantedPlugin, (city_app::savegame::SavePlugin, city_app::hud::HudPlugin, city_app::menu::MenuPlugin, city_app::tourist::TouristPlugin), city_app::diag::DiagPlugin, (city_app::pursuit::PursuitPlugin, city_app::roadblock::RoadblockPlugin, (city_app::shop::ShopPlugin, city_app::doors::DoorsPlugin), city_app::missions::MissionsPlugin, city_app::weather::WeatherPlugin, city_app::aura::AuraPlugin, city_app::minigames::MinigamesPlugin, city_app::press::PressPlugin), (city_app::shake::ShakePlugin, city_app::feel::FeelPlugin, city_app::crosshair::CrosshairPlugin, city_app::scope::ScopePlugin, city_app::film::FilmPlugin, city_app::showcase::ShowcasePlugin), city_app::config::DestructionPlugin));
     }
     #[cfg(feature = "wheel")]
     app.add_plugins(city_app::weapon_wheel::WeaponWheelPlugin);

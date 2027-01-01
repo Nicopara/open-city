@@ -11,6 +11,7 @@
 
 use avian3d::prelude::*;
 use bevy::camera::primitives::Aabb;
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::{AccumulatedMouseMotion, MouseWheel};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
@@ -158,15 +159,18 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CameraMode>()
+            .init_resource::<crate::settings::Settings>()
             .init_resource::<Driving>()
             .init_resource::<Crouching>()
             .init_resource::<Sprint>()
+            .init_resource::<crate::mando::MandoNorte>()
             .init_resource::<crate::ads_blur::AdsMaskState>()
             .init_resource::<crate::respawn::RespawnGrace>()
             .add_message::<ToggleDoor>()
             .add_message::<Notice>()
             .add_message::<crate::cars::Carjacked>()
-            .add_systems(Startup, spawn_notice_text)
+            .add_systems(Startup, (spawn_notice_text, crate::mando::spawn_demo))
+            .add_systems(PreUpdate, crate::mando::paso_demo.after(bevy::input::InputSystems))
             .add_systems(
                 Update,
                 (
@@ -174,7 +178,8 @@ impl Plugin for PlayerPlugin {
                     attach_player_visual,
                     cursor_grab,
                     toggle_camera_mode,
-                    (crate::boarding::enter_exit_vehicle, crate::boarding::leave_wreck, crate::boarding::thrown_off, crate::boarding::right_overturned).chain(),
+                    toggle_shoulder,
+                    (crate::boarding::enter_exit_vehicle.in_set(crate::mando::NorthContextSet), crate::boarding::leave_wreck, crate::boarding::thrown_off, crate::boarding::right_overturned).chain(),
                     (player_input, step_crouch, wade_through_hedges, step_sprint).chain(),
                     crate::respawn::settle,
                     interact,
@@ -233,12 +238,39 @@ fn toggle_camera_mode(keys: Res<ButtonInput<KeyCode>>, mut mode: ResMut<CameraMo
     }
 }
 
-/// WASD relativo a la orientación de la cámara; Mayús izquierda corre; Espacio salta; C agacha.
+/// X a pie o R3 en mando: alterna el hombro de apuntado (izquierdo ↔ derecho)
+/// y lo guarda en los ajustes. Al volante la X sigue siendo la radio.
+fn toggle_shoulder(
+    keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
+    mode: Res<CameraMode>,
+    driving: Res<Driving>,
+    wheel_open: Option<Res<crate::weapon::WeaponWheelOpen>>,
+    mut settings: ResMut<crate::settings::Settings>,
+    mut notice: MessageWriter<Notice>,
+) {
+    if *mode != CameraMode::ThirdPerson || driving.0.is_some() || wheel_open.is_some_and(|w| w.0) {
+        return;
+    }
+    let mando = crate::mando::Mando::first(pads.iter());
+    let tecla = keys.just_pressed(KeyCode::KeyX);
+    let boton = mando.just_pressed(GamepadButton::RightThumb);
+    if !tecla && !boton {
+        return;
+    }
+    settings.shoulder_right = !settings.shoulder_right;
+    notice.write(Notice(if settings.shoulder_right { "Hombro derecho".into() } else { "Hombro izquierdo".into() }));
+}
+
+/// WASD o stick izquierdo relativo a la cámara; Mayús o LB corren; Espacio o A saltan;
+/// C o B agachan. Al volante el stick izquierdo conduce (y: gas/freno, x: giro).
 pub fn player_input(
     mut demo_frame: Local<u32>,
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     mode: Res<CameraMode>,
     driving: Res<Driving>,
+    wheel_open: Option<Res<crate::weapon::WeaponWheelOpen>>,
     mut crouching: ResMut<Crouching>,
     slow: Option<Res<crate::boost::SlowMotion>>,
     counter: Option<Res<crate::game::Counter>>,
@@ -249,17 +281,21 @@ pub fn player_input(
     let Ok(mut intent) = player.single_mut() else { return };
     let Ok(cam) = cam.single() else { return };
     let active = *mode == CameraMode::ThirdPerson;
-    // Conducción: W acelerar, S frenar/marcha atrás, A/D dirección,
-    // Espacio freno de mano, Mayús nitro. Sin conductor, freno echado (aparcado).
+    let wheel_blocking = wheel_open.is_some_and(|w| w.0);
+    let mando = crate::mando::Mando::first(pads.iter());
+    let stick = mando.left_stick();
+    // Conducción: W/S o stick vertical acelerar y frenar/marcha atrás, A/D o stick
+    // horizontal girar, Espacio o A freno de mano, Mayús o LB nitro. Sin conductor,
+    // freno echado (aparcado).
     for (e, mut v) in &mut vehicles {
-        *v = if active && driving.0 == Some(e) {
+        *v = if active && driving.0 == Some(e) && !wheel_blocking {
             let axis = |pos: KeyCode, neg: KeyCode| keys.pressed(pos) as i8 as f32 - keys.pressed(neg) as i8 as f32;
             VehicleIntent {
-                throttle: axis(KeyCode::KeyW, KeyCode::KeyS),
-                steer: axis(KeyCode::KeyA, KeyCode::KeyD),
+                throttle: (axis(KeyCode::KeyW, KeyCode::KeyS) + stick.y).clamp(-1.0, 1.0),
+                steer: (axis(KeyCode::KeyA, KeyCode::KeyD) - stick.x).clamp(-1.0, 1.0),
                 brake: false,
-                handbrake: keys.pressed(KeyCode::Space),
-                nitro: keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight),
+                handbrake: keys.pressed(KeyCode::Space) || mando.pressed(GamepadButton::South),
+                nitro: keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight) || mando.pressed(GamepadButton::LeftTrigger),
                 slow: slow.as_ref().is_some_and(|s| s.active),
             }
         } else {
@@ -269,11 +305,11 @@ pub fn player_input(
     if driving.0.is_some() || !active {
         crouching.on = false;
     }
-    if driving.0.is_some() || (!active && std::env::var_os("OC_PLAYER_DEMO").is_none()) {
+    if driving.0.is_some() || wheel_blocking || (!active && std::env::var_os("OC_PLAYER_DEMO").is_none()) {
         *intent = MoveIntent::default();
         return;
     }
-    if active && keys.just_pressed(KeyCode::KeyC) {
+    if active && (keys.just_pressed(KeyCode::KeyC) || mando.just_pressed(GamepadButton::East)) {
         crouching.on = !crouching.on;
     }
     let fwd = Vec3::new(-cam.yaw.sin(), 0.0, -cam.yaw.cos());
@@ -285,11 +321,12 @@ pub fn player_input(
     if keys.pressed(KeyCode::KeyS) || arrows && keys.pressed(KeyCode::ArrowDown) { d -= fwd; }
     if keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight) { d += right; }
     if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) { d -= right; }
+    let d = crate::mando::move_vector(d, fwd, right, stick);
     let crouch = crouching.on;
     *intent = MoveIntent {
         direction: d,
-        run: keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight),
-        jump: keys.pressed(KeyCode::Space) && !crouch,
+        run: keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight) || mando.pressed(GamepadButton::LeftTrigger),
+        jump: (keys.pressed(KeyCode::Space) || mando.pressed(GamepadButton::South)) && !crouch,
         crouch,
     };
     // Depuración/capturas: OC_PLAYER_DEMO=walk|run|jump|turn mueve solo.
@@ -445,19 +482,22 @@ fn wade_through_hedges(spatial: SpatialQuery, mut player: Query<(&Transform, &mu
     }
 }
 
-/// E: abre o cierra la puerta más cercana (marco `portal_<uid>_frame`) dentro de [`INTERACT_RANGE_M`].
+/// E (o Y del mando cuando no hay vehículo al alcance): abre o cierra la puerta
+/// más cercana (marco `portal_<uid>_frame`) dentro de [`INTERACT_RANGE_M`].
 fn interact(
     keys: Res<ButtonInput<KeyCode>>,
     mode: Res<CameraMode>,
     counter: Option<Res<crate::game::Counter>>,
+    north: Option<Res<crate::mando::MandoNorte>>,
     player: Query<&GlobalTransform, With<PlayerCharacter>>,
     frames: Query<(&PortalPart, &Children)>,
     prims: Query<(&Aabb, &GlobalTransform)>,
     mut out: MessageWriter<ToggleDoor>,
     mut notice: MessageWriter<Notice>,
 ) {
+    let interactuar = keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar);
     // En una tienda o ante un encargo, la E es para comprar o aceptar.
-    if *mode != CameraMode::ThirdPerson || !keys.just_pressed(KeyCode::KeyE) || counter.is_some_and(|c| c.takes_e()) {
+    if *mode != CameraMode::ThirdPerson || !interactuar || counter.is_some_and(|c| c.takes_e()) {
         return;
     }
     let Ok(p) = player.single() else { return };
@@ -613,6 +653,7 @@ pub struct AimHooks<'w, 's> {
 pub fn third_person_camera(
     (mode, settings): (Res<CameraMode>, Res<crate::settings::Settings>),
     motion: Res<AccumulatedMouseMotion>,
+    pads: Query<&Gamepad>,
     mut wheel: MessageReader<MouseWheel>,
     mut zoom: Local<f32>,
     cursor: Query<&CursorOptions, With<PrimaryWindow>>,
@@ -646,6 +687,7 @@ pub fn third_person_camera(
         *zoom = 1.0;
     }
     let wheel_blocking = hooks.wheel_open.as_ref().is_some_and(|w| w.0);
+    let stick = crate::mando::Mando::first(pads.iter()).right_stick();
     for ev in wheel.read() {
         // Con la mira abierta o la rueda de armas abierta, el zoom de cadera no se mueve.
         if !scoped && !wheel_blocking {
@@ -667,10 +709,12 @@ pub fn third_person_camera(
         }
 
         if use_action {
-            // Órbita manual: el ratón suma offset y, tras un instante quieto, vuelve solo detrás.
+            // Órbita manual: el ratón o el stick derecho suman offset y, tras un instante
+            // quieto, vuelve sola detrás.
             let grabbed = cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None);
-            if grabbed && motion.delta != Vec2::ZERO {
-                let turn = settings.look(motion.delta);
+            let turn = if grabbed { settings.look(motion.delta) } else { Vec2::ZERO }
+                + settings.look_stick(stick, dt_real);
+            if turn != Vec2::ZERO {
                 rig.orbit_yaw = (rig.orbit_yaw - turn.x).clamp(-2.6, 2.6);
                 rig.orbit_pitch = (rig.orbit_pitch - turn.y).clamp(-0.85, 0.65);
                 rig.orbit_idle = 0.0;
@@ -754,7 +798,9 @@ pub fn third_person_camera(
         }
 
         // Cámara de conducción clásica (Ajustes: Cámara de acción = No, u OC_FEEL=0).
-        if motion.delta == Vec2::ZERO {
+        let grabbed = cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None);
+        let manual = (grabbed && motion.delta != Vec2::ZERO) || stick != Vec2::ZERO;
+        if !manual {
             let f = vt.rotation * Vec3::NEG_Z;
             // Derrapando mira a medio camino entre el morro y hacia donde va.
             let slip = if v.speed_ms > 3.0 { v.slip_ms.atan2(v.speed_ms) } else { 0.0 };
@@ -766,8 +812,9 @@ pub fn third_person_camera(
             let rate = ((v.speed_ms.abs() - 4.0) / 12.0).clamp(0.0, 1.0) * 1.6;
             c.pitch += (low - c.pitch) * (1.0 - (-rate * time.delta_secs()).exp());
         }
-        if cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None) {
-            let turn = settings.look(motion.delta);
+        let turn = if grabbed { settings.look(motion.delta) } else { Vec2::ZERO }
+            + settings.look_stick(stick, time.delta_secs());
+        if turn != Vec2::ZERO {
             c.yaw -= turn.x;
             c.pitch = (c.pitch - turn.y).clamp(-1.2, 0.9);
         }
@@ -820,20 +867,24 @@ pub fn third_person_camera(
         CAM_DISTANCE_M * *zoom
     };
     let Ok((mut c, mut t, mut proj)) = cam.single_mut() else { return };
-    if cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None) {
-        // Con la mira abierta el giro del ratón se escala con el FOV actual para que la
-        // imagen recorra la misma distancia en pantalla a cualquier zoom.
-        let scale = if scoped {
-            let fov_deg = match &*proj {
-                Projection::Perspective(p) => p.fov.to_degrees(),
-                _ => 50.0,
-            };
-            let wide = hooks.grip.kind.scope_spec().map_or(50.0, |s| s.wide_fov_deg);
-            city_feel::look_sensitivity_scale(fov_deg, wide)
-        } else {
-            1.0
+    // Ratón (con el cursor capturado) o stick derecho; con la mira abierta el giro
+    // se escala con el FOV actual para que la imagen recorra la misma distancia en
+    // pantalla a cualquier zoom.
+    let grabbed = cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None);
+    let scale = if scoped {
+        let fov_deg = match &*proj {
+            Projection::Perspective(p) => p.fov.to_degrees(),
+            _ => 50.0,
         };
-        let turn = settings.look(motion.delta) * scale;
+        let wide = hooks.grip.kind.scope_spec().map_or(50.0, |s| s.wide_fov_deg);
+        city_feel::look_sensitivity_scale(fov_deg, wide)
+    } else {
+        1.0
+    };
+    let mouse_turn = if grabbed { settings.look(motion.delta) } else { Vec2::ZERO };
+    let stick_turn = if wheel_blocking { Vec2::ZERO } else { settings.look_stick(stick, time.delta_secs()) };
+    let turn = (mouse_turn + stick_turn) * scale;
+    if turn != Vec2::ZERO {
         c.yaw -= turn.x;
         c.pitch = (c.pitch - turn.y).clamp(-1.2, 0.9);
     }
@@ -860,13 +911,7 @@ pub fn third_person_camera(
     } else {
         crouch_fov_offset_rad(hooks.crouch.weight, base_fov)
     };
-    let shoulder_want = if launcher_aim {
-        Vec3::new(-0.85, 0.18, 0.0)
-    } else if hooks.aiming.0 {
-        Vec3::new(-0.75, 0.525, 0.0)
-    } else {
-        Vec3::ZERO
-    };
+    let shoulder_want = shoulder_offset(launcher_aim, hooks.aiming.0, settings.shoulder_right);
     let cur_fov = if let Projection::Perspective(p) = &*proj { p.fov } else { 1.0 };
     if !springs.ready {
         springs.ready = true;
@@ -902,6 +947,19 @@ pub fn third_person_camera(
     let filter = SpatialQueryFilter::from_excluded_entities([pe, target_e]).with_mask(!FOLIAGE);
     let at = obstacles.place(head, head + shoulder, rot, dist_now, dt, &mut reach, &filter);
     *t = Transform::from_translation(at).with_rotation(rot);
+}
+
+/// Offset de hombro al apuntar: izquierdo por defecto y espejado en X al
+/// cambiar de lado (misma altura y distancia; el lanzamisiles también).
+pub fn shoulder_offset(launcher_aim: bool, aiming: bool, right: bool) -> Vec3 {
+    let side = if right { 1.0 } else { -1.0 };
+    if launcher_aim {
+        Vec3::new(side * 0.85, 0.18, 0.0)
+    } else if aiming {
+        Vec3::new(side * 0.75, 0.525, 0.0)
+    } else {
+        Vec3::ZERO
+    }
 }
 
 /// Cámara libre de depuración: WASD, Q/E bajar/subir, ratón para mirar, Mayús acelera.
@@ -1582,6 +1640,53 @@ mod tests {
         }
         let (fov, pos) = camera_view(&mut app);
         assert!((fov - base).abs() < 0.01 && pos.x.abs() < 0.02 && (pos.z - CAM_DISTANCE_M).abs() < 0.1);
+    }
+
+    #[test]
+    fn shoulder_offset_mirrors_and_stays_level() {
+        let (l, r) = (shoulder_offset(false, true, false), shoulder_offset(false, true, true));
+        assert!((l.x + 0.75).abs() < 1e-6 && (r.x - 0.75).abs() < 1e-6);
+        assert!((l.y - r.y).abs() < 1e-6 && l.z == 0.0 && r.z == 0.0);
+        let (ll, rr) = (shoulder_offset(true, true, false), shoulder_offset(true, true, true));
+        assert!((ll.x + 0.85).abs() < 1e-6 && (rr.x - 0.85).abs() < 1e-6);
+        assert!((ll.y - rr.y).abs() < 1e-6);
+        assert_eq!(shoulder_offset(false, false, true), Vec3::ZERO);
+        assert_eq!(shoulder_offset(false, false, false), Vec3::ZERO);
+    }
+
+    #[test]
+    fn shoulder_flip_is_smooth_and_symmetric() {
+        let mut app = camera_app();
+        run_frames(&mut app, 30);
+        app.insert_resource(crate::weapon::Aiming(true));
+        run_frames(&mut app, (1.5 * HZ) as usize);
+        let (_, left) = camera_view(&mut app);
+        assert!((left.x + 0.75).abs() < 0.01, "arranca en el hombro izquierdo: {}", left.x);
+
+        app.world_mut().resource_mut::<crate::settings::Settings>().shoulder_right = true;
+        let mut prev_x = left.x;
+        for _ in 0..(2.0 * HZ) as usize {
+            app.update();
+            let (_, pos) = camera_view(&mut app);
+            assert!(pos.x >= prev_x - 1e-6, "izquierda→derecha monótono: {prev_x} -> {}", pos.x);
+            assert!(pos.x <= 0.75 + 1e-5, "sin sobreimpulso: {}", pos.x);
+            prev_x = pos.x;
+        }
+        let (_, right) = camera_view(&mut app);
+        assert!((right.x - 0.75).abs() < 0.01, "hombro derecho: {}", right.x);
+        assert!((right.y - left.y).abs() < 1e-3, "misma altura al espejar: {} vs {}", right.y, left.y);
+
+        app.world_mut().resource_mut::<crate::settings::Settings>().shoulder_right = false;
+        let mut prev_x = right.x;
+        for _ in 0..(2.0 * HZ) as usize {
+            app.update();
+            let (_, pos) = camera_view(&mut app);
+            assert!(pos.x <= prev_x + 1e-6, "derecha→izquierda monótono: {prev_x} -> {}", pos.x);
+            assert!(pos.x >= -0.75 - 1e-5, "sin sobreimpulso: {}", pos.x);
+            prev_x = pos.x;
+        }
+        let (_, back) = camera_view(&mut app);
+        assert!((back.x + 0.75).abs() < 0.01, "vuelve al hombro izquierdo: {}", back.x);
     }
 
     #[test]

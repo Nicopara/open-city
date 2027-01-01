@@ -154,7 +154,7 @@ pub struct ShopPlugin;
 
 impl Plugin for ShopPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Counter>().add_systems(Startup, open_shops).add_systems(Update, (serve, crate::marker::pulse).run_if(crate::hud::not_paused));
+        app.init_resource::<Counter>().add_systems(Startup, open_shops).add_systems(Update, (serve.after(gameplay::mando::NorthContextSet), crate::marker::pulse).run_if(crate::hud::not_paused));
     }
 }
 
@@ -176,6 +176,8 @@ fn open_shops(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut mate
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn serve(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&bevy::input::gamepad::Gamepad>,
+    north: Option<Res<gameplay::mando::MandoNorte>>,
     mut commands: Commands,
     mut counter: ResMut<Counter>,
     (mut wallet, mut ammo, mut health): (ResMut<Wallet>, ResMut<Ammo>, ResMut<PlayerHealth>),
@@ -212,14 +214,15 @@ fn serve(
     }
     if open.is_some() {
         let n = list.len();
-        if keys.just_pressed(KeyCode::ArrowDown) {
+        let mando = gameplay::mando::Mando::first(pads.iter());
+        if keys.just_pressed(KeyCode::ArrowDown) || mando.just_pressed(bevy::input::gamepad::GamepadButton::DPadDown) {
             counter.row = (counter.row + 1) % n;
         }
-        if keys.just_pressed(KeyCode::ArrowUp) {
+        if keys.just_pressed(KeyCode::ArrowUp) || mando.just_pressed(bevy::input::gamepad::GamepadButton::DPadUp) {
             counter.row = (counter.row + n - 1) % n;
         }
         counter.row = counter.row.min(n - 1);
-        if keys.just_pressed(KeyCode::KeyE) {
+        if keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar) {
             let l = &list[counter.row];
             match l.price {
                 None => {

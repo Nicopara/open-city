@@ -13,10 +13,10 @@ cargo run -p city_app --features wheel
 
 | Acción | Tecla / mando |
 | --- | --- |
-| Abrir la rueda | `Tab` (toque corto = modo toggle; mantener y soltar = equipar al soltar) |
-| Elegir arquetipo | Mover el cursor alrededor del centro, o stick izquierdo |
-| Confirmar | Clic izquierdo, `Tab`, o `A` / `Start` |
-| Cancelar | `Esc` o `B` |
+| Abrir la rueda | `Tab` (toque corto = modo toggle; mantener y soltar = equipar al soltar) o `Select` (mando) |
+| Elegir arquetipo | Mover el cursor alrededor del centro, o stick izquierdo (zona muerta radial) |
+| Confirmar | Clic izquierdo, `Tab`, o `A` / `Start` del mando |
+| Cancelar | `Esc` o `B` del mando |
 | Ciclar armas de un arquetipo | Rueda del ratón o `Q` / `E` |
 | Ciclar accesorio | Clic derecho sobre la ranura, o `D-Pad` arriba/abajo con la ranura enfocada |
 | Navegar las ranuras de accesorios | Cursor sobre la cruz, o `D-Pad` izquierda/derecha |

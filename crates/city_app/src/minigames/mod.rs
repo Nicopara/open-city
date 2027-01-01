@@ -252,6 +252,7 @@ fn stage_spot() -> Vec3 {
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn offer(
     keys: Res<ButtonInput<KeyCode>>,
+    north: Option<Res<gameplay::mando::MandoNorte>>,
     mut game: ResMut<Minigame>,
     mut counter: ResMut<Counter>,
     mut mode: ResMut<CameraMode>,
@@ -273,7 +274,7 @@ fn offer(
         notice.write(Notice("E: meterte en el corro a farmear aura".into()));
     }
     *said = can || *said && near;
-    if !can || !keys.just_pressed(KeyCode::KeyE) {
+    if !can || !(keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar)) {
         return;
     }
     (game.back, game.hp) = (at.translation, health.map_or(0.0, |h| h.hp + h.armor));

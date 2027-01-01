@@ -14,6 +14,7 @@ use crate::parcel::AssetsRoot;
 use crate::player::Driving;
 use crate::sound::SoundBank;
 use bevy::audio::{AddAudioSource, AudioSink, AudioSinkPlayback, Decodable, Volume};
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use city_physics::vehicle::VehicleSpec;
@@ -322,6 +323,7 @@ struct Speaker {
 fn tune(
     mut commands: Commands,
     keys: Option<Res<ButtonInput<KeyCode>>>,
+    pads: Query<&Gamepad>,
     paused: Option<Res<crate::hud::Paused>>,
     driving: Res<Driving>,
     bank: Option<Res<SoundBank>>,
@@ -337,8 +339,10 @@ fn tune(
     let now = car.map(|c| c.0);
     let entered = now != radio.car;
     let key = |k| now.is_some() && keys.as_ref().is_some_and(|keys| keys.just_pressed(k));
+    let mando = gameplay::mando::Mando::first(pads.iter());
+    let pad_skip = now.is_some() && mando.just_pressed(GamepadButton::West);
     let pressed = key(KeyCode::KeyQ);
-    let skipped = key(KeyCode::KeyX) && !entered && !pressed && radio.tuned.is_some();
+    let skipped = (key(KeyCode::KeyX) || pad_skip) && !entered && !pressed && radio.tuned.is_some();
     if !entered && !pressed && !skipped {
         return;
     }

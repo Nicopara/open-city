@@ -393,10 +393,11 @@ puntería sale del centro.
 
 | Entrada | Efecto |
 | --- | --- |
-| Clic derecho o `R` | Apuntar (ADS); la mira solo se ve así |
-| Clic izquierdo | Disparar: abre el hueco y, si acierta a una persona, marca hitmarker + tick |
-| `1`–`4` / `5` | Armas: lanzamisiles, rifle, pistola, francotirador / manos vacías |
-| Rueda | Zoom de cámara en cadera; con el francotirador apuntando, zoom del visor |
+| Clic derecho o `R` / `LT` (mando) | Apuntar (ADS); la mira solo se ve así |
+| Clic izquierdo / `RT` (mando) | Disparar: abre el hueco y, si acierta a una persona, marca hitmarker + tick |
+| `1`–`4` / `5` | Armas: lanzamisiles, rifle, pistola, francotirador / manos vacías. En mando: cruceta izquierda/derecha cicla armas poseídas y abajo deja las manos vacías (sin visor) |
+| Rueda / `D-Pad` arriba-abajo | Zoom de cámara en cadera; con el francotirador apuntando, zoom del visor (la cruceta da un escalón por pulsación) |
+| `X` a pie / `R3` (mando) | Cambiar de hombro al apuntar (izquierdo ↔ derecho) |
 | `O` | Siguiente color de la paleta (aviso en pantalla) |
 | `N` | Siguiente modo: Dinámica → Clásica fija → Híbrida → Solo punto |
 | Ajustes del menú | Color de la mira, borde oscuro y comportamiento (teclado o ratón) |
@@ -476,10 +477,11 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   reinsertarlo cada fotograma de zoom). Al cambiar de arma o salir de la vista local hace un
   reset duro.
 - **Cámara y cuerpo** (`player.rs`): con `ScopeView.active` el FOV de la cámara pasa a
-  `ScopeView.target_fov_rad` (50°→22°), la distancia es 1,8 y el hombro izquierdo/arriba
-  (−0,75, 0,525); el giro del ratón se
-  multiplica por `look_sensitivity_scale(fov, wide_fov)`; la rueda no toca el zoom de cadera; y
-  `frame.hide_body` oculta `PlayerVisualRoot` mientras el iris siga abierto. La mira CS se oculta
+  `ScopeView.target_fov_rad` (50°→22°), la distancia es 1,8 y el hombro es el izquierdo/arriba
+  (−0,75, 0,525) por defecto (espejado con `X`/`R3`, ver `FEEL.md`); el giro del ratón o del
+  stick derecho se multiplica por `look_sensitivity_scale(fov, wide_fov)`; la rueda o el D-Pad
+  no tocan el zoom de cadera; y `frame.hide_body` oculta `PlayerVisualRoot` mientras el iris
+  siga abierto. La mira CS se oculta
   con `ScopeView.active || frame.active`, la viñeta ADS de Feel (0,28) se anula mientras
   `ScopeView.active` y el desenfoque de personaje también. La `MainCamera` ve las capas 0 y 1.
 - **HUD oculta con la mira abierta**: `gameplay/protagonista/src/scope.rs` define el marcador
@@ -498,8 +500,10 @@ dorada apuntando y cámara libre tapando la mira. Deja `logs/crosshair.txt` y
   distancia y hombro), el desenfoque y la viñeta con el mismo `FloatSpring` crítico
   (`AIM_SPRING_HZ = 2.4`, `AIM_SPRING_DAMPING = 1.0`; `FOV_SPRING_HZ/DAMPING` son alias de esas
   constantes): una sola transición suave y monótona, sin escalones ni sobreimpulso. La cámara ADS
-  normal pasa a distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525) y FOV 0,68 rad (~39°); el
-  lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado (−0,85, 0,18). El zoom de la mira
+  normal pasa a distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525) por defecto y FOV 0,68
+  rad (~39°); `X` a pie o `R3` en mando lo espejan a (+0,75, 0,525) con el mismo `FloatSpring` y
+  guardan el lado en `hombro_derecho`. El lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro
+  espejado (−0,85, 0,18). El zoom de la mira
   conserva sus muelles propios. `Aiming.0` es la señal que enciende la mira y el apuntado de
   la cámara a la vez. En tercera persona el personaje se ve desenfocado mientras apunta
   (`CharacterBlur`, ver el bloque de desenfoque más abajo).

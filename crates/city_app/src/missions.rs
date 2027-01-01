@@ -116,7 +116,7 @@ impl Plugin for MissionsPlugin {
         app.init_resource::<Mission>()
             .init_resource::<BestLap>()
             .add_systems(Startup, (open_jobs, spawn_text))
-            .add_systems(Update, (offer, run, show, take_back).chain().run_if(crate::hud::not_paused));
+            .add_systems(Update, (offer.after(gameplay::mando::NorthContextSet), run, show, take_back).chain().run_if(crate::hud::not_paused));
     }
 }
 
@@ -186,6 +186,7 @@ fn pick(spots: &[(Vec3, Vec3)], from: Vec3, near: f32, far: f32, seed: u32, free
 fn offer(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
+    north: Option<Res<gameplay::mando::MandoNorte>>,
     mut commands: Commands,
     mut mission: ResMut<Mission>,
     mut counter: ResMut<Counter>,
@@ -216,7 +217,8 @@ fn offer(
         }
     }
     counter.offer = here.is_some();
-    let Some(job) = demo.or(here.filter(|_| keys.just_pressed(KeyCode::KeyE))) else { return };
+    let interactuar = keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar);
+    let Some(job) = demo.or(here.filter(|_| interactuar)) else { return };
     *forced |= demo.is_some();
     if alert.0.level > 0 && demo.is_none() {
         notice.write(Notice("Con la policía buscándote, nadie te da trabajo".into()));

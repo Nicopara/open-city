@@ -69,7 +69,7 @@ const GOLD: Color = Color::srgb(1.0, 0.82, 0.2);
 const PANEL: Color = Color::srgba(0.05, 0.07, 0.10, 0.94);
 
 /// A pie, al volante y siempre. Salen de las teclas que lee cada sistema.
-const ON_FOOT: [(&str, &str); 14] = [
+const ON_FOOT: [(&str, &str); 15] = [
     ("W A S D o flechas", "Andar"),
     ("Ratón", "Mirar"),
     ("Rueda", "Acercar o alejar"),
@@ -80,10 +80,26 @@ const ON_FOOT: [(&str, &str); 14] = [
     ("Clic izquierdo", "Dar un puñetazo"),
     ("Clic derecho o R", "Apuntar (de cerca, atracar)"),
     ("Apuntando, clic izq.", "Disparar"),
+    ("X a pie", "Cambiar de hombro"),
     ("O / N", "Color y modo de la mira"),
-    ("1 / 2 / 3", "Cambiar de arma"),
-    ("4", "Manos vacías"),
+    ("1 / 2 / 3 / 4", "Cambiar de arma"),
+    ("5", "Manos vacías"),
     ("T", "Recargar"),
+];
+/// Mando: paridad de juego; los menús y Ajustes siguen con teclado y ratón.
+const GAMEPAD: [(&str, &str); 12] = [
+    ("Stick izq.", "Mover / girar / conducir"),
+    ("Stick der.", "Mirar la cámara"),
+    ("LT / RT", "Apuntar / disparar o golpear"),
+    ("LB", "Correr / nitro"),
+    ("A", "Saltar / freno de mano / confirmar"),
+    ("B", "Agacharse / cámara lenta / cancelar"),
+    ("X", "Recargar / siguiente canción"),
+    ("Y", "Interactuar / subir o bajar"),
+    ("R3", "Cambiar de hombro"),
+    ("Select", "Rueda de armas"),
+    ("Cruceta", "Zoom / armas / manos vacías"),
+    ("Start", "Pausa (menús: teclado y ratón)"),
 ];
 const DRIVING: [(&str, &str); 9] = [
     ("W / S", "Acelerar / frenar"),
@@ -248,8 +264,17 @@ fn build_screen(mut commands: Commands, menu: Res<Menu>, mut shown: Local<Option
             }
             Screen::Controls => {
                 let always: Vec<_> = ALWAYS.into_iter().filter(|(k, _)| !menu.tourist || !SAVING.contains(k)).collect();
-                let columns_of = if menu.tourist { vec![("Paseando", &STROLLING[..], 190.0), ("Siempre", &always, 92.0)] } else { vec![("A pie", &ON_FOOT[..], 190.0), ("Al volante", &DRIVING, 92.0), ("Siempre", &always, 92.0)] };
-                root.spawn(panel(if menu.tourist { 940.0 } else { 1340.0 })).with_children(|p| {
+                let columns_of = if menu.tourist {
+                    vec![("Paseando", &STROLLING[..], 190.0), ("Mando", &GAMEPAD[..], 110.0), ("Siempre", &always, 92.0)]
+                } else {
+                    vec![
+                        ("A pie", &ON_FOOT[..], 190.0),
+                        ("Al volante", &DRIVING, 92.0),
+                        ("Mando", &GAMEPAD[..], 110.0),
+                        ("Siempre", &always, 92.0),
+                    ]
+                };
+                root.spawn(panel(if menu.tourist { 1480.0 } else { 1840.0 })).with_children(|p| {
                     p.spawn(text_node("CONTROLES", 34.0, TITLE));
                     p.spawn(Node { justify_content: JustifyContent::SpaceBetween, column_gap: Val::Px(26.0), margin: UiRect::vertical(Val::Px(8.0)), ..default() }).with_children(|columns| {
                         for (title, keys, key_width) in columns_of {

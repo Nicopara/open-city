@@ -80,8 +80,9 @@ Game feel unificado en Rust + Bevy sobre el núcleo puro `city_feel`, con un sol
   El objetivo `want_fov` combina el FOV base de `Settings.fov`, el boost de velocidad escalado, el
   offset de agachado (`crouch_fov_offset_rad`, muelle crítico propio a `CROUCH_FOV_SPRING_HZ = 1,8`)
   y el apuntado/mira. Cámara ADS normal: distancia 1,8 m, hombro izquierdo/arriba (−0,75, 0,525)
-  y FOV 0,68 rad (~39°); el lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado
-  (−0,85, 0,18). El zoom de la mira conserva sus propios muelles.
+  por defecto, FOV 0,68 rad (~39°); con `X` a pie o `R3` en mando el hombro se espeja a (+0,75,
+  0,525) con la misma transición `FloatSpring` y el lado se guarda en Ajustes (`hombro_derecho`).
+  El lanzamisiles mantiene 3,05 m y 0,90 rad con el hombro espejado (−0,85, 0,18). El zoom de la mira conserva sus propios muelles.
 - **Cámara de acción al conducir** (`city_feel::DriveCamera`): seguimiento con inercia, FOV que
   sube con velocidad/aceleración/nitro y baja al frenar, acercamiento y rigidez al frenar («pegarse
   detrás»), retraso longitudinal al acelerar (la cámara se queda detrás y luego sigue), balanceo y
@@ -251,15 +252,17 @@ no se aplica (el cuerpo ya se oculta).
 
 | Tecla o variable | Qué hace |
 | --- | --- |
-| `C` (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m, viñeta de postura (~0,08) y FOV −4° suaves; transición de ~0,4 s (6 Hz); se levanta al conducir o en cámara libre |
-| Mayús (a pie) | Correr con armado (`0,18 s`), compromiso (`0,28 s`) y rampa smoothstep (`0,55 s` subir / `0,45 s` bajar); un toque corto no dispara la acción |
-| `1`–`4` / `5` | Armas: lanzamisiles, rifle, pistola, francotirador (con mira) / manos vacías |
+| `C` / `B` (mando) (a pie) | Agacharse: 1,2 m/s, sin correr ni saltar, cámara −0,45 m, viñeta de postura (~0,08) y FOV −4° suaves; transición de ~0,4 s (6 Hz); se levanta al conducir o en cámara libre |
+| Mayús / `LB` (mando) (a pie) | Correr con armado (`0,18 s`), compromiso (`0,28 s`) y rampa smoothstep (`0,55 s` subir / `0,45 s` bajar); un toque corto no dispara la acción |
+| `X` a pie / `R3` (mando) | Cambiar el hombro de apuntado (izquierdo ↔ derecho), con muelle `FloatSpring` y guardado en `hombro_derecho`; al volante `X` sigue siendo la radio |
+| `1`–`4` / `5` / `T` | Armas: lanzamisiles, rifle, pistola, francotirador (con mira) / manos vacías / recargar. En mando: cruceta izquierda/derecha cicla las armas poseídas, cruceta abajo deja las manos vacías (sin visor) y `X` (Oeste) recarga |
 | `K` / ajustes de sacudida / `OC_SACUDIDA=0` | Enciende o apaga la sacudida de cámara (unificado con `CameraShake`); también apaga el rumor de velocidad y su vibración de mando |
 | `J` | Recorre los presets de prueba (`heavy_hit`, `recoil`, `explosion`, `dash_blur`, `landing`, `heavy_shotgun`, `concussion`, `punch`, `shockwave`) con aviso en pantalla |
 | `U` | Lanza una onda de choque física con anillo 5 m delante del jugador |
 | `OC_FEEL=0` | Apaga todo el paquete (incluido el rumor de velocidad en cámara y mando) |
 | `OC_FEEL_HAPTICS=0` | Apaga la vibración de mando (incluido el rumor continuo de alta velocidad) |
 | `OC_REDUCE_FLASHES=1` | Reduce la intensidad de los destellos de pantalla (accesibilidad) |
+| `OC_MANDO_DEMO=1` | Inyecta entradas sintéticas de mando por el mismo `Gamepad`/mapeo que uno real (deadzone, gatillos, botones), para probar o grabar sin hardware |
 | `OC_FEEL_BLOOM=0` | Apaga la dispersión de tiro por ráfaga |
 | Ajustes → Cámara de acción / Intensidad | Enciende/apaga la cámara de acción y elige Suave/Normal/Marcada (la intensidad también escala el rumor de alta velocidad; apagada no hay rumor) |
 | Ajustes → Campo de visión (FOV) / `"fov"` / `OC_FOV=60..110` | FOV vertical a pie (grados, pasos de 5°, por defecto 60°); el boost al correr y el estrechamiento al agacharse escalan con él |
@@ -295,7 +298,9 @@ Desde código, o bien `Commands` con mensajes `TriggerFeelPreset { name, pos, in
 - Apuntado (ADS): el peso del arma, la transición de cámara (FOV, distancia y hombro), el
   desenfoque y la viñeta los mueven el mismo `FloatSpring` crítico (2,4 Hz, amortiguación 1,0):
   una transición monótona sin escalones ni rebote. La cámara pasa al hombro izquierdo/arriba
-  (−0,75, 0,525) a 1,8 m y FOV 0,68 rad (~39°); el lanzamisiles usa (−0,85, 0,18), 3,05 m y 0,90 rad.
+  (−0,75, 0,525) a 1,8 m y FOV 0,68 rad (~39°); `X` (a pie) o `R3` (mando) lo cambia al hombro
+  derecho (+0,75, 0,525) con el mismo muelle y guarda el lado (`hombro_derecho`). El lanzamisiles
+  usa (−0,85, 0,18), 3,05 m y 0,90 rad, también espejado.
 - Conducción: golpe de nitro al arrancar (FOV + blur radial breve), microimpulso de cambio de marcha,
   vibración leve de neumáticos en derrape (`drift`), compresión de suspensión al aterrizar de un salto
   (con `grounded` y velocidad vertical; si la caída supera 3,5 m/s añade blur radial 0..0,30 según la

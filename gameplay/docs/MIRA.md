@@ -63,9 +63,10 @@ shader WESL), sin CEF.
 |---|---|
 | `O` | Recorre los 8 colores de `ReticleColors` (aviso en pantalla) |
 | `N` | Recorre los modos: Dinámica → Clásica fija → Híbrida → Solo punto |
-| Clic derecho / `R` | Apuntar (la mira solo aparece así) |
-| Clic izquierdo | Disparar: abre el hueco y, si aciertas a una persona, marca el golpe |
-| Rueda | Zoom de cámara en cadera; zoom del visor con el francotirador apuntando |
+| Clic derecho / `R` / `LT` (mando) | Apuntar (la mira solo aparece así) |
+| Clic izquierdo / `RT` (mando) | Disparar: abre el hueco y, si aciertas a una persona, marca el golpe |
+| Rueda / `D-Pad` arriba-abajo (mando) | Zoom de cámara en cadera; zoom del visor con el francotirador apuntando |
+| `X` a pie / `R3` (mando) | Cambiar de hombro al apuntar (izquierdo ↔ derecho) |
 | Ajustes del menú | Color de la mira, borde oscuro y comportamiento (también con ratón) |
 
 En `ajustes.json` (con valores de fábrica para ficheros antiguos):

@@ -163,6 +163,9 @@ fn throw_punch(
     time: Res<Time>,
     mut commands: Commands,
     mouse: Res<ButtonInput<MouseButton>>,
+    pads: Query<&bevy::input::gamepad::Gamepad>,
+    (wheel_open, counter): (Option<Res<crate::weapon::WeaponWheelOpen>>, Option<Res<crate::game::Counter>>),
+    mut pad_prev: Local<bool>,
     cursor: Query<&CursorOptions, With<PrimaryWindow>>,
     (mode, driving, aiming): (Res<CameraMode>, Res<Driving>, Res<Aiming>),
     mut own: ResMut<PlayerFists>,
@@ -192,7 +195,15 @@ fn throw_punch(
     // De pie a la misma altura: el origen de unos está en los pies y el de otros, en el centro.
     let level = |t: &Transform| (t.translation.y - at.translation.y).abs() < 1.6;
     let grabbed = cursor.single().is_ok_and(|c| c.grab_mode != CursorGrabMode::None) || scripted.is_some();
-    if free && grabbed && mouse.just_pressed(MouseButton::Left) && arms.punch() {
+    // RT del mando sin apuntar también da el puñetazo.
+    let mando = crate::mando::Mando::first(pads.iter());
+    let trigger = mando.trigger_held(bevy::input::gamepad::GamepadButton::RightTrigger2);
+    let pad_punch = trigger && !*pad_prev;
+    *pad_prev = trigger;
+    // Con la rueda abierta o en la tienda el mando no da puñetazos (las teclas
+    // y botones del ratón ya los consume el modal).
+    let modal = wheel_open.is_some_and(|w| w.0) || counter.is_some_and(|c| c.shop.is_some());
+    if free && !modal && (pad_punch || (grabbed && mouse.just_pressed(MouseButton::Left))) && arms.punch() {
         own.guard_s = GUARD_S;
         own.lands_in = Some(HIT_S);
         let nearest = people.iter().filter(|(_, t, _, p, ..)| p.is_none_or(|p| p.placed) && level(t)).map(|(_, t, ..)| to(t)).filter(|d| d.length() < TURN_M).min_by(|a, b| a.length().total_cmp(&b.length()));

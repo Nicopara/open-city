@@ -13,6 +13,7 @@
 //! Reset duro al cambiar de arma o salir de la vista local; sin mira y con el fundido a
 //! cero no se toca nada.
 
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -165,7 +166,7 @@ fn quality_tier(q: Option<Quality>) -> u32 {
 pub fn update_scope(
     time: Res<Time<Real>>,
     mut view: ResMut<ScopeView>,
-    aiming: Option<Res<Aiming>>,
+    (pads, aiming): (Query<&Gamepad>, Option<Res<Aiming>>),
     grip: Option<Res<GripState>>,
     attachments: Option<Res<Attachments>>,
     driving: Option<Res<Driving>>,
@@ -187,6 +188,11 @@ pub fn update_scope(
     for ev in wheel.read() {
         wheel_y += ev.y;
     }
+    // Cruceta del mando: arriba acerca, abajo aleja (un escalón por pulsación).
+    let mando = crate::mando::Mando::first(pads.iter());
+    let dpad_y = i8::from(mando.just_pressed(GamepadButton::DPadUp)) as f32
+        - i8::from(mando.just_pressed(GamepadButton::DPadDown)) as f32;
+    let zoom_input = wheel_y + dpad_y;
 
     let mode = mode.map_or(CameraMode::ThirdPerson, |m| *m);
     let driving_now = driving.as_ref().is_some_and(|d| d.0.is_some());
@@ -240,10 +246,10 @@ pub fn update_scope(
     }
     view.was_scoped = scoped;
 
-    // Zoom variable con la rueda solo con la mira abierta, con trinquete discreto.
-    if scoped && spec.variable_zoom && wheel_y.abs() > 1e-4 {
+    // Zoom variable con la rueda o la cruceta solo con la mira abierta, con trinquete discreto.
+    if scoped && spec.variable_zoom && zoom_input.abs() > 1e-4 {
         let before = view.state.zoom_target;
-        let after = step_zoom(before, wheel_y, &spec);
+        let after = step_zoom(before, zoom_input, &spec);
         view.state.zoom_target = after;
         let now = time.elapsed_secs_f64();
         let ticks = zoom_tick_plan(before, after, spec.zoom_step, now, view.last_zoom_tick_s);

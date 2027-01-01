@@ -245,6 +245,7 @@ fn ask(press: &mut Press, courier: &Courier, now_s: f32) {
 fn offer(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
+    north: Option<Res<gameplay::mando::MandoNorte>>,
     courier: Res<Courier>,
     mut press: ResMut<Press>,
     mut counter: ResMut<Counter>,
@@ -267,7 +268,7 @@ fn offer(
         notice.write(Notice("E: leer el periódico".into()));
     }
     *said = near && (can || *said);
-    if !can || !keys.just_pressed(KeyCode::KeyE) {
+    if !can || !(keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar)) {
         return;
     }
     (press.at, press.hp) = (at, health.map_or(0.0, |h| h.hp + h.armor));

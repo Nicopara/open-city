@@ -11,6 +11,7 @@ use crate::driving::{spec_for, steal_car, VehicleDamage};
 use crate::player::{CameraMode, Driving, MainCamera, Notice};
 use crate::cars::{AiCar, Traffic};
 use avian3d::prelude::*;
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::prelude::*;
 use city_physics::character::{PlayerCharacter, CAPSULE_RADIUS_M, CAPSULE_SEGMENT_M, FLOAT_HEIGHT_M};
 use city_physics::vehicle::{Vehicle, VehicleSpec};
@@ -61,11 +62,14 @@ fn exit_spot(spatial: &SpatialQuery, car: Entity, player: Entity, vt: &Transform
     vt.translation + Vec3::Y * (reach(Vec3::Y) + FLOAT_HEIGHT_M)
 }
 
-/// F: subir al vehículo más cercano (a pie) o bajar de él. El personaje se desactiva en la física
+/// F o Y (mando): subir al vehículo más cercano (a pie) o bajar de él. El personaje se desactiva en la física
 /// y se oculta mientras conduce; en los coches con habitáculo lo sienta al volante `crate::seat`.
+/// La Y del mando es contextual: si no hay vehículo al alcance no avisa ni gasta la pulsación; deja
+/// `MandoNorte.interactuar = true` para que la recojan las interacciones con E (puertas, tiendas, encargos…).
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub fn enter_exit_vehicle(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     mode: Res<CameraMode>,
     spatial: SpatialQuery,
     mut driving: ResMut<Driving>,
@@ -78,8 +82,15 @@ pub fn enter_exit_vehicle(
     mut cam: Query<&mut MainCamera>,
     mut notice: MessageWriter<Notice>,
     (mut crimes, mut jacked, manned): (MessageWriter<crate::crime::Crime>, MessageWriter<Carjacked>, Query<(), With<Manned>>),
+    mut north: Option<ResMut<crate::mando::MandoNorte>>,
 ) {
-    if *mode != CameraMode::ThirdPerson || !keys.just_pressed(KeyCode::KeyF) {
+    if let Some(n) = north.as_deref_mut() {
+        n.interactuar = false;
+    }
+    let mando = crate::mando::Mando::first(pads.iter());
+    let norte = mando.just_pressed(GamepadButton::North);
+    let tecla_f = keys.just_pressed(KeyCode::KeyF);
+    if *mode != CameraMode::ThirdPerson || (!tecla_f && !norte) {
         return;
     }
     let Ok((pe, mut pt, mut vis)) = player.single_mut() else { return };
@@ -113,7 +124,15 @@ pub fn enter_exit_vehicle(
         .filter(|(d, ..)| *d <= ENTER_RANGE_M)
         .min_by(|a, b| (matches!(a.2, Offer::Refused(_)), a.0).partial_cmp(&(matches!(b.2, Offer::Refused(_)), b.0)).unwrap_or(std::cmp::Ordering::Equal));
     let Some((_, vt, offer)) = nearest else {
-        notice.write(Notice("No hay ningún vehículo al alcance: acércate más".into()));
+        if norte && !tecla_f {
+            // Sin vehículo cerca: la Y pasa a ser interactuar (E) en la puerta,
+            // la tienda, el encargo, el quiosco o el minijuego.
+            if let Some(n) = north.as_deref_mut() {
+                n.interactuar = true;
+            }
+        } else {
+            notice.write(Notice("No hay ningún vehículo al alcance: acércate más".into()));
+        }
         return;
     };
     let name = match &offer {

@@ -855,10 +855,11 @@ fn toggle_wheel(
     let tab_pressed = keys.just_pressed(KeyCode::Tab);
     let tab_released = keys.just_released(KeyCode::Tab);
     let pad = pads.iter().next();
+    let pad_select = pad.is_some_and(|p| p.just_pressed(GamepadButton::Select));
     let pad_start = pad.is_some_and(|p| p.just_pressed(GamepadButton::South) || p.just_pressed(GamepadButton::Start));
     let pad_cancel = pad.is_some_and(|p| p.just_pressed(GamepadButton::East));
 
-    if !wheel.open && (tab_pressed || auto) {
+    if !wheel.open && (tab_pressed || pad_select || auto) {
         let Ok(mut c) = cursor.single_mut() else { return };
         wheel.saved_grab = Some(c.grab_mode);
         c.grab_mode = CursorGrabMode::None;
@@ -868,7 +869,7 @@ fn toggle_wheel(
         wheel.demo = demo;
         wheel.opened_secs = real_time.elapsed_secs();
         wheel.visual_t = 0.0;
-        wheel.tab_hold_active = tab_pressed && !auto;
+        wheel.tab_hold_active = tab_pressed && !pad_select && !auto;
         wheel.tab_down = wheel.tab_hold_active;
         wheel.pointer_active = false;
         wheel.hovered_slot = None;
@@ -920,7 +921,8 @@ fn toggle_wheel(
     }
     let want_confirm = (tab_pressed && !wheel.tab_hold_active)
         || (mouse.just_pressed(MouseButton::Left) && wheel.hovered_slot.is_none())
-        || pad_start;
+        || pad_start
+        || pad_select;
     let want_cancel = keys.just_pressed(KeyCode::Escape) || pad_cancel;
 
     if want_cancel {
@@ -1095,42 +1097,41 @@ fn spin_wheel(
     // Mando: stick izquierdo elige sector e inclina; cruceta navega/cierra accesorios.
     let mut pad_used = false;
     let mut dpad_pressed = false;
-    if let Some(pad) = pads.iter().next() {
-        let stick = pad.left_stick();
-        if stick.length() > 0.25 {
-            let v = Vec2::new(stick.x, -stick.y);
-            let theta = v.x.atan2(-v.y);
-            wheel.slot = sector_from_theta(theta, count);
-            pointer_input = Some(v.clamp_length_max(1.0));
-            pad_used = true;
-            wheel.pointer_active = true;
-            wheel.pad_focus = false;
+    let mando = gameplay::mando::Mando::first(pads.iter());
+    let stick = mando.left_stick();
+    if stick.length() > 0.08 {
+        let v = Vec2::new(stick.x, -stick.y);
+        let theta = v.x.atan2(-v.y);
+        wheel.slot = sector_from_theta(theta, count);
+        pointer_input = Some(v.clamp_length_max(1.0));
+        pad_used = true;
+        wheel.pointer_active = true;
+        wheel.pad_focus = false;
+    }
+    if mando.just_pressed(GamepadButton::DPadRight) {
+        wheel.focus_slot = (wheel.focus_slot + 1) % AttachmentSlot::ALL.len();
+        wheel.pad_focus = true;
+        dpad_pressed = true;
+    }
+    if mando.just_pressed(GamepadButton::DPadLeft) {
+        wheel.focus_slot = (wheel.focus_slot + AttachmentSlot::ALL.len() - 1) % AttachmentSlot::ALL.len();
+        wheel.pad_focus = true;
+        dpad_pressed = true;
+    }
+    if mando.just_pressed(GamepadButton::DPadUp) {
+        wheel.pad_focus = true;
+        dpad_pressed = true;
+        if let Some(kind) = selected_weapon_kind(&wheel) {
+            let slot = AttachmentSlot::ALL[wheel.focus_slot];
+            cycle_attachment(&mut attachments, &mut ammo, kind, slot, 1, &sfx, &mut commands);
         }
-        if pad.just_pressed(GamepadButton::DPadRight) {
-            wheel.focus_slot = (wheel.focus_slot + 1) % AttachmentSlot::ALL.len();
-            wheel.pad_focus = true;
-            dpad_pressed = true;
-        }
-        if pad.just_pressed(GamepadButton::DPadLeft) {
-            wheel.focus_slot = (wheel.focus_slot + AttachmentSlot::ALL.len() - 1) % AttachmentSlot::ALL.len();
-            wheel.pad_focus = true;
-            dpad_pressed = true;
-        }
-        if pad.just_pressed(GamepadButton::DPadUp) {
-            wheel.pad_focus = true;
-            dpad_pressed = true;
-            if let Some(kind) = selected_weapon_kind(&wheel) {
-                let slot = AttachmentSlot::ALL[wheel.focus_slot];
-                cycle_attachment(&mut attachments, &mut ammo, kind, slot, 1, &sfx, &mut commands);
-            }
-        }
-        if pad.just_pressed(GamepadButton::DPadDown) {
-            wheel.pad_focus = true;
-            dpad_pressed = true;
-            if let Some(kind) = selected_weapon_kind(&wheel) {
-                let slot = AttachmentSlot::ALL[wheel.focus_slot];
-                cycle_attachment(&mut attachments, &mut ammo, kind, slot, -1, &sfx, &mut commands);
-            }
+    }
+    if mando.just_pressed(GamepadButton::DPadDown) {
+        wheel.pad_focus = true;
+        dpad_pressed = true;
+        if let Some(kind) = selected_weapon_kind(&wheel) {
+            let slot = AttachmentSlot::ALL[wheel.focus_slot];
+            cycle_attachment(&mut attachments, &mut ammo, kind, slot, -1, &sfx, &mut commands);
         }
     }
 

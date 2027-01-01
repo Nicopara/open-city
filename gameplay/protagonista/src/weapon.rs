@@ -36,6 +36,7 @@ use crate::attachments::{AttachmentMods, AttachmentSlot, WeaponLoadout};
 use crate::player::{CameraMode, Driving, MainCamera, Notice, PlayerVisualRoot};
 use avian3d::prelude::*;
 use bevy::app::AnimationSystems;
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::gltf::GltfAssetLabel;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
@@ -902,24 +903,69 @@ fn attach_weapons(
     }
 }
 
+/// Siguiente arma poseída en el orden del arsenal (1..4) saltando las que no
+/// se tienen. `dir` +1 siguiente, -1 anterior; `current` `None` = manos vacías.
+pub fn next_owned_weapon(owned: [bool; 4], current: Option<usize>, dir: i32) -> Option<usize> {
+    if dir == 0 {
+        return current;
+    }
+    let step = dir.signum();
+    let n = owned.len() as i32;
+    let start = match current {
+        Some(i) => i as i32,
+        None => {
+            if step > 0 {
+                -1
+            } else {
+                0
+            }
+        }
+    };
+    (1..=n)
+        .map(|k| (start + step * k).rem_euclid(n) as usize)
+        .find(|i| owned[*i])
+}
+
+fn equip_weapon(kind: WeaponKind, ammo: &Ammo, grip: &mut GripState, notice: &mut MessageWriter<Notice>) {
+    if !ammo.owned[kind.index()] {
+        notice.write(Notice(format!("No tienes {}: cómpralo en la armería", kind.short_label().to_lowercase())));
+    } else if grip.kind != kind || grip.unarmed {
+        grip.kind = kind;
+        grip.unarmed = false;
+        grip.grip_weight = 0.15;
+        notice.write(Notice(kind.label().into()));
+    }
+}
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct AimInputs<'w, 's> {
+    pub mouse: Res<'w, ButtonInput<MouseButton>>,
+    pub keys: Res<'w, ButtonInput<KeyCode>>,
+    pub pads: Query<'w, 's, &'static Gamepad>,
+    pub mode: Res<'w, CameraMode>,
+    pub driving: Res<'w, Driving>,
+    pub counter: Option<Res<'w, crate::game::Counter>>,
+    pub scope: Option<Res<'w, crate::scope::ScopeView>>,
+    pub attachments: Option<Res<'w, Attachments>>,
+    pub wheel_open: Option<Res<'w, WeaponWheelOpen>>,
+}
+
 pub fn update_aiming(
     time: Res<Time>,
-    mouse: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
-    mode: Res<CameraMode>,
-    driving: Res<Driving>,
+    inputs: AimInputs,
     mut aiming: ResMut<Aiming>,
     mut grip: ResMut<GripState>,
     mut ammo: ResMut<Ammo>,
     mut cam: Query<&mut MainCamera>,
     mut weapons: Query<(&WeaponGroup, &mut Visibility)>,
     player: Query<&Transform, (With<PlayerCharacter>, Without<WeaponGroup>)>,
-    attachments: Option<Res<Attachments>>,
-    wheel_open: Option<Res<WeaponWheelOpen>>,
     mut selects: MessageReader<SelectWeapon>,
     mut notice: MessageWriter<Notice>,
 ) {
-    let mods_of = |kind: WeaponKind| attachments.as_ref().map_or(AttachmentMods::NEUTRAL, |a| a.mods(kind));
+    let mods_of = |kind: WeaponKind| inputs.attachments.as_ref().map_or(AttachmentMods::NEUTRAL, |a| a.mods(kind));
+    let wheel_blocking = inputs.wheel_open.is_some_and(|w| w.0);
+    let shop_open = inputs.counter.is_some_and(|c| c.shop.is_some());
+    let mando = crate::mando::Mando::first(inputs.pads.iter());
     // Cambio de arma con 1/2/3/4 (o desde la rueda): el peso de agarre cae y
     // vuelve a subir, así los brazos transitan en vez de teletransportarse al
     // nuevo agarre.
@@ -929,31 +975,39 @@ pub fn update_aiming(
         (KeyCode::Digit3, WeaponKind::Pistol),
         (KeyCode::Digit4, WeaponKind::Sniper),
     ] {
-        if keys.just_pressed(key) && !ammo.owned[kind.index()] {
-            notice.write(Notice(format!("No tienes {}: cómpralo en la armería", kind.short_label().to_lowercase())));
-        } else if keys.just_pressed(key) && (grip.kind != kind || grip.unarmed) {
-            grip.kind = kind;
-            grip.unarmed = false;
-            grip.grip_weight = 0.15;
-            notice.write(Notice(kind.label().into()));
+        if inputs.keys.just_pressed(key) {
+            equip_weapon(kind, &ammo, &mut grip, &mut notice);
         }
     }
-    if keys.just_pressed(KeyCode::Digit5) && !grip.unarmed {
+    if inputs.keys.just_pressed(KeyCode::Digit5) && !grip.unarmed {
         grip.unarmed = true;
         notice.write(Notice("Manos vacías".into()));
     }
+    // Mando a pie: D-Pad izquierda/derecha ciclan armas poseídas; abajo deja las
+    // manos vacías si la mira no está abierta (con visor, arriba/abajo es zoom).
+    if !wheel_blocking
+        && !shop_open
+        && *inputs.mode == CameraMode::ThirdPerson
+        && inputs.driving.0.is_none()
+    {
+        let scoped = inputs.scope.as_ref().is_some_and(|s| s.active);
+        let dir = i8::from(mando.just_pressed(GamepadButton::DPadRight)) as i32
+            - i8::from(mando.just_pressed(GamepadButton::DPadLeft)) as i32;
+        if dir != 0 {
+            let current = if grip.unarmed { None } else { Some(grip.kind.index()) };
+            if let Some(idx) = next_owned_weapon(ammo.owned, current, dir) {
+                let kind = [WeaponKind::Launcher, WeaponKind::Rifle, WeaponKind::Pistol, WeaponKind::Sniper][idx];
+                equip_weapon(kind, &ammo, &mut grip, &mut notice);
+            }
+        }
+        if !scoped && mando.just_pressed(GamepadButton::DPadDown) && !grip.unarmed {
+            grip.unarmed = true;
+            notice.write(Notice("Manos vacías".into()));
+        }
+    }
     for pick in selects.read() {
         match pick.0 {
-            Some(kind) if !ammo.owned[kind.index()] => {
-                notice.write(Notice(format!("No tienes {}: cómpralo en la armería", kind.short_label().to_lowercase())));
-            }
-            Some(kind) if grip.kind != kind || grip.unarmed => {
-                grip.kind = kind;
-                grip.unarmed = false;
-                grip.grip_weight = 0.15;
-                notice.write(Notice(kind.label().into()));
-            }
-            Some(_) => {}
+            Some(kind) => equip_weapon(kind, &ammo, &mut grip, &mut notice),
             None if !grip.unarmed => {
                 grip.unarmed = true;
                 notice.write(Notice("Manos vacías".into()));
@@ -961,8 +1015,8 @@ pub fn update_aiming(
             None => {}
         }
     }
-    // Recarga: automática al vaciar el cargador o manual con T
-    // (la R ya es apuntar). Al terminar, cargador lleno.
+    // Recarga: automática al vaciar el cargador o manual con T o el botón X (Oeste) del mando.
+    // Al terminar, cargador lleno.
     if let Some((kind, left)) = ammo.reloading {
         let left = left - time.delta_secs();
         if left <= 0.0 {
@@ -973,20 +1027,22 @@ pub fn update_aiming(
         }
     }
     let reload_mods = mods_of(grip.kind);
-    if keys.just_pressed(KeyCode::KeyT)
+    let pad_reload = !wheel_blocking && inputs.driving.0.is_none() && mando.just_pressed(GamepadButton::West);
+    if (inputs.keys.just_pressed(KeyCode::KeyT) || pad_reload)
         && ammo.reload(grip.kind, grip.kind.magazine_with(reload_mods), grip.kind.reload_s_with(reload_mods))
     {
         notice.write(Notice(format!("Recargando {}", grip.kind.short_label().to_lowercase())));
     }
-    let wheel_blocking = wheel_open.is_some_and(|w| w.0);
     let demo = demo().filter(|d| time.elapsed_secs() >= d.1);
     aiming.0 = !wheel_blocking
         && (demo.is_some()
             || grip.demo
-            || (*mode == CameraMode::ThirdPerson
+            || (*inputs.mode == CameraMode::ThirdPerson
                 && !grip.unarmed
-                && driving.0.is_none()
-                && (mouse.pressed(MouseButton::Right) || keys.pressed(KeyCode::KeyR))));
+                && inputs.driving.0.is_none()
+                && (inputs.mouse.pressed(MouseButton::Right)
+                    || inputs.keys.pressed(KeyCode::KeyR)
+                    || mando.trigger_held(GamepadButton::LeftTrigger2))));
     // Depuración/capturas: la demo apunta a la fachada objetivo, siempre igual.
     if let Some((target, ..)) = demo && let (Ok(mut c), Ok(pt)) = (cam.single_mut(), player.single()) {
         let dir = target - (pt.translation + Vec3::Y * 1.6);
@@ -1006,14 +1062,20 @@ pub fn update_aiming(
     grip.tip = kind.aimed(grip.paunch, pitch) + grip.sway + Quat::from_rotation_x(pitch) * kind.ballistics().0;
     for (group, mut vis) in &mut weapons {
         // Al volante no lleva nada en las manos.
-        *vis = if group.0 == kind && driving.0.is_none() && !grip.unarmed && !grip.stowed { Visibility::Inherited } else { Visibility::Hidden };
+        *vis = if group.0 == kind && inputs.driving.0.is_none() && !grip.unarmed && !grip.stowed { Visibility::Inherited } else { Visibility::Hidden };
     }
+}
+
+#[derive(Default)]
+pub struct FireState {
+    demo_fired: bool,
+    cooldown: f32,
+    pad_prev: bool,
 }
 
 #[allow(clippy::too_many_arguments)]
 pub fn fire(
-    mut demo_fired: Local<bool>,
-    mut cooldown: Local<f32>,
+    mut state: Local<FireState>,
     time: Res<Time>,
     mouse: Res<ButtonInput<MouseButton>>,
     aiming: Res<Aiming>,
@@ -1024,7 +1086,8 @@ pub fn fire(
     mut materials: ResMut<Assets<StandardMaterial>>,
     player: Query<(Entity, &Transform), With<PlayerCharacter>>,
     cam: Query<&Transform, With<MainCamera>>,
-    (grip, cue, bloom, scripted, attachments, wheel_open): (
+    (pads, grip, cue, bloom, scripted, attachments, wheel_open): (
+        Query<&Gamepad>,
         Res<GripState>,
         Option<Res<crate::game::FireCue>>,
         Option<Res<crate::feel::FeelBloom>>,
@@ -1036,20 +1099,27 @@ pub fn fire(
     (mut crimes, mut shots, mut notice): (MessageWriter<crate::crime::Crime>, MessageWriter<ShotFired>, MessageWriter<Notice>),
     people: Query<(&Transform, Option<&Pedestrian>), Or<(With<Pedestrian>, With<RocketboxPed>)>>,
 ) {
-    *cooldown = (*cooldown - time.delta_secs()).max(0.0);
+    state.cooldown = (state.cooldown - time.delta_secs()).max(0.0);
+    // RT del mando: flanco de subida del gatillo (aunque no haya ratón capturado).
+    let mando = crate::mando::Mando::first(pads.iter());
+    let pad_held = mando.trigger_held(GamepadButton::RightTrigger2);
+    let pad_fire = pad_held && !state.pad_prev;
+    state.pad_prev = pad_held;
     if wheel_open.is_some_and(|w| w.0) {
         return;
     }
-    let demo_fire = !*demo_fired && demo().is_some_and(|d| cue.map_or(time.elapsed_secs() >= d.2, |c| c.0));
+    let demo_fire = !state.demo_fired && demo().is_some_and(|d| cue.map_or(time.elapsed_secs() >= d.2, |c| c.0));
     if demo_fire {
-        *demo_fired = true;
+        state.demo_fired = true;
     }
     let grabbed = cursor
         .single()
         .is_ok_and(|c| c.grab_mode != CursorGrabMode::None);
     if !aiming.0
-        || *cooldown > 0.0
-        || !(demo_fire || ((grabbed || scripted.is_some()) && mouse.just_pressed(MouseButton::Left)))
+        || state.cooldown > 0.0
+        || !(demo_fire
+            || pad_fire
+            || ((grabbed || scripted.is_some()) && mouse.just_pressed(MouseButton::Left)))
     {
         return;
     }
@@ -1074,7 +1144,7 @@ pub fn fire(
     }
     let (_, cooldown_s, speed, gravity) = grip.kind.ballistics_with(mods);
     let damage = grip.kind.bullet_damage_with(mods);
-    *cooldown = cooldown_s;
+    state.cooldown = cooldown_s;
     // Punto de mira: primer impacto del rayo central de la cámara.
     // La demo dispara adonde apunta, esté donde esté la cámara.
     let eye = demo().map_or(*ct, |d| Transform::from_translation(pt.translation + Vec3::Y * 0.6).looking_at(d.0, Vec3::Y));
@@ -2363,6 +2433,26 @@ mod tests {
             let (slim, fat) = (kind.pose(0.0).1, kind.pose(0.1).1);
             assert!(fat.z < slim.z - 0.1 && fat.xy() == slim.xy());
         }
+    }
+
+    #[test]
+    fn cycling_weapons_skips_unowned_and_wraps() {
+        // Solo pistola (2) y francotirador (3).
+        let owned = [false, false, true, true];
+        assert_eq!(next_owned_weapon(owned, Some(2), 1), Some(3));
+        assert_eq!(next_owned_weapon(owned, Some(3), 1), Some(2), "da la vuelta");
+        assert_eq!(next_owned_weapon(owned, Some(2), -1), Some(3), "hacia atrás da la vuelta");
+        assert_eq!(next_owned_weapon(owned, Some(3), -1), Some(2));
+        // Desde manos vacías, el primero/último poseído.
+        assert_eq!(next_owned_weapon(owned, None, 1), Some(2));
+        assert_eq!(next_owned_weapon(owned, None, -1), Some(3));
+        // Una sola arma poseída: se queda en ella.
+        let solo = [false, true, false, false];
+        assert_eq!(next_owned_weapon(solo, Some(1), 1), Some(1));
+        assert_eq!(next_owned_weapon(solo, Some(1), -1), Some(1));
+        // Ninguna: nada.
+        assert_eq!(next_owned_weapon([false; 4], None, 1), None);
+        assert_eq!(next_owned_weapon(owned, Some(2), 0), Some(2));
     }
 
     #[test]

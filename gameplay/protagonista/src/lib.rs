@@ -26,6 +26,7 @@ pub mod fists;
 pub mod attachments;
 pub mod game;
 pub mod ground;
+pub mod mando;
 pub mod health;
 pub mod people;
 pub mod persons;

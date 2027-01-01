@@ -45,6 +45,8 @@ pub const MOUSE_RANGE: RangeInclusive<f32> = 0.2..=3.0;
 
 /// Campo de visión vertical a pie (grados): de 60° a 110° en pasos de 5°.
 pub const FOV_RANGE: RangeInclusive<f32> = 60.0..=110.0;
+/// Giro (rad/s) del stick derecho a fondo, con el ratón a velocidad normal.
+pub const STICK_LOOK_RAD_S: f32 = 2.8;
 
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct Settings {
@@ -69,6 +71,8 @@ pub struct Settings {
     pub crosshair_style: ReticleBehaviour,
     /// Sin hundimiento 2.5D ni sacudidas (rueda de armas y UI).
     pub reduced_motion: bool,
+    /// Apuntar por el hombro derecho (X o R3). Se recuerda entre partidas.
+    pub shoulder_right: bool,
 }
 
 impl Default for Settings {
@@ -88,6 +92,7 @@ impl Default for Settings {
             crosshair_outline: true,
             crosshair_style: ReticleBehaviour::Dynamic,
             reduced_motion: false,
+            shoulder_right: false,
         }
     }
 }
@@ -112,6 +117,7 @@ impl Settings {
             "crosshair_outline": self.crosshair_outline,
             "crosshair_style": self.crosshair_style.key(),
             "reduced_motion": self.reduced_motion,
+            "hombro_derecho": self.shoulder_right,
         })
     }
 
@@ -144,6 +150,7 @@ impl Settings {
             crosshair_outline: flag("crosshair_outline", d.crosshair_outline),
             crosshair_style: v.get("crosshair_style").and_then(Value::as_str).and_then(ReticleBehaviour::from_key).unwrap_or(d.crosshair_style),
             reduced_motion: flag("reduced_motion", d.reduced_motion),
+            shoulder_right: flag("hombro_derecho", d.shoulder_right),
         }
     }
 
@@ -167,6 +174,7 @@ impl Settings {
             crosshair_outline: pick(self.crosshair_outline, start.crosshair_outline, stored.crosshair_outline),
             crosshair_style: pick(self.crosshair_style, start.crosshair_style, stored.crosshair_style),
             reduced_motion: pick(self.reduced_motion, start.reduced_motion, stored.reduced_motion),
+            shoulder_right: pick(self.shoulder_right, start.shoulder_right, stored.shoulder_right),
         }
     }
 
@@ -179,6 +187,14 @@ impl Settings {
     pub fn look(&self, motion: Vec2) -> Vec2 {
         const RAD_PER_PX: f32 = 0.003;
         let v = motion * RAD_PER_PX * self.mouse;
+        if self.invert_y { v.with_y(-v.y) } else { v }
+    }
+
+    /// Giro de la cámara (rad) para el stick derecho: y del stick positivo es
+    /// arriba, así que se invierte para que coincida con el ratón (y positiva
+    /// baja). Escala con la velocidad del ratón y respeta la inversión vertical.
+    pub fn look_stick(&self, stick: Vec2, dt: f32) -> Vec2 {
+        let v = Vec2::new(stick.x, -stick.y) * STICK_LOOK_RAD_S * self.mouse * dt.clamp(0.0, 0.05);
         if self.invert_y { v.with_y(-v.y) } else { v }
     }
 }
@@ -202,6 +218,7 @@ mod tests {
         crosshair_outline: false,
         crosshair_style: ReticleBehaviour::Hybrid,
         reduced_motion: true,
+        shoulder_right: true,
     };
 
     #[test]
@@ -310,5 +327,41 @@ mod tests {
         assert_eq!(normal, Vec2::splat(10.0 * 0.003));
         let s = Settings { mouse: 2.0, invert_y: true, ..default() };
         assert_eq!(s.look(Vec2::new(10.0, 10.0)), Vec2::new(normal.x * 2.0, -normal.y * 2.0));
+    }
+
+    #[test]
+    fn stick_look_scales_with_time_and_matches_mouse_signs() {
+        let s = Settings::default();
+        let dt = 1.0 / 60.0;
+        // Stick a la derecha: gira a la derecha (x positiva, igual que el ratón).
+        let right = s.look_stick(Vec2::new(1.0, 0.0), dt);
+        assert!(right.x > 0.0 && right.y.abs() < 1e-6);
+        // Stick arriba (y positiva): mira hacia arriba (y negativa en el giro).
+        let up = s.look_stick(Vec2::new(0.0, 1.0), dt);
+        assert!(up.y < 0.0 && up.x.abs() < 1e-6);
+        assert!((up.y.abs() - right.x.abs()).abs() < 1e-6, "misma rapidez en ambos ejes");
+        assert!((right.x - STICK_LOOK_RAD_S * dt).abs() < 1e-5);
+        // El doble de tiempo recorre el doble; el dt se acota a 0.05.
+        let double = s.look_stick(Vec2::new(1.0, 0.0), dt * 2.0);
+        assert!((double.x - right.x * 2.0).abs() < 1e-5);
+        let capped = s.look_stick(Vec2::new(1.0, 0.0), 1.0);
+        assert!((capped.x - STICK_LOOK_RAD_S * 0.05).abs() < 1e-5);
+        // La velocidad del ratón escala el stick y la inversión vertical lo voltea.
+        let fast = Settings { mouse: 2.0, invert_y: true, ..default() };
+        let up_fast = fast.look_stick(Vec2::new(0.0, 1.0), dt);
+        assert!((up_fast.y + up.y * 2.0).abs() < 1e-5);
+        assert_eq!(s.look_stick(Vec2::ZERO, dt), Vec2::ZERO);
+    }
+
+    #[test]
+    fn shoulder_side_persists_in_settings() {
+        let right = Settings { shoulder_right: true, ..default() };
+        assert_eq!(Settings::from_json(&right.to_json().to_string()).shoulder_right, true);
+        assert_eq!(Settings::from_json("{}").shoulder_right, false);
+        let stored = Settings { shoulder_right: true, ..default() };
+        let start = Settings { shoulder_right: true, ..stored };
+        let played = Settings { shoulder_right: false, ..start };
+        assert!(!played.to_store(start, stored).shoulder_right);
+        assert_eq!(Settings::from_json(r#"{"hombro_derecho":"sí"}"#).shoulder_right, false);
     }
 }

@@ -28,8 +28,27 @@ No hay que preparar nada más. La primera vez tarda, porque compila el juego ent
 | F | Subir a un vehículo o bajar |
 | Clic izquierdo | Puñetazo; apuntando, disparar |
 | Clic derecho o R | Apuntar; de cerca, atracar. Con el fusil de francotirador, la rueda acerca |
+| X a pie / R3 en mando | Cambiar de hombro al apuntar (se recuerda el lado elegido) |
 | 1, 2, 3, 4 / 5 / T | Cambiar de arma / manos vacías / recargar |
 | O / N | Color de la mira / cómo se comporta |
+
+| Mando | |
+| :--- | :--- |
+| Stick izquierdo | Andar / girar a pie; acelerar, frenar y girar al volante |
+| Stick derecho | Mirar la cámara; orbitar en coche (misma sensibilidad que el ratón, escala con el zoom) |
+| LT (sostenido) | Apuntar (ADS o visor) |
+| RT | Disparar apuntando; puñetazo sin apuntar |
+| LB | Correr a pie / nitro al volante |
+| A (Sur) | Saltar a pie / freno de mano / confirmar en la rueda |
+| B (Este) | Agacharse / cámara lenta al volante / cancelar en la rueda |
+| X (Oeste) | Recargar a pie / siguiente canción al volante |
+| Y (Norte) | Contextual: bajar del coche, subir al más cercano o interactuar (puertas, tienda, encargo, quiosco, minijuego) |
+| R3 | Cambiar de hombro al apuntar |
+| Select / Back | Abrir o cerrar la rueda de armas (como Tab) |
+| Cruceta arriba / abajo | Zoom de la mira con el francotirador; en la rueda, ciclar accesorio |
+| Cruceta izquierda / derecha | Ciclar armas poseídas a pie; en la rueda, elegir ranura de accesorio |
+| Cruceta abajo (a pie, sin visor) | Manos vacías |
+| Start | Abrir o cerrar la pausa (con la rueda abierta, confirma en la rueda) |
 
 | Al volante | |
 | :--- | :--- |
@@ -38,7 +57,7 @@ No hay que preparar nada más. La primera vez tarda, porque compila el juego ent
 | G | Cambiar el tipo de conducción |
 | Q / X | Encender la radio y cambiar de emisora / siguiente canción |
 
-Siempre: **Esc** pausa, **F5** guarda, **F9** carga y **F11** pone la pantalla completa. La lista entera está en el menú, en **Controles**. Las teclas no se pueden cambiar y no hay soporte para mando.
+Siempre: **Esc** pausa, **F5** guarda, **F9** carga y **F11** pone la pantalla completa. La lista entera está en el menú, en **Controles**. Las teclas no se pueden cambiar; el mando tiene paridad de juego (teclado, ratón y mando se pueden usar a la vez), pero los menús y Ajustes siguen siendo de teclado y ratón (salvo abrir/cerrar la pausa con Start).
 
 ## Comandos
 
@@ -78,6 +97,7 @@ Para jugar basta con el primero. Todos se escriben en una consola abierta en la 
 | `OC_HORA=21` / `OC_LLUVIA=0` | Empieza a esa hora / sin lluvia |
 | `OC_CALIDAD=baja` | Calidad gráfica: `baja`, `media` o `alta` |
 | `OC_MUTE=1` | Sin sonido |
+| `OC_MANDO_DEMO=1` | Manda un mando sintético con el mismo mapeo que uno real, para probar o grabar sin mando físico |
 | `OC_LUZ=0` / `OC_DESGASTE=0` | Sin la luz calculada / sin el desgaste de las fachadas |
 
 Las demás, para pruebas y capturas, están en [ENTORNO_DESARROLLO.md](docs/ENTORNO_DESARROLLO.md#8-partidas-ajustes-y-variables).

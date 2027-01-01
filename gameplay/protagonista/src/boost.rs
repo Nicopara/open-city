@@ -56,6 +56,9 @@ fn demo_wants(t: f32) -> bool {
 fn slow_motion(
     real: Res<Time<Real>>,
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&bevy::input::gamepad::Gamepad>,
+    wheel_open: Option<Res<crate::weapon::WeaponWheelOpen>>,
+    counter: Option<Res<crate::game::Counter>>,
     driving: Res<Driving>,
     cars: Query<&Vehicle>,
     mut slow: ResMut<SlowMotion>,
@@ -65,13 +68,17 @@ fn slow_motion(
     let dt = real.delta_secs().min(0.1);
     let car = driving.0.and_then(|e| cars.get(e).ok());
     let demo = demo_wants(clock.elapsed_secs());
-    // Cada vez pide pulsar C de nuevo: con la tecla aún pulsada, derrapar la
+    let mando = crate::mando::Mando::first(pads.iter());
+    let boton = bevy::input::gamepad::GamepadButton::East;
+    let modal = wheel_open.is_some_and(|w| w.0) || counter.is_some_and(|c| c.shop.is_some());
+    // Cada vez pide pulsar C o B de nuevo: con la tecla aún pulsada, derrapar la
     // rellenaba y se volvía a encender sola.
     slow.active = car.is_some()
+        && !modal
         && if slow.active {
-            slow.charge > 0.0 && (keys.pressed(KeyCode::KeyC) || demo)
+            slow.charge > 0.0 && (keys.pressed(KeyCode::KeyC) || mando.pressed(boton) || demo)
         } else {
-            slow.charge > 0.1 && (keys.just_pressed(KeyCode::KeyC) || demo)
+            slow.charge > 0.1 && (keys.just_pressed(KeyCode::KeyC) || mando.just_pressed(boton) || demo)
         };
     if slow.active {
         slow.charge = (slow.charge - dt / SLOW_S).max(0.0);

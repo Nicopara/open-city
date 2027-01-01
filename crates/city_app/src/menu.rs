@@ -22,6 +22,7 @@ use crate::settings::{FOV_RANGE, Settings, MOUSE_RANGE};
 use crate::shake::CameraShake;
 use crate::sound::SoundBank;
 use avian3d::prelude::{Physics, PhysicsTime};
+use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use gameplay::game::MenuOpen;
@@ -280,6 +281,8 @@ fn input(
     mut keys: ResMut<ButtonInput<KeyCode>>,
     mut mouse: ResMut<ButtonInput<MouseButton>>,
     mut motion: ResMut<AccumulatedMouseMotion>,
+    pads: Query<&Gamepad>,
+    wheel_open: Option<Res<crate::weapon::WeaponWheelOpen>>,
     mut clicks: MessageReader<crate::menu_view::Clicked>,
     mut settings: ResMut<Settings>,
     (mut bank, mut shake): (Option<ResMut<SoundBank>>, Option<ResMut<CameraShake>>),
@@ -289,8 +292,13 @@ fn input(
 ) {
     let pressed = |list: &[KeyCode]| list.iter().any(|k| keys.just_pressed(*k));
     let leave = pressed(&[KeyCode::Escape, KeyCode::KeyP]);
+    // Start del mando: abre y cierra la pausa (o retrocede una pantalla). El
+    // resto de menús y Ajustes siguen siendo de teclado y ratón.
+    // Con la rueda de armas abierta, Start confirma en la rueda y no abre la pausa.
+    let wheel_blocking = wheel_open.as_ref().is_some_and(|w| w.0);
+    let pad_start = !wheel_blocking && pads.iter().next().is_some_and(|p| p.just_pressed(GamepadButton::Start));
     if !menu.is_open() {
-        if leave {
+        if leave || pad_start {
             menu.open(Screen::Pause);
             keys.clear_just_pressed(KeyCode::Escape);
         }
@@ -383,7 +391,7 @@ fn input(
     if let Some(item) = menu.selected().filter(|i| sideways != 0 && i.is_setting()) {
         change(&mut menu, item, Change::Step(sideways));
     }
-    if leave {
+    if leave || pad_start {
         menu.back();
         return;
     }

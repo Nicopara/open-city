@@ -25,7 +25,7 @@ impl Plugin for DoorsPlugin {
         app.init_resource::<Counter>()
             .insert_resource(Doors(standing(crate::city::current())))
             .add_systems(Startup, mark)
-            .add_systems(Update, cross.run_if(crate::hud::not_paused));
+            .add_systems(Update, cross.after(gameplay::mando::NorthContextSet).run_if(crate::hud::not_paused));
     }
 }
 
@@ -85,6 +85,7 @@ fn beside(doors: &[Passage], feet: Vec3) -> Option<(&Passage, bool)> {
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn cross(
     keys: Res<ButtonInput<KeyCode>>,
+    north: Option<Res<gameplay::mando::MandoNorte>>,
     doors: Res<Doors>,
     (mode, driving, alert): (Res<CameraMode>, Res<Driving>, Option<Res<Alert>>),
     mut counter: ResMut<Counter>,
@@ -106,7 +107,7 @@ fn cross(
     if !std::mem::replace(&mut *said, true) {
         notice.write(Notice(door.offer(inside)));
     }
-    if !keys.just_pressed(KeyCode::KeyE) {
+    if !(keys.just_pressed(KeyCode::KeyE) || north.as_ref().is_some_and(|n| n.interactuar)) {
         return;
     }
     if (door.boat || !inside) && alert.is_some_and(|a| a.0.level > 0) {

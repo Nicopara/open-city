@@ -1,0 +1,73 @@
+# Mondéjar — casco en cuadrícula 8×6 de 256 m (piloto d3_2)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Mondéjar"
+description = "Casco de Mondéjar en cuadrícula de 256 m: ayuntamiento, iglesia de Santa María Magdalena y su entorno."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [896.0, 640.0]
+look_at = [896.0, 640.0]
+
+[[district]]
+at = [3, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 1]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [6, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 3]
+kind = "free"
+cars = 0

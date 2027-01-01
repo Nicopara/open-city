@@ -1,0 +1,101 @@
+# Generado por tools/ciudades/mondejar/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [857.5, 819.6, 865.7, 825.8],
+    [877.7, 862.5, 885.9, 868.3],
+    [927.6, 979.2, 935.4, 986.6],
+    [960.2, 1017.3, 968.0, 1024.7],
+    [812.1, 769.6, 820.2, 774.2],
+    [809.5, 783.4, 817.6, 788.0],
+    [769.0, 771.1, 774.5, 779.3],
+    [806.3, 784.2, 811.8, 792.4],
+    [1018.4, 815.0, 1021.6, 822.6],
+    [862.3, 815.3, 865.5, 822.9],
+    [853.1, 812.9, 859.9, 821.0],
+    [812.8, 787.7, 819.6, 795.8],
+]
+
+[[node]]
+id = "n0"
+at = [859.9, 819.1]
+
+[[node]]
+id = "n1"
+at = [812.8, 789.6]
+
+[[node]]
+id = "n2"
+at = [880.3, 861.7]
+
+[[node]]
+id = "n3"
+at = [928.9, 979.9]
+
+[[node]]
+id = "n4"
+at = [1024.0, 818.8]
+
+[[node]]
+id = "n5"
+at = [768.0, 773.9]
+
+[[node]]
+id = "n6"
+at = [816.9, 768.0]
+
+[[node]]
+id = "n7"
+at = [966.7, 1024.0]
+
+[[street]]
+name = "Avenida Castilla - La Mancha"
+through = ["n0", "n2", "n3", "n7"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle La Fragua"
+through = ["n6", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Luiz Hurtado Mendoza"
+through = ["n5", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Ciencia"
+through = ["n4", "n0"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle de la Ciencia (tramo 2)"
+through = ["n0", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1024.0, 5.0, 5.0], [959.9, 1024.0, 5.0, 5.0], [924.3, 982.3, 5.0, 5.0], [875.6, 863.8, 5.0, 5.0], [855.9, 822.7, 5.0, 5.0], [810.5, 794.4, 5.0, 5.0], [768.0, 779.5, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[1024.0, 1024.0, 5.0, 5.0], [1024.0, 824.0, 5.0, 5.0], [868.2, 824.3, 5.0, 5.0], [885.1, 859.7, 5.0, 5.0], [933.4, 977.2, 5.0, 5.0], [970.7, 1020.6, 1.5, 1.5], [971.9, 1024.0, 1.5, 1.5]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[1024.0, 768.0, 5.0, 5.0], [822.1, 768.0, 5.0, 5.0], [818.6, 787.1, 5.0, 5.0], [861.4, 813.9, 5.0, 5.0], [1024.0, 813.6, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 4"
+corners = [[768.0, 768.0, 0.5, 0.5], [768.0, 768.7, 0.5, 0.5], [808.8, 782.7, 5.0, 5.0], [811.6, 768.0, 5.0, 5.0]]

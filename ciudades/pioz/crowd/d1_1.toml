@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/pioz/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[257.7, 257.7], [257.7, 510.3], [510.3, 510.3], [510.3, 492.7], [507.7, 494.4], [503.2, 494.5], [477.8, 478.6], [419.6, 462.3], [386.9, 462.6], [371.0, 506.4], [366.0, 510.0], [360.1, 508.3], [358.1, 504.9], [358.2, 501.5], [375.2, 454.6], [367.6, 314.1], [353.0, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[510.3, 257.7], [367.1, 257.7], [381.3, 311.9], [388.7, 448.9], [421.4, 448.5], [483.2, 465.7], [505.2, 479.6], [510.3, 476.8]]

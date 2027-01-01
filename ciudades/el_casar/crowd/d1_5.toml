@@ -1,0 +1,22 @@
+# Generado por tools/ciudades/el_casar/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_5: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[510.3, 1534.3], [510.3, 1308.3], [476.5, 1331.5], [444.6, 1360.8], [413.0, 1372.9], [355.6, 1378.5], [361.7, 1534.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 7
+points = [[257.7, 1534.3], [347.9, 1534.3], [341.7, 1378.6], [257.7, 1370.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 6
+points = [[510.3, 1281.7], [349.5, 1281.7], [354.8, 1364.7], [409.9, 1359.3], [437.7, 1348.7], [467.9, 1320.7], [510.3, 1292.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 5
+points = [[257.7, 1281.7], [257.7, 1356.8], [341.0, 1364.6], [335.7, 1281.7]]

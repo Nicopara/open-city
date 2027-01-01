@@ -1,0 +1,78 @@
+# El Casar — casco en cuadrícula 10×8 de 256 m (piloto d5_4)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "El Casar"
+description = "Casco de El Casar en cuadrícula de 256 m: ayuntamiento, iglesia de la Asunción y ensanche."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [1408.0, 1152.0]
+look_at = [1408.0, 1152.0]
+
+[[district]]
+at = [5, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 6]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [0, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 2]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [1, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 7]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [5, 2]
+kind = "free"
+cars = 0

@@ -1,0 +1,41 @@
+# Generado por tools/ciudades/uceda/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d0_3 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [117.8, 765.9, 124.3, 774.0],
+    [54.8, 800.8, 61.0, 809.1],
+    [11.9, 821.0, 16.6, 829.1],
+    [1.6, 823.1, 6.3, 831.2],
+]
+
+[[node]]
+id = "n0"
+at = [61.5, 803.2]
+
+[[node]]
+id = "n1"
+at = [18.2, 824.2]
+
+[[node]]
+id = "n2"
+at = [0.0, 828.0]
+
+[[node]]
+id = "n3"
+at = [124.5, 768.0]
+
+[[street]]
+name = "M-128"
+through = ["n3", "n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 9.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[0.0, 1024.0, 5.0, 5.0], [256.0, 1024.0, 5.0, 5.0], [256.0, 768.0, 5.0, 5.0], [130.4, 768.0, 1.5, 1.5], [129.5, 771.1, 1.5, 1.5], [127.4, 773.1, 1.5, 1.5], [64.1, 808.5, 5.0, 5.0], [20.4, 829.7, 5.0, 5.0], [0.0, 833.9, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[0.0, 768.0, 5.0, 5.0], [0.0, 822.0, 5.0, 5.0], [16.3, 818.6, 5.0, 5.0], [58.7, 798.0, 5.0, 5.0], [112.4, 768.0, 5.0, 5.0]]

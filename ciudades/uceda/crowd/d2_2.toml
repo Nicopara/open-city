@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/uceda/gente.py — no se edita a mano.
+# Paseos de gente del distrito d2_2: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[766.3, 513.7], [513.7, 513.7], [513.7, 766.3], [712.1, 766.3], [711.4, 760.0], [686.9, 744.3], [659.5, 708.2], [658.4, 702.7], [659.9, 699.7], [662.8, 697.6], [666.7, 697.5], [669.7, 698.9], [696.6, 734.2], [712.0, 744.1], [715.6, 703.1], [745.6, 566.4], [763.2, 546.8], [766.3, 545.2]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 5
+points = [[766.3, 563.6], [758.6, 571.8], [730.4, 700.2], [766.3, 715.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 2
+points = [[766.3, 766.3], [766.3, 730.3], [728.4, 714.4], [724.8, 755.9], [726.0, 766.3]]

@@ -64,6 +64,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Pozo de Guadalajara | [pozo_de_guadalajara.md](docs/aprendizaje/pozo_de_guadalajara.md) | Con iglesias bajas (< 8 m) hay que bajar las filas de ventanas o flotan sobre el tejado; rejilla ampliada por el este |
 | Trijueque | [trijueque.md](docs/aprendizaje/trijueque.md) | Si el monumento cae en otro cuadrado, usa el dossier de ese cuadrado; la iglesia puede no tener nombre en OSM |
 | Loranca de Tajuña | [loranca_de_tajuna.md](docs/aprendizaje/loranca_de_tajuna.md) | Si `validate` saca una cuesta del 20 % en una calle, sube σ del relieve (12 → 20) y regenera; pueblo en cerro (+30 m de base) |
+| Jadraque | [jadraque.md](docs/aprendizaje/jadraque.md) | Con 200 m de desnivel en la ventana hace falta σ 32; un POI en un cuadrado con 0 edificios (castillo) no entra en el casco |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

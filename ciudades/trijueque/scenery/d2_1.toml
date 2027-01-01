@@ -27,7 +27,6 @@ solid = [
     { center = [515.01, -6.79, 347.54], size = [12.53, 4.75, 6.02], yaw_deg = -90.0 },
     { center = [515.45, -5.84, 336.46], size = [10.03, 7.78, 6.91], yaw_deg = -90.0 },
     { center = [524.77, -3.88, 364.79], size = [14.4, 7.85, 7.15], yaw_deg = -87.9 },
-    { center = [538.47, -4.87, 358.73], size = [20.78, 6.31, 25.55], yaw_deg = 1.9 },
     { center = [567.82, -1.76, 360.26], size = [13.98, 8.36, 11.78], yaw_deg = 74.5 },
     { center = [551.8, -4.25, 367.84], size = [8.63, 3.59, 3.94], yaw_deg = -8.0 },
     { center = [565.0, -2.29, 379.14], size = [13.12, 5.78, 9.44], yaw_deg = -8.0 },
@@ -181,6 +180,18 @@ solid = [
     { center = [747.3, 1.71, 363.7], size = [5.15, 3.47, 8.59], yaw_deg = 12.1 },
     { center = [755.87, 0.83, 270.2], size = [16.1, 7.85, 25.79], yaw_deg = -70.3 },
     { center = [761.85, 2.18, 321.34], size = [23.28, 6.74, 14.14], yaw_deg = -84.8 },
+]
+
+[[group]]
+name = "Iglesia de Trijueque"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_trijueque.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [538.47, -4.87, 358.73], size = [25.55, 6.31, 20.78], yaw_deg = 91.9 },
 ]
 
 # >>> mobiliario

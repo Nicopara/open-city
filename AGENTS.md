@@ -62,6 +62,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Torija | [torija.md](docs/aprendizaje/torija.md) | Castillo de dos partes: filtrar la parte del recinto en el GML (el bucle se queda con la última); torres al máximo del láser |
 | Humanes | [humanes.md](docs/aprendizaje/humanes.md) | «Un giro pasa a 0,70 m del bordillo» → subir el buffer de acera a 1,55 m y regenerar calles, gente y mobiliario |
 | Pozo de Guadalajara | [pozo_de_guadalajara.md](docs/aprendizaje/pozo_de_guadalajara.md) | Con iglesias bajas (< 8 m) hay que bajar las filas de ventanas o flotan sobre el tejado; rejilla ampliada por el este |
+| Trijueque | [trijueque.md](docs/aprendizaje/trijueque.md) | Si el monumento cae en otro cuadrado, usa el dossier de ese cuadrado; la iglesia puede no tener nombre en OSM |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

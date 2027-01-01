@@ -36,6 +36,10 @@ impl FullscreenMaterial for RifleScope {
         system
             .in_set(Core3dSystems::PostProcess)
             .after(fullscreen_material_system::<crate::feel_postfx::FeelPostFx>)
+            // Tras desenfoque de movimiento y bloom, y ordenado con el resto de pases
+            // que alternan las texturas del visor: si no, un fotograma sale sin lente.
+            .after(bevy::post_process::motion_blur::motion_blur)
+            .after(bevy::post_process::bloom::bloom)
             .before(tonemapping)
     }
 }

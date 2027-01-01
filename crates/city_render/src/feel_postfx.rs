@@ -41,6 +41,8 @@ impl FullscreenMaterial for FeelPostFx {
         system
             .in_set(Core3dSystems::PostProcess)
             .after(fullscreen_material_system::<crate::speed_blur::SpeedBlur>)
+            .after(bevy::post_process::motion_blur::motion_blur)
+            .after(bevy::post_process::bloom::bloom)
             .before(tonemapping)
     }
 }

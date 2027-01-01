@@ -566,6 +566,7 @@ fn spawn_board(mut commands: Commands, assets: Option<Res<AssetServer>>) {
     commands
         .spawn((
             Board,
+            crate::scope::HudRoot,
             Node { position_type: PositionType::Absolute, top: Val::Px(34.0), width: Val::Percent(100.0), justify_content: JustifyContent::Center, ..default() },
             Visibility::Hidden,
             ZIndex(19),

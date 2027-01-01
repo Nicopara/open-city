@@ -82,6 +82,10 @@ impl Plugin for CharacterBlurPlugin {
                     // Antes del visor: si alguna vez coinciden, la mira se dibuja encima
                     // y el orden no depende del planificador.
                     .before(fullscreen_material_system::<crate::rifle_scope::RifleScope>)
+                    // Tras los pases de Bevy: todos los que alternan texturas tienen que ir
+                    // ordenados entre sí o se pierde un fotograma.
+                    .after(bevy::post_process::motion_blur::motion_blur)
+                    .after(bevy::post_process::bloom::bloom)
                     .before(tonemapping),
             );
     }

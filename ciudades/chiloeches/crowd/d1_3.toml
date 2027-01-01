@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/chiloeches/gente.py — no se edita a mano.
+# Paseos de gente del distrito d1_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[510.3, 769.7], [257.7, 769.7], [257.7, 1022.3], [375.1, 1022.3], [378.3, 1017.9], [411.7, 1004.4], [433.3, 1000.6], [429.2, 969.6], [429.7, 958.8], [431.4, 955.3], [435.2, 953.2], [484.0, 945.5], [494.3, 928.9], [498.9, 926.3], [502.3, 926.7], [505.1, 928.7], [506.6, 931.6], [506.5, 935.1], [491.8, 957.8], [443.1, 965.9], [446.9, 998.3], [465.4, 995.1], [510.3, 978.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 4
+points = [[510.3, 1022.3], [510.3, 993.0], [469.0, 1008.4], [416.1, 1017.4], [404.1, 1022.3]]

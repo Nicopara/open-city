@@ -240,7 +240,6 @@ solid = [
     { center = [381.72, -8.07, 905.46], size = [10.98, 9.7, 13.35], yaw_deg = 47.8 },
     { center = [395.25, -11.17, 921.66], size = [20.81, 5.84, 5.98], yaw_deg = -72.0 },
     { center = [471.78, -10.7, 907.04], size = [7.96, 3.5, 4.58], yaw_deg = 176.3 },
-    { center = [364.4, -6.71, 879.19], size = [35.34, 10.49, 16.93], yaw_deg = 7.8 },
     { center = [351.91, -8.82, 887.44], size = [4.58, 6.35, 7.34], yaw_deg = -82.2 },
     { center = [369.36, -9.98, 835.73], size = [5.75, 3.4, 8.02], yaw_deg = -69.1 },
     { center = [348.24, -9.92, 847.23], size = [12.9, 4.4, 6.11], yaw_deg = 98.4 },
@@ -331,6 +330,18 @@ solid = [
     { center = [506.4, -5.89, 791.79], size = [9.3, 3.35, 3.55], yaw_deg = -71.4 },
     { center = [466.22, -5.69, 809.54], size = [7.52, 6.42, 6.7], yaw_deg = 29.1 },
     { center = [467.29, -4.15, 807.65], size = [12.14, 9.51, 8.54], yaw_deg = 22.2 },
+]
+
+[[group]]
+name = "Iglesia de San Julián y Santa Basilisa"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_torrejon.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [364.4, -6.71, 879.19], size = [35.34, 10.49, 16.93], yaw_deg = 7.8 },
 ]
 
 # >>> mobiliario

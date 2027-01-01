@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/pozo_de_guadalajara/gente.py — no se edita a mano.
+# Paseos de gente del distrito d4_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1025.7, 510.3], [1231.1, 510.3], [1201.6, 404.2], [1188.3, 369.1], [1174.4, 337.1], [1137.3, 271.3], [1025.7, 325.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 10
+points = [[1145.5, 257.7], [1186.9, 330.5], [1198.7, 357.8], [1261.2, 337.3], [1265.0, 337.2], [1269.9, 341.9], [1270.1, 345.4], [1266.1, 350.5], [1204.0, 371.0], [1215.0, 400.1], [1245.5, 510.3], [1278.3, 510.3], [1278.3, 257.7]]

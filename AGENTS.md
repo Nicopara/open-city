@@ -54,6 +54,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Pioz | [pioz.md](docs/aprendizaje/pioz.md) | La planta del Catastro del castillo es un polígono lleno: hay que abrir el patio; las torres, en las esquinas del rectángulo mínimo |
 | Yunquera de Henares | [yunquera_de_henares.md](docs/aprendizaje/yunquera_de_henares.md) | La celda más alta del MDSnE dentro de la planta dice dónde va la torre; sube la cámara si pasa de 30 m |
 | Chiloeches | [chiloeches.md](docs/aprendizaje/chiloeches.md) | Pueblo en un cerro: σ 32 para bajar del 20 %; planta irregular pequeña → rectángulo mínimo girado |
+| Uceda | [uceda.md](docs/aprendizaje/uceda.md) | Si una parte es una torre, su altura es el máximo del MDSnE, no el p50; los huecos del Catastro tumban el tejado inclinado |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

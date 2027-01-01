@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/torrejon_del_rey/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_3: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1.7, 769.7], [1.7, 1022.3], [254.3, 1022.3], [254.3, 769.7], [200.0, 769.7], [198.2, 787.6], [199.7, 826.7], [207.2, 826.8], [211.0, 828.6], [213.1, 834.4], [211.9, 837.6], [209.4, 839.9], [193.7, 840.5], [65.8, 863.4], [62.0, 862.3], [59.6, 859.2], [46.7, 817.2], [44.6, 804.1], [50.4, 791.5], [66.3, 777.8], [79.3, 769.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 4
+points = [[62.8, 820.3], [70.9, 848.7], [185.9, 827.8], [184.7, 795.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[101.7, 769.7], [99.5, 773.4], [74.4, 789.1], [61.2, 800.3], [59.0, 807.0], [184.9, 781.6], [186.2, 769.7]]

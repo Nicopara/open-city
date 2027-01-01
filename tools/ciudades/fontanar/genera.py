@@ -31,7 +31,7 @@ import glb  # noqa: E402
 FLOOR = 3.0
 
 # Sin monumento propio de momento: la parroquia de Santa María la Mayor va en el paso 4.
-PALACIO = set()   # sin monumento propio todavía: la parroquia de Santa María la Mayor va en el paso 4
+PALACIO = {"5385001VL8058N_part1"} if DIST == "d4_3" else set()   # parroquia de Santa María la Mayor
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -279,7 +279,16 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    pboxes = []
+    # La parroquia de Santa María la Mayor como modelo propio (solo en d4_3), con su caja solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d4_3" else []
+    if DIST == "d4_3":
+        lines += ["[[group]]", 'name = "Parroquia de Santa María la Mayor"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "iglesia_fontanar.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s2 in pboxes:
+            lines.append(f"    {{ center = {s2['center']}, size = {s2['size']}, yaw_deg = {s2['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

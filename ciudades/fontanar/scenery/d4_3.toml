@@ -106,7 +106,6 @@ solid = [
     { center = [1151.12, 0.62, 1023.11], size = [3.39, 6.35, 2.7], yaw_deg = 165.5 },
     { center = [1156.05, 1.97, 1024.0], size = [6.63, 9.43, 1.83], yaw_deg = 164.5 },
     { center = [1135.5, -0.11, 1021.29], size = [9.99, 4.4, 8.4], yaw_deg = 164.4 },
-    { center = [1159.11, 1.42, 956.29], size = [28.49, 8.4, 25.22], yaw_deg = -27.2 },
     { center = [1162.99, -0.48, 979.08], size = [12.78, 4.49, 7.28], yaw_deg = -112.2 },
     { center = [1178.17, 0.71, 968.39], size = [15.75, 8.74, 9.9], yaw_deg = 137.1 },
     { center = [1186.76, -2.02, 976.42], size = [9.92, 3.47, 7.86], yaw_deg = -133.4 },
@@ -272,6 +271,18 @@ solid = [
     { center = [1277.25, -4.87, 819.21], size = [6.41, 6.44, 8.38], yaw_deg = -160.5 },
     { center = [1278.26, -4.93, 827.28], size = [9.22, 6.38, 3.48], yaw_deg = 90.0 },
     { center = [1277.61, -6.45, 839.86], size = [5.92, 3.42, 2.4], yaw_deg = 19.5 },
+]
+
+[[group]]
+name = "Parroquia de Santa María la Mayor"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_fontanar.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [1159.11, 1.42, 956.29], size = [28.49, 8.4, 25.22], yaw_deg = -27.2 },
 ]
 
 # >>> mobiliario

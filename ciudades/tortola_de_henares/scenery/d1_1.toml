@@ -206,7 +206,6 @@ solid = [
     { center = [379.02, 7.27, 349.79], size = [10.07, 7.0, 5.71], yaw_deg = -66.3 },
     { center = [381.92, 6.67, 357.2], size = [6.2, 3.7, 5.07], yaw_deg = -66.3 },
     { center = [396.48, 7.48, 384.05], size = [9.16, 3.78, 5.01], yaw_deg = 28.9 },
-    { center = [386.25, 10.44, 381.31], size = [34.07, 13.12, 10.2], yaw_deg = -150.9 },
     { center = [291.97, -2.57, 373.39], size = [7.59, 6.75, 5.07], yaw_deg = 41.7 },
     { center = [297.05, -2.33, 378.57], size = [10.64, 6.93, 9.42], yaw_deg = -138.3 },
     { center = [300.69, -3.48, 384.26], size = [9.41, 3.98, 5.34], yaw_deg = 52.2 },
@@ -402,6 +401,18 @@ solid = [
     { center = [490.14, 5.77, 415.9], size = [9.53, 6.81, 9.56], yaw_deg = 177.6 },
     { center = [492.72, 11.64, 334.24], size = [5.08, 3.52, 7.39], yaw_deg = -7.9 },
     { center = [500.37, 12.61, 335.3], size = [10.4, 4.7, 7.39], yaw_deg = -7.9 },
+]
+
+[[group]]
+name = "Iglesia de Nuestra Señora de la Asunción"
+
+[[group.pieces]]
+kind = "model"
+file = "iglesia_tortola_de_henares.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [386.25, 10.44, 381.31], size = [34.07, 13.12, 10.2], yaw_deg = -150.9 },
 ]
 
 # >>> mobiliario

@@ -65,6 +65,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Trijueque | [trijueque.md](docs/aprendizaje/trijueque.md) | Si el monumento cae en otro cuadrado, usa el dossier de ese cuadrado; la iglesia puede no tener nombre en OSM |
 | Loranca de Tajuña | [loranca_de_tajuna.md](docs/aprendizaje/loranca_de_tajuna.md) | Si `validate` saca una cuesta del 20 % en una calle, sube σ del relieve (12 → 20) y regenera; pueblo en cerro (+30 m de base) |
 | Jadraque | [jadraque.md](docs/aprendizaje/jadraque.md) | Con 200 m de desnivel en la ventana hace falta σ 32; un POI en un cuadrado con 0 edificios (castillo) no entra en el casco |
+| Tórtola de Henares | [tortola_de_henares.md](docs/aprendizaje/tortola_de_henares.md) | Si OSM no tiene edificios, el casco sale del Catastro; lee **todos** los `*-catastro.gml` del dossier (con `next()` un dossier de 2 GML da 0 triángulos) |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

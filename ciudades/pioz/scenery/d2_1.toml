@@ -77,6 +77,17 @@ solid = [
     { center = [578.92, 3.3, 282.76], size = [13.79, 3.53, 13.9], yaw_deg = 56.6 },
     { center = [551.0, 4.67, 274.01], size = [13.86, 5.0, 10.99], yaw_deg = 70.4 },
     { center = [569.97, 3.38, 263.55], size = [7.34, 3.42, 5.21], yaw_deg = -92.9 },
+]
+
+[[group]]
+name = "Castillo de Pioz"
+
+[[group.pieces]]
+kind = "model"
+file = "castillo_pioz.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
     { center = [641.44, 3.22, 376.62], size = [51.13, 8.72, 48.42], yaw_deg = -100.0 },
 ]
 

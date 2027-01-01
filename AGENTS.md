@@ -51,6 +51,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | El Casar | [el_casar.md](docs/aprendizaje/el_casar.md) | Cuesta del 23 % con σ 4: subir σ a 10 y regenerar todos los distritos |
 | Torrejón del Rey | [torrejon_del_rey.md](docs/aprendizaje/torrejon_del_rey.md) | Nominatim da el centro del polígono (2,5 km del pueblo): buscar el Ayuntamiento |
 | Yebes | [yebes.md](docs/aprendizaje/yebes.md) | Torre exenta con la cota del MDSnE: pegarla a la nave y volver a mirar la vista |
+| Pioz | [pioz.md](docs/aprendizaje/pioz.md) | La planta del Catastro del castillo es un polígono lleno: hay que abrir el patio; las torres, en las esquinas del rectángulo mínimo |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

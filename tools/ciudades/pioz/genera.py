@@ -31,7 +31,7 @@ import glb  # noqa: E402
 FLOOR = 3.0
 
 # Sin monumento propio de momento: el castillo de Don Juan Manuel va en el paso 4.
-PALACIO = set()   # sin monumento propio todavía: el castillo de Pioz va en el paso 4
+PALACIO = {"5594801VK8759S_part1"} if DIST == "d2_1" else set()   # castillo de Pioz
 
 MATERIALS = {
     "revoco": {"color": (0.86, 0.82, 0.74), "rough": 0.9, "metal": 0.0, "double": True},
@@ -216,6 +216,68 @@ def palace_boxes(parts, alt, ground):
     return out
 
 
+def palace_boxes(parts, alt, ground):
+    """Cajas solid del Palacio (6 partes; part8 se parte en 4 alas para dejar el patio libre)."""
+    from shapely.geometry import Polygon as _P
+
+    def frame(poly):
+        r = poly.minimum_rotated_rectangle
+        c = list(r.exterior.coords)[:4]
+        cx, cz = r.centroid.x, r.centroid.y
+        a = (c[1][0] - c[0][0], c[1][1] - c[0][1])
+        b = (c[2][0] - c[1][0], c[2][1] - c[1][1])
+        la, lb = math.hypot(*a), math.hypot(*b)
+        if la >= lb:
+            u, v, hu, hv = (a[0] / la, a[1] / la), (b[0] / lb, b[1] / lb), la / 2, lb / 2
+        else:
+            u, v, hu, hv = (b[0] / lb, b[1] / lb), (a[0] / la, a[1] / la), lb / 2, la / 2
+        yaw = math.degrees(math.atan2(-u[1], u[0]))
+        return (cx, cz), u, v, hu, hv, yaw
+
+    out = []
+    for part in parts:
+        if part["id"] not in PALACIO:
+            continue
+        m = alt.get(part["id"], {}).get("roof", {}).get("p50")
+        h = float(m) if m else max(2.8, part["floors"] * 3.0)
+        h = min(max(h, 2.5), 45.0)
+        poly = max(part["polys"], key=lambda g: g.area).intersection(box(XOFF, Z0, XOFF + CELL, Z0 + CELL))
+        if poly.is_empty:
+            continue
+        if poly.geom_type == "MultiPolygon":
+            poly = max(poly.geoms, key=lambda g: g.area)
+        cen = poly.centroid
+        base = float(ground(cen.x, cen.y))
+        ext = np.asarray(poly.exterior.coords)
+        gmin = float(np.min(ground(ext[:, 0], ext[:, 1])))
+        bottom = min(base, gmin) - 0.3
+        top = base + h
+        C, u, v, hu, hv, yaw = frame(poly)
+        cy = (bottom + top) / 2
+        hh = top - bottom
+        if poly.interiors:
+            hole = max(poly.interiors, key=lambda r: _P(r).area)
+            hpts = list(hole.coords)[:-1]
+            ss = [(q[0] - C[0]) * u[0] + (q[1] - C[1]) * u[1] for q in hpts]
+            tt = [(q[0] - C[0]) * v[0] + (q[1] - C[1]) * v[1] for q in hpts]
+            hu_h, hv_h = max(abs(s) for s in ss), max(abs(t) for t in tt)
+            wings = [
+                (0, (hv_h + hv) / 2, 2 * hu, hv - hv_h),
+                (0, -(hv_h + hv) / 2, 2 * hu, hv - hv_h),
+                ((hu_h + hu) / 2, 0, hu - hu_h, 2 * hv_h),
+                (-(hu_h + hu) / 2, 0, hu - hu_h, 2 * hv_h),
+            ]
+            for s, t, w, d in wings:
+                cx, cz = C[0] + u[0] * s + v[0] * t, C[1] + u[1] * s + v[1] * t
+                out.append({"center": [round(cx, 2), round(cy, 2), round(cz, 2)],
+                            "size": [round(w, 2), round(hh, 2), round(d, 2)], "yaw_deg": round(yaw, 1)})
+        else:
+            out.append({"center": [round(C[0], 2), round(cy, 2), round(C[1], 2)],
+                        "size": [round(2 * hu, 2), round(hh, 2), round(2 * hv, 2)], "yaw_deg": round(yaw, 1)})
+    return out
+
+
+
 def main() -> None:
     alt = json.loads((DOSS / "alturas-mds.json").read_text(encoding="utf-8"))["parts"]
     gml = next(DOSS.glob("*-catastro.gml"))
@@ -278,7 +340,16 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
-    pboxes = []
+    # El castillo de Pioz como modelo propio (solo en su cuadrado, d2_1), con sus cajas solid.
+    pboxes = palace_boxes(parts, alt, ground) if DIST == "d2_1" else []
+    if DIST == "d2_1":
+        lines += ["[[group]]", 'name = "Castillo de Pioz"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "castillo_pioz.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s in pboxes:
+            lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

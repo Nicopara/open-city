@@ -1,0 +1,23 @@
+# Yunquera de Henares — casco en cuadrícula 10×9 de 256 m (piloto d2_4)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Yunquera de Henares"
+description = "Casco de Yunquera de Henares en cuadrícula de 256 m: ayuntamiento e iglesia parroquial de San Pedro."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [893.0, 1450.7]
+look_at = [893.0, 1450.7]
+
+[[district]]
+at = [3, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0

@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/fontanar/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_2: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1.7, 513.7], [1.7, 766.3], [254.3, 766.3], [254.3, 521.2], [242.3, 518.2], [238.9, 513.7]]

@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/almoguera/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_0: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1022.3, 1.7], [769.7, 1.7], [769.7, 254.3], [957.1, 254.3], [976.3, 228.8], [1022.3, 209.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 2
+points = [[1022.3, 254.3], [1022.3, 224.8], [984.8, 240.4], [973.9, 254.3]]

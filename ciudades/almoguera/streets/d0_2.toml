@@ -1,0 +1,54 @@
+# Generado por tools/ciudades/almoguera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d0_2 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [249.3, 523.6, 255.5, 531.9],
+    [167.4, 562.3, 170.8, 570.0],
+    [126.1, 558.3, 134.3, 563.7],
+    [121.7, 544.8, 129.9, 550.2],
+    [124.5, 537.4, 131.4, 545.5],
+    [165.0, 510.2, 171.9, 518.3],
+]
+
+[[node]]
+id = "n0"
+at = [173.1, 566.3]
+
+[[node]]
+id = "n1"
+at = [131.4, 564.8]
+
+[[node]]
+id = "n2"
+at = [124.6, 543.7]
+
+[[node]]
+id = "n3"
+at = [171.8, 512.0]
+
+[[node]]
+id = "n4"
+at = [256.0, 526.0]
+
+[[street]]
+name = "Calle Alcalde Enrique Canales"
+through = ["n4", "n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Arroyo Albares"
+through = ["n2", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[0.0, 512.0, 5.0, 5.0], [0.0, 768.0, 5.0, 5.0], [256.0, 768.0, 5.0, 5.0], [256.0, 531.9, 5.0, 5.0], [174.5, 571.4, 5.0, 5.0], [131.1, 570.1, 1.5, 1.5], [128.3, 569.1, 1.5, 1.5], [126.5, 566.8, 1.5, 1.5], [119.4, 544.9, 1.5, 1.5], [119.8, 541.2, 1.0, 1.0], [121.6, 539.3, 1.0, 1.0], [162.2, 512.0, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[256.0, 512.0, 4.0, 4.0], [177.2, 512.0, 1.0, 1.0], [176.6, 514.4, 1.0, 1.0], [174.9, 516.4, 1.0, 1.0], [130.9, 545.9, 5.0, 5.0], [135.3, 559.5, 5.0, 5.0], [171.9, 560.9, 5.0, 5.0], [253.7, 521.2, 1.0, 1.0], [256.0, 520.6, 1.0, 1.0]]

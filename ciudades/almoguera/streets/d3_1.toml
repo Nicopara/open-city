@@ -1,0 +1,102 @@
+# Generado por tools/ciudades/almoguera/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d3_1 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [1017.2, 437.4, 1024.3, 445.4],
+    [948.1, 388.4, 951.5, 396.1],
+    [906.4, 387.6, 909.8, 395.3],
+    [848.1, 385.5, 853.0, 393.6],
+    [814.3, 377.4, 819.2, 385.5],
+    [806.2, 378.4, 812.7, 386.6],
+    [770.0, 398.2, 775.3, 406.4],
+    [769.2, 398.4, 774.5, 406.6],
+    [806.2, 374.0, 813.5, 381.9],
+    [789.7, 360.5, 796.5, 368.7],
+    [768.0, 347.0, 774.8, 355.2],
+    [898.4, 387.5, 901.8, 395.2],
+    [856.7, 386.7, 860.1, 394.4],
+]
+
+[[node]]
+id = "n0"
+at = [953.8, 392.3]
+
+[[node]]
+id = "n1"
+at = [854.4, 390.5]
+
+[[node]]
+id = "n2"
+at = [812.9, 380.5]
+
+[[node]]
+id = "n3"
+at = [776.5, 401.1]
+
+[[node]]
+id = "n4"
+at = [904.1, 391.4]
+
+[[node]]
+id = "n5"
+at = [796.5, 366.7]
+
+[[node]]
+id = "n6"
+at = [1024.0, 443.8]
+
+[[node]]
+id = "n7"
+at = [768.0, 349.0]
+
+[[node]]
+id = "n8"
+at = [768.0, 403.7]
+
+[[street]]
+name = "Calle del Carretajo"
+through = ["n6", "n0", "n4"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Plaza San Juan"
+through = ["n1", "n2"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Plaza de la Constitucion"
+through = ["n2", "n3", "n8"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Plaza de la Constitucion (tramo 2)"
+through = ["n2", "n5", "n7"]
+stop_before = [0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Plaza de la Cruz"
+through = ["n4", "n1"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[1024.0, 256.0, 5.0, 5.0], [768.0, 256.0, 5.0, 5.0], [768.0, 343.6, 1.5, 1.5], [770.8, 344.4, 1.5, 1.5], [799.4, 362.2, 5.0, 5.0], [815.4, 375.6, 5.0, 5.0], [855.1, 385.2, 5.0, 5.0], [955.6, 387.3, 5.0, 5.0], [1024.0, 437.1, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 512.0, 5.0, 5.0], [1024.0, 512.0, 5.0, 5.0], [1024.0, 449.1, 1.5, 1.5], [1020.8, 448.1, 1.5, 1.5], [952.0, 397.6, 5.0, 5.0], [853.9, 395.8, 5.0, 5.0], [813.7, 386.2, 5.0, 5.0], [779.1, 405.8, 5.0, 5.0], [768.0, 409.1, 5.0, 5.0]]
+
+[[block]]
+name = "Manzana 3"
+corners = [[768.0, 398.1, 3.0, 3.0], [774.4, 396.1, 3.0, 3.0], [803.6, 379.7, 5.0, 5.0], [793.3, 371.0, 5.0, 5.0], [768.0, 355.3, 5.0, 5.0]]

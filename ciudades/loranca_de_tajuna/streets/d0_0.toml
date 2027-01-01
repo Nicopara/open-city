@@ -1,0 +1,54 @@
+# Generado por tools/ciudades/loranca_de_tajuna/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d0_0 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [249.3, 225.0, 255.4, 233.2],
+    [225.2, 235.2, 228.4, 242.8],
+    [215.4, 233.6, 220.9, 241.8],
+    [203.0, 229.4, 208.5, 237.6],
+    [196.5, 233.2, 204.8, 238.8],
+    [190.6, 249.4, 198.9, 255.0],
+]
+
+[[node]]
+id = "n0"
+at = [230.8, 239.0]
+
+[[node]]
+id = "n1"
+at = [221.9, 239.0]
+
+[[node]]
+id = "n2"
+at = [202.0, 232.2]
+
+[[node]]
+id = "n3"
+at = [193.4, 256.0]
+
+[[node]]
+id = "n4"
+at = [256.0, 227.4]
+
+[[street]]
+name = "Calle"
+through = ["n4", "n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[street]]
+name = "Calle Iglesia"
+through = ["n2", "n3"]
+stop_before = [0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[256.0, 0.0, 5.0, 5.0], [0.0, 0.0, 5.0, 5.0], [0.0, 256.0, 5.0, 5.0], [188.1, 256.0, 5.0, 5.0], [197.0, 230.3, 1.0, 1.0], [198.0, 228.7, 1.0, 1.0], [199.6, 227.5, 1.0, 1.0], [201.4, 226.9, 1.0, 1.0], [203.4, 227.1, 1.0, 1.0], [222.8, 233.6, 3.0, 3.0], [229.6, 233.7, 3.0, 3.0], [253.8, 222.5, 1.0, 1.0], [256.0, 222.0, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[256.0, 256.0, 5.0, 5.0], [256.0, 233.3, 5.0, 5.0], [231.4, 244.3, 5.0, 5.0], [220.8, 244.2, 5.0, 5.0], [205.3, 239.0, 5.0, 5.0], [199.1, 256.0, 5.0, 5.0]]

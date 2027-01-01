@@ -1,0 +1,17 @@
+# Generado por tools/ciudades/loranca_de_tajuna/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1.7, 257.7], [1.7, 510.3], [254.3, 510.3], [254.3, 406.3], [204.7, 386.5], [180.2, 380.0], [156.1, 357.2], [137.3, 321.0], [61.5, 261.4], [59.2, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 8
+points = [[254.3, 257.7], [79.5, 257.7], [147.9, 311.6], [166.3, 346.3], [207.3, 348.3], [186.6, 326.2], [185.8, 322.1], [187.2, 318.6], [190.4, 316.3], [194.0, 315.9], [197.8, 317.8], [228.5, 350.3], [254.3, 360.2]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 2
+points = [[254.3, 375.0], [222.9, 363.3], [180.7, 361.0], [188.0, 368.0], [209.2, 373.2], [254.3, 391.3]]

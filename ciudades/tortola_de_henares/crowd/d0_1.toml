@@ -1,0 +1,37 @@
+# Generado por tools/ciudades/tortola_de_henares/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 8
+points = [[1.7, 510.3], [165.9, 510.3], [163.3, 491.2], [161.9, 465.8], [164.0, 432.5], [83.5, 383.6], [68.1, 381.4], [51.6, 387.0], [16.8, 404.5], [1.7, 407.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 8
+points = [[1.7, 257.7], [1.7, 391.7], [11.5, 389.9], [45.3, 372.7], [65.6, 366.0], [87.3, 368.5], [103.9, 377.1], [167.0, 416.1], [170.2, 402.6], [183.6, 367.3], [160.3, 348.6], [91.0, 299.6], [71.8, 280.0], [58.5, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[180.6, 486.3], [183.5, 510.3], [254.3, 510.3], [254.3, 420.2], [237.0, 411.1], [195.3, 445.6], [192.4, 482.6], [190.6, 486.1], [187.6, 487.9], [184.8, 488.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 4
+points = [[74.5, 257.7], [82.9, 271.2], [100.2, 288.9], [162.7, 333.0], [188.5, 294.5], [157.0, 260.6], [155.6, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 4
+points = [[254.3, 268.3], [217.3, 333.9], [203.3, 365.2], [240.3, 396.8], [254.3, 404.5]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 6"
+walkers = 4
+points = [[173.5, 257.7], [202.8, 289.1], [204.4, 292.4], [203.5, 297.5], [174.0, 341.5], [189.2, 353.7], [201.8, 325.7], [240.2, 257.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 7"
+walkers = 2
+points = [[186.8, 408.0], [182.6, 425.9], [189.5, 432.1], [225.3, 402.6], [197.7, 379.1]]

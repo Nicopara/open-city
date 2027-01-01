@@ -1,0 +1,7 @@
+# Generado por tools/ciudades/valdeaveruelo/gente.py — no se edita a mano.
+# Paseos de gente del distrito d0_1: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[254.3, 257.7], [1.7, 257.7], [1.7, 510.3], [254.3, 510.3], [254.3, 322.3], [120.7, 412.4], [56.9, 433.8], [52.7, 431.9], [50.5, 428.2], [51.1, 423.5], [54.0, 420.5], [107.7, 402.1], [89.6, 361.6], [49.4, 309.0], [48.0, 304.9], [49.2, 300.9], [52.6, 298.4], [56.7, 298.0], [60.1, 300.0], [101.5, 353.8], [120.2, 395.7], [254.3, 306.0]]

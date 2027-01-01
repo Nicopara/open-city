@@ -59,6 +59,7 @@ Para añadir otra: `skills/<nombre>/SKILL.md`, con `name` y `description` en la 
 | Mondéjar | [mondejar.md](docs/aprendizaje/mondejar.md) | Iglesia en tres partes del Catastro (nave 20 m, torre 40 m, anexo 14 m); σ 10 para 69 m de desnivel |
 | Galápagos | [galapagos.md](docs/aprendizaje/galapagos.md) | Pueblo disperso (21 edificios en 6 cuadrados); ábside curvo → tejado a cuatro aguas, no el que sigue el contorno |
 | Fontanar | [fontanar.md](docs/aprendizaje/fontanar.md) | Planta en L (580 m² en caja de 1.122): el tejado a cuatro aguas deja bloques sueltos → tejado que sigue el contorno |
+| Torija | [torija.md](docs/aprendizaje/torija.md) | Castillo de dos partes: filtrar la parte del recinto en el GML (el bucle se queda con la última); torres al máximo del láser |
 
 **Al terminar un cambio en un mapa, apunta en su cuaderno lo que hayas aprendido**, en el mismo commit:
 

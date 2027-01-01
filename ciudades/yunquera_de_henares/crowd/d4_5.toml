@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/yunquera_de_henares/gente.py — no se edita a mano.
+# Paseos de gente del distrito d4_5: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1025.7, 1534.3], [1278.3, 1534.3], [1278.3, 1281.7], [1066.2, 1281.7], [1071.6, 1291.2], [1170.4, 1315.6], [1169.6, 1307.1], [1170.6, 1303.5], [1173.3, 1301.1], [1176.5, 1300.2], [1179.9, 1301.1], [1182.5, 1303.8], [1185.1, 1325.5], [1166.7, 1446.2], [1164.6, 1450.1], [1160.5, 1451.6], [1154.9, 1449.5], [1153.1, 1444.4], [1170.5, 1329.8], [1065.9, 1304.0], [1025.7, 1299.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 2
+points = [[1025.7, 1281.7], [1025.7, 1286.0], [1054.5, 1289.0], [1050.7, 1281.7]]

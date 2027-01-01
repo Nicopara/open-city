@@ -21,3 +21,28 @@ cars = 0
 at = [3, 4]
 kind = "free"
 cars = 0
+
+[[district]]
+at = [2, 6]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [4, 5]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 6]
+kind = "free"
+cars = 0

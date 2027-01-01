@@ -1,0 +1,62 @@
+# Generado por tools/ciudades/yunquera_de_henares/gente.py — no se edita a mano.
+# Paseos de gente del distrito d2_4: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[513.7, 1196.6], [579.6, 1219.6], [601.8, 1169.9], [602.3, 1166.0], [604.8, 1163.5], [615.9, 1138.6], [542.4, 1106.9], [539.8, 1104.1], [539.1, 1099.6], [541.2, 1095.9], [545.3, 1094.0], [548.6, 1094.6], [628.1, 1128.8], [703.7, 1171.5], [708.2, 1172.2], [704.1, 1152.6], [694.9, 1136.1], [676.6, 1118.6], [666.0, 1110.3], [654.4, 1109.4], [638.3, 1103.3], [513.7, 1045.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 5
+points = [[766.3, 1025.7], [670.7, 1025.7], [674.5, 1080.8], [680.7, 1096.7], [685.3, 1104.5], [685.3, 1108.0], [703.8, 1125.4], [766.3, 1139.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 5
+points = [[513.7, 1025.7], [513.7, 1030.7], [643.9, 1090.6], [659.1, 1095.9], [660.8, 1082.0], [656.9, 1025.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 5
+points = [[735.9, 1278.3], [718.2, 1265.3], [658.3, 1255.2], [586.6, 1236.3], [563.1, 1278.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 4
+points = [[685.7, 1245.7], [689.0, 1222.9], [659.7, 1209.6], [612.5, 1179.8], [592.9, 1223.6], [661.4, 1241.6]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 6"
+walkers = 3
+points = [[513.7, 1278.3], [547.8, 1278.3], [573.2, 1232.0], [513.7, 1210.9]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 7"
+walkers = 3
+points = [[766.3, 1278.3], [766.3, 1195.9], [755.7, 1194.2], [741.6, 1232.5], [729.8, 1256.7], [754.5, 1274.9], [756.4, 1278.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 8"
+walkers = 3
+points = [[662.9, 1195.4], [688.2, 1178.6], [628.3, 1144.8], [618.3, 1167.1]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 9"
+walkers = 2
+points = [[766.3, 1153.8], [713.9, 1141.9], [717.2, 1148.0], [722.9, 1174.7], [766.3, 1182.0]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 10"
+walkers = 2
+points = [[677.2, 1202.4], [704.7, 1215.0], [709.6, 1186.5], [703.0, 1185.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 11"
+walkers = 2
+points = [[718.2, 1218.6], [730.9, 1221.6], [741.9, 1191.8], [723.2, 1188.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 12"
+walkers = 2
+points = [[716.0, 1232.2], [715.6, 1248.8], [717.8, 1249.8], [725.3, 1234.5]]

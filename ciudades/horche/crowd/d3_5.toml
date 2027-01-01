@@ -1,0 +1,12 @@
+# Generado por tools/ciudades/horche/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_5: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[769.7, 1534.3], [1022.3, 1534.3], [1022.3, 1281.7], [810.4, 1281.7], [829.3, 1404.5], [845.2, 1491.2], [843.2, 1494.8], [838.9, 1496.8], [834.6, 1495.6], [831.9, 1492.0], [818.5, 1421.7], [773.3, 1478.2], [769.7, 1480.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 6
+points = [[769.7, 1281.7], [769.7, 1460.6], [815.2, 1403.7], [796.5, 1281.7]]

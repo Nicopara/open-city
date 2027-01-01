@@ -1,0 +1,41 @@
+# Generado por tools/ciudades/horche/calles.py — no se edita a mano.
+# Red de calles (nudos y calles) y aceras (manzanas) del distrito d2_5 según OpenStreetMap (ODbL-1.0).
+
+# Pasos de peatones (rectángulos [x0, z0, x1, z1]) a 4 m de cada nudo, cruzando la calzada.
+crossings = [
+    [761.4, 1468.3, 767.1, 1476.5],
+    [734.3, 1456.8, 742.6, 1462.6],
+    [734.6, 1447.7, 742.7, 1454.7],
+    [761.7, 1408.4, 769.8, 1415.4],
+]
+
+[[node]]
+id = "n0"
+at = [739.9, 1463.4]
+
+[[node]]
+id = "n1"
+at = [736.4, 1454.5]
+
+[[node]]
+id = "n2"
+at = [768.0, 1408.6]
+
+[[node]]
+id = "n3"
+at = [768.0, 1473.8]
+
+[[street]]
+name = "Calle Ignacio Calvo"
+through = ["n3", "n0", "n1", "n2"]
+stop_before = [0.0, 0.0, 0.0, 0.0]
+lanes = [1.5]
+speed = 7.0
+
+[[block]]
+name = "Manzana 1"
+corners = [[768.0, 1280.0, 5.0, 5.0], [512.0, 1280.0, 5.0, 5.0], [512.0, 1536.0, 5.0, 5.0], [768.0, 1536.0, 5.0, 5.0], [768.0, 1479.0, 5.0, 5.0], [737.1, 1467.9, 1.5, 1.5], [735.0, 1465.4, 1.5, 1.5], [731.2, 1454.5, 1.5, 1.5], [732.1, 1451.6, 1.5, 1.5], [763.7, 1405.7, 1.0, 1.0], [765.6, 1404.0, 1.0, 1.0], [768.0, 1403.4, 1.0, 1.0]]
+
+[[block]]
+name = "Manzana 2"
+corners = [[768.0, 1417.8, 5.0, 5.0], [742.2, 1455.2, 2.0, 2.0], [743.8, 1459.4, 2.0, 2.0], [768.0, 1468.2, 5.0, 5.0]]

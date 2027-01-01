@@ -1,0 +1,47 @@
+# Generado por tools/ciudades/horche/gente.py — no se edita a mano.
+# Paseos de gente del distrito d3_2: vueltas por el interior de cada acera (sin cruzar calzada).
+
+[[route]]
+name = "Vuelta a la acera de la manzana 1"
+walkers = 10
+points = [[1022.3, 513.7], [816.2, 513.7], [867.5, 655.3], [936.7, 619.6], [940.0, 620.4], [942.4, 622.6], [970.6, 666.1], [984.6, 654.6], [970.4, 615.4], [972.4, 598.1], [974.8, 594.6], [991.0, 583.6], [1007.4, 580.5], [1022.3, 585.0]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 2"
+walkers = 7
+points = [[769.7, 703.4], [842.1, 741.7], [856.9, 741.5], [861.1, 737.3], [857.9, 730.7], [854.2, 706.5], [856.8, 666.1], [814.7, 548.5], [772.8, 591.7], [769.7, 593.4]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 3"
+walkers = 4
+points = [[871.4, 727.1], [877.0, 721.6], [897.3, 709.0], [939.3, 692.3], [960.0, 690.1], [961.8, 677.9], [934.4, 635.6], [870.3, 669.5], [868.1, 705.8]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 4"
+walkers = 3
+points = [[1022.3, 766.3], [1022.3, 710.8], [965.9, 703.4], [950.6, 705.0], [971.1, 766.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 5"
+walkers = 4
+points = [[1022.3, 599.3], [1006.4, 594.5], [995.3, 596.7], [985.5, 603.8], [984.2, 613.2], [999.7, 658.0], [997.4, 662.0], [975.4, 680.0], [973.8, 690.5], [1022.3, 697.0]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 6"
+walkers = 3
+points = [[956.8, 766.3], [937.1, 708.0], [903.2, 721.4], [885.6, 732.4], [874.4, 743.5], [920.4, 750.3], [923.2, 752.4], [932.9, 766.3]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 7"
+walkers = 3
+points = [[769.7, 766.3], [836.6, 766.3], [843.1, 755.5], [837.3, 754.8], [769.7, 718.6]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 8"
+walkers = 2
+points = [[769.7, 513.7], [769.7, 575.1], [809.5, 534.2], [801.7, 513.7]]
+
+[[route]]
+name = "Vuelta a la acera de la manzana 9"
+walkers = 2
+points = [[916.5, 766.3], [914.1, 763.2], [862.0, 755.6], [860.1, 757.4], [866.3, 764.0], [867.0, 766.3]]

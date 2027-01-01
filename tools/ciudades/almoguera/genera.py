@@ -281,7 +281,20 @@ def main() -> None:
         lines.append(f"    {{ center = {s['center']}, size = {s['size']}, yaw_deg = {s['yaw_deg']} }},")
     lines.append("]")
     lines.append("")
+    # El castillo como modelo propio (solo en d3_1): muros y torres de OSM, con una caja solid cada uno.
     pboxes = []
+    if DIST == "d3_1":
+        cg = json.loads((HERE.parents[2].parent / "trabajo" / "almoguera" / "castillo_high_geo.json").read_text(encoding="utf-8"))
+        for part in cg["parts"]:
+            poly = orient(Polygon(part["ring"]), 1.0)
+            pboxes.append(solid_box(poly, float(part["base"]), float(part["top"])))
+        lines += ["[[group]]", 'name = "Castillo de Almoguera"', "",
+                  "[[group.pieces]]", 'kind = "model"', 'file = "castillo_almoguera.glb"',
+                  "at = [0.00, 0.00]", "absolute = true", "solid = ["]
+        for s2 in pboxes:
+            lines.append(f"    {{ center = {s2['center']}, size = {s2['size']}, yaw_deg = {s2['yaw_deg']} }},")
+        lines.append("]")
+        lines.append("")
     (CITY / "scenery" / f"{DIST}.toml").write_text("\n".join(lines), encoding="utf-8")
     print(f"partes leídas {len(parts)}, bloques escritos {n_parts}, omitidas {n_skipped}, cajas sólidas {len(solids)} + ayuntamiento {len(pboxes)}")
 

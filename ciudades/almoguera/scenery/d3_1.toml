@@ -385,13 +385,42 @@ solid = [
     { center = [985.81, -14.93, 423.4], size = [4.29, 3.59, 4.23], yaw_deg = 143.5 },
 ]
 
+[[group]]
+name = "Castillo de Almoguera"
+
+[[group.pieces]]
+kind = "model"
+file = "castillo_almoguera.glb"
+at = [0.00, 0.00]
+absolute = true
+solid = [
+    { center = [807.33, -22.29, 250.77], size = [26.12, 7.0, 6.69], yaw_deg = 156.2 },
+    { center = [836.59, -22.73, 251.61], size = [19.4, 7.0, 3.28], yaw_deg = -5.2 },
+    { center = [850.76, -22.46, 262.89], size = [15.22, 7.0, 3.04], yaw_deg = -73.9 },
+    { center = [837.65, -21.38, 279.5], size = [27.47, 7.0, 4.04], yaw_deg = -162.9 },
+    { center = [810.14, -20.66, 284.39], size = [23.08, 7.0, 4.09], yaw_deg = 14.8 },
+    { center = [783.13, -20.85, 272.18], size = [40.24, 7.0, 7.91], yaw_deg = 122.9 },
+    { center = [789.34, -22.13, 246.48], size = [12.26, 7.0, 15.56], yaw_deg = -52.6 },
+    { center = [838.53, -22.06, 267.72], size = [24.18, 7.0, 20.02], yaw_deg = -99.4 },
+    { center = [812.08, -22.06, 256.85], size = [20.05, 7.0, 4.58], yaw_deg = 153.7 },
+    { center = [825.97, -22.12, 261.48], size = [10.71, 7.0, 4.31], yaw_deg = -59.8 },
+    { center = [793.65, -20.76, 276.46], size = [18.17, 7.0, 4.51], yaw_deg = -36.9 },
+    { center = [814.28, -21.25, 274.63], size = [12.94, 7.0, 2.41], yaw_deg = 0.4 },
+    { center = [814.47, -21.61, 267.63], size = [16.93, 7.0, 3.05], yaw_deg = 178.3 },
+    { center = [825.23, -21.0, 252.33], size = [4.84, 10.0, 5.27], yaw_deg = -102.7 },
+    { center = [819.33, -20.75, 255.91], size = [5.46, 10.0, 4.1], yaw_deg = -176.4 },
+    { center = [822.38, -20.88, 254.1], size = [3.69, 10.0, 2.21], yaw_deg = 25.0 },
+    { center = [846.45, -21.27, 254.53], size = [5.05, 10.0, 4.92], yaw_deg = -176.8 },
+    { center = [851.8, -20.49, 272.43], size = [5.11, 10.0, 5.14], yaw_deg = 167.1 },
+    { center = [798.08, -18.75, 287.65], size = [4.63, 10.0, 4.4], yaw_deg = 176.9 },
+]
+
 # >>> mobiliario
 [[group]]
 name = "Árboles y mobiliario"
 pieces = [
     { kind = "bench", at = [770.3, 447.5] },
     { kind = "bench", at = [770.3, 509.7] },
-    { kind = "bench", at = [824.9, 258.3] },
     { kind = "bench", at = [832.5, 509.7] },
     { kind = "bench", at = [894.6, 509.7] },
     { kind = "bench", at = [949.0, 384.9] },
@@ -428,9 +457,7 @@ pieces = [
     { kind = "lamp", at = [785.3, 258.2] },
     { kind = "lamp", at = [796.5, 509.8] },
     { kind = "lamp", at = [797.9, 358.7] },
-    { kind = "lamp", at = [811.6, 258.2] },
     { kind = "lamp", at = [822.9, 509.8] },
-    { kind = "lamp", at = [837.9, 258.2] },
     { kind = "lamp", at = [844.4, 380.4] },
     { kind = "lamp", at = [849.2, 509.8] },
     { kind = "lamp", at = [864.2, 258.2] },
@@ -464,7 +491,6 @@ pieces = [
     { kind = "plane_tree", at = [807.2, 508.2], height = 9.0 },
     { kind = "plane_tree", at = [809.2, 259.8], height = 9.0 },
     { kind = "plane_tree", at = [842.6, 508.2], height = 9.0 },
-    { kind = "plane_tree", at = [844.4, 259.8], height = 9.0 },
     { kind = "plane_tree", at = [878.0, 508.2], height = 9.0 },
     { kind = "plane_tree", at = [879.5, 259.8], height = 9.0 },
     { kind = "plane_tree", at = [881.4, 400.1], height = 9.0 },

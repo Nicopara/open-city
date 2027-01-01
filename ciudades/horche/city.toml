@@ -1,0 +1,28 @@
+# Horche — casco en cuadrícula 9×7 de 256 m (piloto d3_3)
+# Paso 3 (bloques). Datos: Catastro, IGN y OpenStreetMap; ver docs/FUENTES_Y_LICENCIAS.md.
+
+format = 1
+name = "Horche"
+description = "Casco de Horche en cuadrícula de 256 m: ayuntamiento, ermitas e iglesia de Nuestra Señora de la Asunción."
+authors = ["Nicopara"]
+license = "ODbL-1.0"
+provenance = "Datos de edificios: Dirección General del Catastro. Obra derivada de MDT05, MDSnE2,5 y PNOA CC-BY 4.0 scne.es. Calles y nombres: © colaboradores de OpenStreetMap, ODbL 1.0."
+
+[start]
+at = [640.0, 1152.0]
+look_at = [640.0, 1152.0]
+
+[[district]]
+at = [2, 4]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [2, 3]
+kind = "free"
+cars = 0
+
+[[district]]
+at = [3, 4]
+kind = "free"
+cars = 0

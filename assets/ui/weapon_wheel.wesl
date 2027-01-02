@@ -86,7 +86,7 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 
     // Velo radial muy sutil detrás de la corona para que respire la ciudad.
     let halo = (1.0 - outside(r, 0.92, 0.04)) * outside(r, 0.63, 0.05);
-    col = blend_over(col, vec4<f32>(0.012, 0.038, 0.058, 0.14 * halo));
+    col = blend_over(col, vec4<f32>(0.075, 0.055, 0.012, 0.16 * halo));
 
     let heat = array<f32, 16>(
         hot_a.x, hot_a.y, hot_a.z, hot_a.w,
@@ -115,17 +115,17 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         if m.x > 0.001 {
             let is_empty = ((empty_mask >> i) & 1u) == 1u;
             let is_locked = ((locked_mask >> i) & 1u) == 1u;
-            var fill_col = vec4<f32>(0.018, 0.062, 0.092, 0.62);
-            var line_col = vec4<f32>(0.55, 0.90, 1.00, 0.40);
+            var fill_col = vec4<f32>(0.072, 0.052, 0.012, 0.68);
+            var line_col = vec4<f32>(1.0, 0.824, 0.247, 0.50);
             if is_empty {
-                fill_col = vec4<f32>(0.040, 0.055, 0.065, 0.22);
-                line_col = vec4<f32>(0.50, 0.60, 0.66, 0.28);
+                fill_col = vec4<f32>(0.065, 0.055, 0.035, 0.22);
+                line_col = vec4<f32>(0.70, 0.58, 0.30, 0.30);
             } else if is_locked {
-                fill_col = vec4<f32>(0.035, 0.045, 0.055, 0.56);
-                line_col = vec4<f32>(0.45, 0.53, 0.58, 0.34);
+                fill_col = vec4<f32>(0.070, 0.050, 0.024, 0.58);
+                line_col = vec4<f32>(0.60, 0.44, 0.22, 0.36);
             }
-            fill_col = mix(fill_col, vec4<f32>(0.29, 0.73, 0.88, 0.74), hot);
-            line_col = mix(line_col, vec4<f32>(0.86, 0.98, 1.00, 0.96), hot);
+            fill_col = mix(fill_col, vec4<f32>(1.0, 0.75, 0.16, 0.80), hot);
+            line_col = mix(line_col, vec4<f32>(1.0, 0.96, 0.72, 0.98), hot);
             var border = m.y;
             if is_empty {
                 // Borde discontinuo para los huecos vacíos.
@@ -141,13 +141,13 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
 
     // Aro fino en el borde del vacío central.
     let hub_ring = 1.0 - outside(abs(r - 0.642), 0.003, aa);
-    col = blend_over(col, vec4<f32>(0.55, 0.90, 1.00, 0.26 * hub_ring));
+    col = blend_over(col, vec4<f32>(1.0, 0.824, 0.247, 0.34 * hub_ring));
 
     // Marca del puntero en el aro exterior.
     if cursor.y > 0.5 {
         let d = abs(wrap_angle(theta - cursor.x)) * r;
         let tip = (1.0 - outside(d, 0.038, aa)) * outside(r, 0.885, aa) * (1.0 - outside(r, 0.94, aa));
-        col = blend_over(col, vec4<f32>(0.86, 0.98, 1.00, 0.92 * tip));
+        col = blend_over(col, vec4<f32>(1.0, 0.95, 0.62, 0.95 * tip));
     }
 
     col.a = col.a * alpha;

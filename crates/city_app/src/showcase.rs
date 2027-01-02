@@ -153,12 +153,12 @@ fn spawn_hud(mut commands: Commands) {
                     border_radius: BorderRadius::all(Val::Px(12.0)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.03, 0.05, 0.08, 0.84)),
+                BackgroundColor(Color::srgba(0.030, 0.024, 0.010, 0.86)),
             ))
             .with_child((
                 Text::new(""),
                 font(34.0),
-                TextColor(Color::WHITE),
+                TextColor(Color::srgb(1.0, 0.953, 0.776)),
                 CaptionText,
             ));
         });
@@ -173,13 +173,13 @@ fn spawn_hud(mut commands: Commands) {
                 border_radius: BorderRadius::all(Val::Px(10.0)),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.03, 0.05, 0.08, 0.86)),
+            BackgroundColor(Color::srgba(0.030, 0.024, 0.010, 0.88)),
             GlobalZIndex(201),
         ))
         .with_child((
             Text::new("MANDO ▸ en reposo"),
             font(28.0),
-            TextColor(Color::srgb(1.0, 0.82, 0.2)),
+            TextColor(Color::srgb(1.0, 0.824, 0.247)),
             ActiveText,
         ));
     // Nota fija: mando sintético por el mismo camino que uno físico.
@@ -196,7 +196,7 @@ fn spawn_hud(mut commands: Commands) {
         .with_child((
             Text::new("Mando sintético (OC_MANDO_DEMO=1) · mismo mapeo que un mando físico"),
             font(18.0),
-            TextColor(Color::srgba(0.86, 0.91, 0.96, 0.78)),
+            TextColor(Color::srgba(1.0, 0.88, 0.52, 0.78)),
         ));
 }
 

@@ -13,6 +13,7 @@ use crate::attachments::{AttachmentId, AttachmentMods, AttachmentSlot, attachmen
 use crate::player::Notice;
 use crate::sound::{Clip, SoundBank};
 use crate::weapon::{Ammo, Attachments, GripState, MAX_RESERVE, SelectWeapon, WeaponKind};
+use bevy::ecs::system::SystemParam;
 use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::MouseWheel;
 use bevy::math::Vec2;
@@ -121,6 +122,25 @@ pub fn dock_slot_norm(index: usize, expand: f32) -> Vec2 {
 const HUB_RADIUS: f32 = 0.642;
 const DOCK_W_VMIN: f32 = 7.6;
 const DOCK_H_VMIN: f32 = 6.4;
+/// Silueta negra del toro de Osborne para el emblema superior del hub.
+pub const BULL_ASSET_PATH: &str = "ui/toro_osborne.png";
+/// Posición y tamaño del emblema dentro del hub, en `vmin` (12 en punto).
+const BULL_TOP_VMIN: f32 = 2.2;
+const BULL_BADGE_W_VMIN: f32 = 16.4;
+const BULL_BADGE_H_VMIN: f32 = 10.4;
+const BULL_W_VMIN: f32 = 14.0;
+const BULL_H_VMIN: f32 = 9.5;
+
+/// Centro y media dimensión menor de la ventana para la geometría radial.
+fn hub_geometry(window: Option<&Window>) -> (Vec2, f32) {
+    let (win_w, win_h) = window.map_or((1920.0, 1080.0), |w| (w.width(), w.height()));
+    (Vec2::new(win_w * 0.5, win_h * 0.5), win_w.min(win_h) * 0.5)
+}
+
+/// `true` si `pos` cae dentro del círculo central (hub) de la rueda.
+fn in_hub(pos: Vec2, center: Vec2, half: f32) -> bool {
+    (pos - center).length() < half * HUB_RADIUS
+}
 
 /// Posición (px respecto al centro) de una ranura de accesorios.
 /// Usa la misma `project_25d` que el shader y las etiquetas.
@@ -142,8 +162,8 @@ fn spawn_slot_logo(commands: &mut Commands, slot: AttachmentSlot, parent: Entity
             ChildOf(parent),
         ))
         .id();
-    let line = Color::srgba(0.84, 0.95, 1.0, 0.92);
-    let dim = Color::srgba(0.55, 0.90, 1.0, 0.50);
+    let line = Color::srgba(1.0, 0.94, 0.72, 0.95);
+    let dim = Color::srgba(1.0, 0.824, 0.247, 0.55);
     let bar = |commands: &mut Commands, l: f32, t: f32, w: f32, h: f32, c: Color| {
         commands.spawn((
             Node {
@@ -180,7 +200,7 @@ fn spawn_slot_logo(commands: &mut Commands, slot: AttachmentSlot, parent: Entity
             bar(commands, 2.90, 1.31, 0.85, 0.18, dim);
             bar(commands, 2.11, 0.02, 0.18, 0.70, dim);
             bar(commands, 2.11, 2.08, 0.18, 0.70, dim);
-            bar(commands, 2.03, 1.23, 0.34, 0.34, CYAN);
+            bar(commands, 2.03, 1.23, 0.34, 0.34, YELLOW);
         }
         // Boca / Cañón: cilindro horizontal con 3 ranuras verticales de escape.
         AttachmentSlot::Muzzle => {
@@ -198,22 +218,22 @@ fn spawn_slot_logo(commands: &mut Commands, slot: AttachmentSlot, parent: Entity
                 BorderColor::all(line),
                 ChildOf(canvas),
             ));
-            bar(commands, 1.45, 0.98, 0.22, 0.84, CYAN);
-            bar(commands, 2.10, 0.98, 0.22, 0.84, CYAN);
-            bar(commands, 2.75, 0.98, 0.22, 0.84, CYAN);
+            bar(commands, 1.45, 0.98, 0.22, 0.84, YELLOW);
+            bar(commands, 2.10, 0.98, 0.22, 0.84, YELLOW);
+            bar(commands, 2.75, 0.98, 0.22, 0.84, YELLOW);
         }
         // Barril: doble rail horizontal largo + anillo en la boca.
         AttachmentSlot::Barrel => {
             bar(commands, 0.25, 0.82, 3.65, 0.22, line);
             bar(commands, 0.25, 1.76, 3.65, 0.22, dim);
-            bar(commands, 3.68, 0.62, 0.24, 1.56, CYAN);
+            bar(commands, 3.68, 0.62, 0.24, 1.56, YELLOW);
             bar(commands, 0.25, 0.62, 0.24, 1.56, line);
         }
         // Cargador: cuerpo escalonado + baseplate inferior.
         AttachmentSlot::Mag => {
             bar(commands, 1.35, 0.25, 1.55, 0.22, line);
             bar(commands, 1.42, 0.55, 1.45, 1.55, dim);
-            bar(commands, 1.25, 2.22, 1.85, 0.28, CYAN);
+            bar(commands, 1.25, 2.22, 1.85, 0.28, YELLOW);
             bar(commands, 1.42, 1.15, 1.45, 0.16, line);
         }
         // Culata: cantonera vertical + tirante superior e inferior.
@@ -221,8 +241,8 @@ fn spawn_slot_logo(commands: &mut Commands, slot: AttachmentSlot, parent: Entity
             bar(commands, 0.45, 0.35, 0.34, 2.10, line);
             bar(commands, 0.78, 0.62, 2.95, 0.24, line);
             bar(commands, 0.78, 1.92, 1.95, 0.22, dim);
-            bar(commands, 2.55, 0.78, 0.22, 1.32, CYAN);
-            bar(commands, 3.45, 0.62, 0.34, 0.82, CYAN);
+            bar(commands, 2.55, 0.78, 0.22, 1.32, YELLOW);
+            bar(commands, 3.45, 0.62, 0.34, 0.82, YELLOW);
         }
     }
 }
@@ -327,6 +347,7 @@ struct BarEntities {
 struct WheelUi {
     material: Handle<WeaponWheelMaterial>,
     hub: Entity,
+    bull: Entity,
     kicker: Entity,
     name: Entity,
     mag: Entity,
@@ -494,17 +515,19 @@ fn ensure_message<T: Message>(app: &mut App) {
 
 // --- Colores -----------------------------------------------------------------
 
-const CYAN: Color = Color::srgb(0.55, 0.90, 1.0);
-const PALE: Color = Color::srgb(0.90, 0.98, 1.0);
-const SOFT: Color = Color::srgb(0.68, 0.84, 0.90);
-const MUTED: Color = Color::srgb(0.46, 0.54, 0.59);
-const PLUS: Color = Color::srgb(0.45, 0.95, 0.80);
-const MINUS: Color = Color::srgb(1.0, 0.68, 0.30);
-const PANEL: Color = Color::srgba(0.015, 0.036, 0.054, 0.42);
+const YELLOW: Color = Color::srgb(1.0, 0.824, 0.247);
+const PALE: Color = Color::srgb(1.0, 0.953, 0.776);
+const SOFT: Color = Color::srgb(0.913, 0.784, 0.451);
+const MUTED: Color = Color::srgb(0.58, 0.49, 0.29);
+const PLUS: Color = Color::srgb(1.0, 0.93, 0.50);
+const MINUS: Color = Color::srgb(1.0, 0.56, 0.22);
+const PANEL: Color = Color::srgba(0.030, 0.024, 0.010, 0.66);
 const LABEL_BG: Color = Color::NONE;
-const HAIRLINE: Color = Color::srgba(0.55, 0.90, 1.0, 0.22);
-const AMBER: Color = Color::srgb(1.0, 0.78, 0.35);
-const RED: Color = Color::srgb(0.95, 0.55, 0.45);
+const HAIRLINE: Color = Color::srgba(1.0, 0.824, 0.247, 0.24);
+const AMBER: Color = Color::srgb(1.0, 0.72, 0.28);
+const RED: Color = Color::srgb(0.98, 0.46, 0.22);
+const BULL_BADGE: Color = Color::srgba(1.0, 0.824, 0.247, 0.97);
+const BULL_EDGE: Color = Color::srgba(0.16, 0.11, 0.02, 0.92);
 
 /// Texto escalable con la dimensión menor de la ventana (`vmin`).
 fn wheel_text(s: &str, size_vmin: f32, color: Color) -> (Text, TextFont, TextColor) {
@@ -535,6 +558,7 @@ fn spawn_wheel(
         asset_server.load(weapon_icon_path(WeaponKind::Pistol)),
         asset_server.load(weapon_icon_path(WeaponKind::Sniper)),
     ];
+    let toro = asset_server.load(BULL_ASSET_PATH);
     let count = ARCHETYPES.len().min(MAX_SLOTS);
     let material = materials.add(WeaponWheelMaterial {
         anim: Vec4::ZERO,
@@ -595,10 +619,36 @@ fn spawn_wheel(
             },
             UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Percent(-50.0)), ..default() },
             BackgroundColor(PANEL),
-            BorderColor::all(Color::srgba(0.55, 0.90, 1.0, 0.28)),
+            BorderColor::all(Color::srgba(1.0, 0.824, 0.247, 0.34)),
             ChildOf(root),
         ))
         .id();
+    // Emblema del toro de Osborne: 12 en punto del hub, encima de la info.
+    let bull = commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Percent(50.0),
+                top: Val::VMin(BULL_TOP_VMIN),
+                width: Val::VMin(BULL_BADGE_W_VMIN),
+                height: Val::VMin(BULL_BADGE_H_VMIN),
+                border: UiRect::all(Val::VMin(0.24)),
+                border_radius: BorderRadius::all(Val::VMin(2.0)),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            UiTransform { translation: Val2::new(Val::Percent(-50.0), Val::Percent(0.0)), ..default() },
+            BackgroundColor(BULL_BADGE),
+            BorderColor::all(BULL_EDGE),
+            ChildOf(hub),
+        ))
+        .id();
+    commands.spawn((
+        ImageNode { image: toro, color: Color::WHITE, ..default() },
+        Node { width: Val::VMin(BULL_W_VMIN), height: Val::VMin(BULL_H_VMIN), ..default() },
+        ChildOf(bull),
+    ));
     let header = commands
         .spawn((
             Node {
@@ -649,7 +699,7 @@ fn spawn_wheel(
                 border_radius: BorderRadius::all(Val::VMin(0.3)),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.45)),
+            BackgroundColor(Color::srgba(1.0, 0.824, 0.247, 0.55)),
             ChildOf(row),
         ));
         let track = commands
@@ -660,7 +710,7 @@ fn spawn_wheel(
                     border_radius: BorderRadius::all(Val::VMin(0.25)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba(0.55, 0.90, 1.0, 0.14)),
+                BackgroundColor(Color::srgba(1.0, 0.824, 0.247, 0.16)),
                 ChildOf(row),
             ))
             .id();
@@ -672,7 +722,7 @@ fn spawn_wheel(
                     border_radius: BorderRadius::all(Val::VMin(0.25)),
                     ..default()
                 },
-                BackgroundColor(CYAN),
+                BackgroundColor(YELLOW),
                 ChildOf(track),
             ))
             .id();
@@ -727,7 +777,7 @@ fn spawn_wheel(
                 ChildOf(group),
             ))
             .id();
-        let ghost_col = Color::srgba(0.68, 0.84, 0.90, 0.22);
+        let ghost_col = Color::srgba(1.0, 0.85, 0.45, 0.22);
         let icon_prev = commands
             .spawn((
                 ImageNode { image: icons[WeaponKind::Sniper.index()].clone(), color: ghost_col, ..default() },
@@ -738,7 +788,7 @@ fn spawn_wheel(
             .id();
         let icon_curr = commands
             .spawn((
-                ImageNode { image: icons[WeaponKind::Pistol.index()].clone(), color: Color::WHITE, ..default() },
+                ImageNode { image: icons[WeaponKind::Pistol.index()].clone(), color: PALE, ..default() },
                 Node { width: Val::VMin(5.8), height: Val::VMin(5.8), ..default() },
                 Visibility::Hidden,
                 ChildOf(icon_row),
@@ -754,7 +804,7 @@ fn spawn_wheel(
             .id();
         let name = commands.spawn((wheel_text("", 1.0, SOFT), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
         let weapon = commands.spawn((wheel_text("", 1.5, PALE), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
-        let ammo = commands.spawn((wheel_text("", 0.95, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let ammo = commands.spawn((wheel_text("", 0.95, YELLOW), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
         let status = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id();
         labels.push(LabelEntities { group, name, weapon, ammo, status, icon_prev, icon_curr, icon_next });
     }
@@ -785,7 +835,7 @@ fn spawn_wheel(
             ))
             .id();
         spawn_slot_logo(&mut commands, slot, group);
-        let title = commands.spawn((wheel_text("", 1.25, CYAN), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
+        let title = commands.spawn((wheel_text("", 1.25, YELLOW), TextLayout::linebreak(LineBreak::NoWrap), ChildOf(group))).id();
         let sub = commands.spawn((wheel_text("", 0.01, Color::NONE), Visibility::Hidden, ChildOf(group))).id();
         let mut lines = Vec::with_capacity(4);
         for _ in 0..4 {
@@ -798,6 +848,7 @@ fn spawn_wheel(
     commands.insert_resource(WheelUi {
         material,
         hub,
+        bull,
         kicker,
         name,
         mag,
@@ -817,32 +868,41 @@ fn demo_mode() -> bool {
     std::env::var_os("OC_WEAPON_WHEEL_DEMO").is_some()
 }
 
+#[derive(SystemParam)]
+struct WheelGates<'w> {
+    menu: Option<Res<'w, crate::menu::Menu>>,
+    paused: Option<Res<'w, crate::hud::Paused>>,
+    driving: Option<Res<'w, crate::player::Driving>>,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn toggle_wheel(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
-    menu: Option<Res<crate::menu::Menu>>,
-    paused: Option<Res<crate::hud::Paused>>,
-    driving: Option<Res<crate::player::Driving>>,
+    gates: WheelGates,
     ammo: Option<Res<Ammo>>,
     grip: Option<Res<GripState>>,
     real_time: Res<Time<Real>>,
     pads: Query<&Gamepad>,
     mut wheel: ResMut<WheelState>,
+    mut moved: MessageReader<CursorMoved>,
     (mut selects, mut notice): (MessageWriter<SelectWeapon>, MessageWriter<Notice>),
-    mut cursor: Query<&mut CursorOptions, With<PrimaryWindow>>,
+    mut primary: Query<(&mut CursorOptions, &Window), With<PrimaryWindow>>,
     mut vis: Query<&mut Visibility, With<WheelRoot>>,
     sfx: Option<Res<SoundBank>>,
     mut commands: Commands,
     mut auto_opened: Local<bool>,
 ) {
-    let menu_open = menu.as_ref().is_some_and(|m| m.is_open());
+    for ev in moved.read() {
+        wheel.cursor_pos = Some(ev.position);
+    }
+    let menu_open = gates.menu.as_ref().is_some_and(|m| m.is_open());
     let blocked = menu_open
-        || paused.as_ref().is_some_and(|p| p.active)
-        || driving.as_ref().is_some_and(|d| d.0.is_some());
+        || gates.paused.as_ref().is_some_and(|p| p.active)
+        || gates.driving.as_ref().is_some_and(|d| d.0.is_some());
     if blocked {
         if wheel.open {
-            close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, true);
+            close_wheel(&mut wheel, menu_open, &mut primary, &mut vis, true);
         }
         return;
     }
@@ -860,7 +920,7 @@ fn toggle_wheel(
     let pad_cancel = pad.is_some_and(|p| p.just_pressed(GamepadButton::East));
 
     if !wheel.open && (tab_pressed || pad_select || auto) {
-        let Ok(mut c) = cursor.single_mut() else { return };
+        let Ok((mut c, _)) = primary.single_mut() else { return };
         wheel.saved_grab = Some(c.grab_mode);
         c.grab_mode = CursorGrabMode::None;
         c.visible = true;
@@ -911,7 +971,7 @@ fn toggle_wheel(
         if elapsed >= FLICK_HOLD_S {
             let close = confirm_selected(&mut wheel, &ammo, &mut selects, &mut notice, &sfx, &mut commands);
             if close {
-                close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+                close_wheel(&mut wheel, menu_open, &mut primary, &mut vis, false);
             }
             return;
         }
@@ -919,20 +979,24 @@ fn toggle_wheel(
     if wheel.demo {
         return;
     }
+    let inside_hub = wheel.cursor_pos.is_some_and(|pos| {
+        let (center, half) = hub_geometry(primary.single().ok().map(|(_, w)| w));
+        in_hub(pos, center, half)
+    });
     let want_confirm = (tab_pressed && !wheel.tab_hold_active)
-        || (mouse.just_pressed(MouseButton::Left) && wheel.hovered_slot.is_none())
+        || (mouse.just_pressed(MouseButton::Left) && !inside_hub)
         || pad_start
         || pad_select;
     let want_cancel = keys.just_pressed(KeyCode::Escape) || pad_cancel;
 
     if want_cancel {
-        close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+        close_wheel(&mut wheel, menu_open, &mut primary, &mut vis, false);
         return;
     }
     if want_confirm {
         let close = confirm_selected(&mut wheel, &ammo, &mut selects, &mut notice, &sfx, &mut commands);
         if close {
-            close_wheel(&mut wheel, menu_open, &mut cursor, &mut vis, false);
+            close_wheel(&mut wheel, menu_open, &mut primary, &mut vis, false);
         }
     }
 }
@@ -977,7 +1041,7 @@ fn confirm_selected(
 fn close_wheel(
     wheel: &mut WheelState,
     menu_open: bool,
-    cursor: &mut Query<&mut CursorOptions, With<PrimaryWindow>>,
+    cursor: &mut Query<(&mut CursorOptions, &Window), With<PrimaryWindow>>,
     vis: &mut Query<&mut Visibility, With<WheelRoot>>,
     immediate: bool,
 ) {
@@ -996,7 +1060,7 @@ fn close_wheel(
         wheel.closing = true;
     }
     if !menu_open
-        && let Ok(mut c) = cursor.single_mut()
+        && let Ok((mut c, _)) = cursor.single_mut()
     {
         c.grab_mode = wheel.saved_grab.unwrap_or(CursorGrabMode::Locked);
         c.visible = false;
@@ -1037,9 +1101,7 @@ fn spin_wheel(
         return;
     }
     let count = ARCHETYPES.len().min(MAX_SLOTS);
-    let (win_w, win_h) = window.single().map_or((1920.0, 1080.0), |w| (w.width(), w.height()));
-    let center = Vec2::new(win_w * 0.5, win_h * 0.5);
-    let half = win_w.min(win_h) * 0.5;
+    let (center, half) = hub_geometry(window.single().ok());
     let reduced = settings.as_ref().is_some_and(|s| s.reduced_motion);
     let sag = sag_strength(reduced);
 
@@ -1061,7 +1123,7 @@ fn spin_wheel(
     if let Some(pos) = wheel.cursor_pos {
         let off = pos - center;
         let len = off.length();
-        inside_hub = len < half * HUB_RADIUS;
+        inside_hub = in_hub(pos, center, half);
         if len > 20.0 {
             let theta = off.x.atan2(-off.y);
             // Dentro del círculo central, la detección de sectores exteriores se
@@ -1366,7 +1428,7 @@ fn update_wheel_ui(
 
     // --- centro abstracto: número + 4 barras puras + ranuras de accesorios ---
     let selected = &ARCHETYPES[wheel.slot.min(count.saturating_sub(1))];
-    let ghost_tint = Color::srgba(0.68, 0.84, 0.90, 0.22);
+    let ghost_tint = Color::srgba(1.0, 0.85, 0.45, 0.22);
     let set_icon = |images: &mut Query<&mut ImageNode>,
                     vis: &mut Query<&mut Visibility>,
                     entity: Entity,
@@ -1447,13 +1509,25 @@ fn update_wheel_ui(
         tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(-50.0));
         tf.scale = Vec2::splat((open_scale * (1.0 + hover_boost)).max(0.001));
     }
+    // Toro de Osborne: aparece escalonado con el mismo muelle que las ranuras.
+    let bull_t = ((wheel.visual_t - 0.04) / 0.24).clamp(0.0, 1.0);
+    let bull_reveal = ui.reveal.sample(bull_t).clamp(0.0, 1.25);
+    let bull_visible = bull_t > 0.001 && open_val > 0.01;
+    if let Ok(mut v) = vis.get_mut(ui.bull) {
+        *v = if bull_visible { Visibility::Inherited } else { Visibility::Hidden };
+    }
+    if let Ok(mut tf) = transforms.get_mut(ui.bull) {
+        let pop = if reduced { bull_t } else { bull_reveal };
+        tf.translation = Val2::new(Val::Percent(-50.0), Val::Percent(0.0));
+        tf.scale = Vec2::splat((pop * (1.0 + hover_boost)).max(0.001));
+    }
     for (i, bar) in ui.bars.iter().enumerate() {
         let v = wheel.stat_springs[i].value.clamp(0.0, 1.0);
         if let Ok(mut node) = nodes.get_mut(bar.fill) {
             node.width = Val::Percent(v * 100.0);
         }
         if let Ok(mut c) = colors.get_mut(bar.fill) {
-            c.0 = if goals[i] >= base_vals[i] { CYAN } else { MINUS };
+            c.0 = if goals[i] >= base_vals[i] { YELLOW } else { MINUS };
         }
         set_text(&mut texts, bar.value, &format!("{:02.0}", (v * 100.0).round() as i32));
         set_color(&mut colors, bar.value, if preview.is_some() && goals[i] < base_vals[i] { MINUS } else { PALE });
@@ -1530,11 +1604,11 @@ fn update_wheel_ui(
                 let cycle = wheel.cycles[i.min(MAX_SLOTS - 1)] % ws.len();
                 let kind = ws[cycle];
                 let curr_tint = if locked_here {
-                    Color::srgba(0.95, 0.55, 0.45, 0.45)
+                    Color::srgba(0.98, 0.46, 0.22, 0.50)
                 } else if selected_here {
-                    Color::WHITE
+                    Color::srgb(1.0, 0.96, 0.78)
                 } else {
-                    Color::srgba(0.85, 0.94, 0.98, 0.72)
+                    Color::srgba(1.0, 0.88, 0.52, 0.78)
                 };
                 set_icon(&mut images, &mut vis, label.icon_curr, Some(kind), curr_tint);
                 let show_ghosts = ws.len() > 1;
@@ -1577,18 +1651,18 @@ fn update_wheel_ui(
         set_text(&mut texts, label.ammo, &ammo_text);
         set_text(&mut texts, label.status, "");
         let vacant = matches!(spec.content, SlotContent::Vacant);
-        let name_col = if selected_here { CYAN } else { MUTED };
+        let name_col = if selected_here { YELLOW } else { MUTED };
         let weapon_col = if selected_here {
-            Color::WHITE
+            PALE
         } else if vacant {
-            Color::srgba(0.46, 0.54, 0.59, 0.45)
+            Color::srgba(0.56, 0.48, 0.30, 0.45)
         } else if locked_here {
             RED
         } else {
             PALE
         };
         let ammo_col = if selected_here {
-            CYAN
+            YELLOW
         } else if vacant || locked_here {
             MUTED
         } else if let SlotContent::Weapons(ws) = spec.content
@@ -1597,7 +1671,7 @@ fn update_wheel_ui(
         {
             AMBER
         } else {
-            Color::srgba(0.55, 0.90, 1.0, 0.45)
+            Color::srgba(1.0, 0.824, 0.247, 0.50)
         };
         set_color(&mut colors, label.name, name_col);
         set_color(&mut colors, label.weapon, weapon_col);
@@ -1638,7 +1712,7 @@ fn update_wheel_ui(
         }
         if !slot.active_v1() {
             set_text(&mut texts, entities.title, "·");
-            set_color(&mut colors, entities.title, Color::srgba(0.46, 0.54, 0.59, 0.35));
+            set_color(&mut colors, entities.title, Color::srgba(0.56, 0.48, 0.30, 0.38));
             set_text(&mut texts, entities.sub, "");
             for line in &entities.lines {
                 set_text(&mut texts, *line, "");
@@ -1647,7 +1721,7 @@ fn update_wheel_ui(
         }
         let Some(kind) = selected_kind else {
             set_text(&mut texts, entities.title, "—");
-            set_color(&mut colors, entities.title, Color::srgba(0.46, 0.54, 0.59, 0.35));
+            set_color(&mut colors, entities.title, Color::srgba(0.56, 0.48, 0.30, 0.38));
             set_text(&mut texts, entities.sub, "");
             for line in &entities.lines {
                 set_text(&mut texts, *line, "");
@@ -1663,7 +1737,7 @@ fn update_wheel_ui(
             .collect::<Vec<_>>()
             .join(" ");
         set_text(&mut texts, entities.title, &pips);
-        set_color(&mut colors, entities.title, if focused { CYAN } else { SOFT });
+        set_color(&mut colors, entities.title, if focused { YELLOW } else { SOFT });
         set_text(&mut texts, entities.sub, "");
         for line in &entities.lines {
             set_text(&mut texts, *line, "");
@@ -1979,6 +2053,7 @@ mod tests {
         app.world_mut().insert_resource(WheelUi {
             material: material.clone(),
             hub: ids[0],
+            bull: ids[0],
             kicker: ids[0],
             name: ids[0],
             mag: ids[0],
@@ -2007,6 +2082,11 @@ mod tests {
             app.update();
         }
         assert!(app.world().resource::<WheelState>().open_spring.value > 0.5);
+        assert_eq!(
+            app.world().get::<Visibility>(ids[0]),
+            Some(&Visibility::Inherited),
+            "el toro del hub se revela con la rueda abierta"
+        );
         let mat = app.world().resource::<Assets<WeaponWheelMaterial>>().get(&material).expect("material");
         assert!(mat.anim.x > 0.5, "abre hacia 1");
         assert_eq!(mat.layout.x, 8.0, "8 arquetipos dinámicos");
@@ -2018,6 +2098,76 @@ mod tests {
         }
         let mat = app.world().resource::<Assets<WeaponWheelMaterial>>().get(&material).expect("material");
         assert_eq!(mat.tilt.z, 0.0);
+    }
+
+    #[test]
+    fn left_click_in_empty_hub_does_not_confirm_or_close() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        let center = Vec2::new(800.0, 450.0);
+        assert!(in_hub(center, center, 450.0));
+        app.world_mut()
+            .resource_mut::<bevy::ecs::message::Messages<CursorMoved>>()
+            .write(CursorMoved { window, position: center, delta: None });
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(app.world().resource::<WheelState>().open, "la rueda sigue abierta");
+        assert_eq!(app.world().resource::<WheelState>().hovered_slot, None);
+        assert!(drain_picks(&mut app).is_empty(), "no equipa arma");
+    }
+
+    #[test]
+    fn left_click_on_attachment_card_in_hub_cycles_attachment_without_closing() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        let half = 450.0;
+        let center = Vec2::new(800.0, 450.0);
+        let mag_pos = center + cross_slot_position(3, half, 1.0, Vec2::ZERO, SAG_STRENGTH, 0.0);
+        assert!(in_hub(mag_pos, center, half));
+        move_cursor(&mut app, window, mag_pos);
+        assert_eq!(app.world().resource::<WheelState>().hovered_slot, Some(3));
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(app.world().resource::<WheelState>().open, "la rueda sigue abierta");
+        assert!(drain_picks(&mut app).is_empty(), "no equipa arma");
+        assert_eq!(
+            app.world().resource::<Attachments>().0.get(WeaponKind::Pistol, AttachmentSlot::Mag),
+            AttachmentId::MagExtended
+        );
+    }
+
+    #[test]
+    fn left_click_outside_hub_confirms_and_closes() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        let center = Vec2::new(800.0, 450.0);
+        let outside = Vec2::new(800.0, 150.0);
+        assert!(!in_hub(outside, center, 450.0));
+        move_cursor(&mut app, window, outside);
+        app.world_mut().resource_mut::<ButtonInput<MouseButton>>().press(MouseButton::Left);
+        app.update();
+        assert!(!app.world().resource::<WheelState>().open, "clic fuera confirma y cierra");
+        assert_eq!(drain_picks(&mut app), vec![Some(WeaponKind::Pistol)]);
+    }
+
+    #[test]
+    fn tab_confirms_even_with_cursor_in_hub() {
+        let mut app = wheel_app();
+        let window = primary_window(&mut app);
+        press(&mut app, KeyCode::Tab);
+        release(&mut app, KeyCode::Tab);
+        let center = Vec2::new(800.0, 450.0);
+        move_cursor(&mut app, window, center);
+        assert_eq!(app.world().resource::<WheelState>().hovered_slot, None);
+        press(&mut app, KeyCode::Tab);
+        assert!(!app.world().resource::<WheelState>().open);
+        assert_eq!(drain_picks(&mut app), vec![Some(WeaponKind::Pistol)]);
     }
 
     #[test]
@@ -2062,5 +2212,62 @@ mod tests {
             start_mag + start_reserve,
             "ni se pierden ni se duplican balas"
         );
+    }
+
+    #[test]
+    fn bull_emblem_is_top_center_inside_hub_and_clear_of_dock() {
+        let hub_half = 30.0; // el hub mide 60 vmin de diámetro
+        let bottom = BULL_TOP_VMIN + BULL_BADGE_H_VMIN;
+        assert!(BULL_TOP_VMIN > 0.0);
+        assert!(bottom < hub_half, "el emblema cabe en la mitad superior del hub");
+        let half_w = BULL_BADGE_W_VMIN * 0.5;
+        let top_y = BULL_TOP_VMIN - hub_half;
+        let corner_r = (half_w * half_w + top_y * top_y).sqrt();
+        assert!(corner_r < hub_half, "las esquinas {corner_r:.2} no salen del círculo {hub_half}");
+        // La fila de accesorios arranca en DOCK_Y (0.30 normalizado = 15 vmin bajo el centro).
+        let dock_top_from_hub_top = hub_half + dock_slot_norm(0, 0.0).y * 50.0 - DOCK_H_VMIN * 0.5;
+        assert!(bottom < dock_top_from_hub_top, "el toro no tapa la fila de accesorios");
+        // Aspecto del recuadro coherente con la imagen.
+        let ratio = BULL_W_VMIN / BULL_H_VMIN;
+        assert!((ratio - 1.473).abs() < 0.05, "aspecto del toro {ratio}");
+    }
+
+    #[test]
+    fn bull_asset_is_black_rgba_png_with_matching_aspect() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets")
+            .join(BULL_ASSET_PATH);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("falta {}: {e}", path.display()));
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n", "PNG válido");
+        assert_eq!(bytes[25], 6, "RGBA con alfa");
+        let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap()) as f32;
+        let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap()) as f32;
+        let aspect = w / h;
+        assert!((aspect - BULL_W_VMIN / BULL_H_VMIN).abs() < 0.05, "PNG {w}x{h} no cuadra con el nodo");
+    }
+
+    #[test]
+    fn palette_is_yellow_gold_on_dark() {
+        let y = YELLOW.to_srgba();
+        assert!(y.red > 0.95 && y.green > 0.75 && y.blue < 0.35, "amarillo vivo #FFD23F");
+        for (name, c) in [
+            ("YELLOW", YELLOW),
+            ("PALE", PALE),
+            ("SOFT", SOFT),
+            ("PLUS", PLUS),
+            ("MINUS", MINUS),
+            ("HAIRLINE", HAIRLINE),
+        ] {
+            let c = c.to_srgba();
+            assert!(c.red >= c.green && c.green > c.blue, "{name} debe estar en gama amarilla/dorada");
+        }
+        let p = PANEL.to_srgba();
+        assert!(p.red < 0.1 && p.green < 0.1 && p.blue < 0.1 && p.alpha > 0.5, "fondo oscuro legible");
+        let wesl = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/ui/weapon_wheel.wesl"),
+        )
+        .unwrap();
+        assert!(wesl.contains("1.0, 0.824, 0.247"), "el shader usa el amarillo de la rueda");
+        assert!(!wesl.contains("0.55, 0.90, 1.00"), "sin restos del cian anterior");
     }
 }

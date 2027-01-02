@@ -15,7 +15,7 @@ cargo run -p city_app --features wheel
 | --- | --- |
 | Abrir la rueda | `Tab` (toque corto = modo toggle; mantener y soltar = equipar al soltar) o `Select` (mando) |
 | Elegir arquetipo | Mover el cursor alrededor del centro, o stick izquierdo (zona muerta radial) |
-| Confirmar | Clic izquierdo, `Tab`, o `A` / `Start` del mando |
+| Confirmar | Clic izquierdo fuera del círculo central, `Tab`, o `A` / `Start` del mando. Dentro del círculo central solo se usan los accesorios: el clic izquierdo sobre una ranura cicla ese accesorio y en el resto del centro no elige arma |
 | Cancelar | `Esc` o `B` del mando |
 | Ciclar armas de un arquetipo | Rueda del ratón o `Q` / `E` |
 | Ciclar accesorio | Clic derecho sobre la ranura, o `D-Pad` arriba/abajo con la ranura enfocada |
@@ -51,16 +51,30 @@ cambian **Mirilla** y **Cargador**; Boca y Empuñadura ya están en el modelo.
   actual, y las micro-barras de Daño, Cadencia, Precisión y Manejo se animan
   con `FloatSpring` al previsualizar.
 
+## Aspecto
+
+La rueda usa una paleta amarillo/dorado sobre fondo oscuro: anillo, sectores,
+hub, barras, textos, bordes, iconos vectoriales, líneas de accesorios y
+resaltados van en `#FFD23F` y tonos oro, igual que el shader
+`assets/ui/weapon_wheel.wesl` y el overlay del showcase. Los deltas conservan
+su lectura: `+` en amarillo claro y `−` en ámbar anaranjado.
+
+En lo alto del círculo central, a las 12, va el emblema del toro de Osborne:
+silueta negra (`assets/ui/toro_osborne.png`, PNG con alfa) sobre una placa
+dorada, centrada horizontalmente encima del nombre y las stats del arma, sin
+tapar etiquetas de sectores ni la fila de accesorios. Escala con `vmin`, entra
+con la misma curva/muelle que las ranuras y respeta `reduced_motion`.
+
 ## Tamaño e información
 
 La rueda ocupa el 90 % de la dimensión menor de la pantalla (`vmin`): corona
 exterior de 90vmin, banda de sectores de 60 a 90vmin y círculo central de
 58vmin. Tipografía, bordes y separaciones escalan con `vmin`. Cada sector
 muestra el nombre del arquetipo, el arma, cargador/reserva e indicadores
-`• • •`/estado. El centro enseña arma, arquetipo, recarga, las cuatro barras de
-stats con valor numérico y delta `+`/`−` en vivo, y las cuatro ranuras de
-accesorios en cruz con el accesorio activo y sus ventajas y desventajas
-explícitas (o la comparativa al previsualizar el siguiente).
+`• • •`/estado. El centro enseña el toro de Osborne, arma, arquetipo, recarga,
+las cuatro barras de stats con valor numérico y delta `+`/`−` en vivo, y las
+cuatro ranuras de accesorios en cruz con el accesorio activo y sus ventajas y
+desventajas explícitas (o la comparativa al previsualizar el siguiente).
 
 ## Movimiento y 2.5D
 

@@ -40,6 +40,7 @@ qué atribución. Lo genera la fase 0 de [PLAN_IMPORTAR_MAPA.md](PLAN_IMPORTAR_M
 | Noticias y fotos de los periódicos de `prensa/` | Se descargan al leerlos y no se guardan | De quien las publica | No se distribuyen |
 | Logotipos y caretas de los periódicos de `prensa/` | La cabecera del periódico y el quiosco | De quien hace cada uno, que los cede para usarlos y distribuirlos con el juego; no son CC0. Lista en [CREDITS.md](../CREDITS.md) | **Sí** |
 | Fachadas, interiores y geometría generados | Todo lo demás | CC0 (procgen propio, `city_procgen`) | Sí |
+| Silueta del toro de Osborne | Emblema superior de la rueda de armas (`assets/ui/toro_osborne.png`, fuente vectorial en `assets/ui/toro_osborne.svg`) | Dibujo propio del proyecto hecho con rutas SVG; evoca la marca gráfica del Toro de Osborne de Manolo Prieto (Grupo Osborne), que no es CC0 | **Sí**, solo como motivo visual interno del prototipo |
 
 ## Atribución
 

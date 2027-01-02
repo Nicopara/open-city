@@ -211,7 +211,7 @@ impl Chase {
 
 /// Parada este rato (s) y a esta distancia del sospechoso (m), la dotación baja y sigue a pie.
 const BLOCKED_S: f32 = 5.0;
-const ON_FOOT_M: f32 = 60.0;
+pub(crate) const ON_FOOT_M: f32 = 60.0;
 /// Lo que tarda en salir el relevo de una patrulla sin nadie vivo (s).
 const REINFORCE_S: f32 = 20.0;
 /// Patrullas a la vez, contando las vacías.
@@ -916,7 +916,7 @@ fn drive_cars(
     driving: Option<Res<Driving>>,
     player: Query<&Transform, (With<PlayerCharacter>, Without<Police>, Without<Vehicle>, Without<PoliceCar>)>,
     vehicles: Query<(&Transform, Option<&LinearVelocity>), (With<Vehicle>, Without<Police>, Without<PlayerCharacter>, Without<PoliceCar>)>,
-    mut cars: Query<(Entity, &mut PoliceCar, &Transform, Option<&LinearVelocity>), Without<Police>>,
+    mut cars: Query<(Entity, &mut PoliceCar, &Transform, Option<&LinearVelocity>, Option<&crate::pursuit::Pursuer>), Without<Police>>,
     mut police: Query<(Entity, &mut Pedestrian, &mut Police, &Transform)>,
 ) {
     let (Some(cfg), Some(mut traffic)) = (cfg, traffic) else { return };
@@ -935,7 +935,7 @@ fn drive_cars(
     // Cuentan también las que ya han llegado: así nadie cambia de sitio.
     let mut responding: Vec<Entity> = cars.iter().filter(|(_, c, ..)| staying(c)).map(|(e, ..)| e).collect();
     responding.sort_by_key(|e| e.to_bits());
-    for (ce, mut car, t, vel) in &mut cars {
+    for (ce, mut car, t, vel, pursuer) in &mut cars {
         // Dotación que ya no existe (retirada por otro sistema).
         car.crew_out.retain(|e| police.contains(*e));
         let here = t.translation;
@@ -1016,7 +1016,9 @@ fn drive_cars(
                     // bajar antes se pasaban la persecución subiendo y bajando.
                     let range = if state.fleeing_by_car { DISMOUNT_RANGE_M } else { DEPLOY_RANGE_M };
                     // Con la calle cortada (otra patrulla vacía, un atasco) y él a pie, bajan y siguen andando.
-                    let blocked = suspect.is_some_and(|(_, in_car, _)| !in_car) && traffic.0[car.sim].waiting_s(car.vehicle) > BLOCKED_S;
+                    // La que perseguía de verdad ya no está en el tráfico: lleva su propia cuenta.
+                    let waiting = pursuer.map_or_else(|| traffic.0[car.sim].waiting_s(car.vehicle), |p| p.held_s);
+                    let blocked = suspect.is_some_and(|(_, in_car, _)| !in_car) && waiting > BLOCKED_S;
                     let range = if blocked { range.max(ON_FOOT_M) } else { range };
                     city::apart(f, here) <= range.max(off_road + 12.0)
                 });
@@ -1030,18 +1032,19 @@ fn drive_cars(
                         // Uno por cada puerta: no salen en fila india.
                         let from = door_point(t, if k % 2 == 0 { 1.0 } else { -1.0 });
                         *spawned += 1;
+                        let identity = crate::rocketbox::police_identity(*spawned, city::current().file.police.uniform(alert.0.level));
                         let mut p = Pedestrian::new(0x9_0000 ^ *spawned, Task::Search { center, radius_m: search_radius_m(alert.0.level), first: true }, POLICE_SPEED);
                         let mut e = commands.spawn((
                             Name::new(format!("policía {}", *spawned)),
                             Police { arrived: true, sees_player: false, car: Some(ce), ..default() },
-                            crate::weapon::Sidearm::new(-HALF_HEIGHT, crate::rocketbox::cast().identities[crate::rocketbox::police_identity(*spawned)].paunch),
+                            crate::weapon::Sidearm::new(-HALF_HEIGHT, crate::rocketbox::cast().identities[identity].paunch),
                             Transform::from_xyz(from[0], from[1] + HALF_HEIGHT, from[2]),
                             Visibility::Hidden,
                         ));
                         if visual.is_some() {
                             // Los policías de `assets/npcs`, por turno.
                             e.insert(crate::rocketbox::RocketboxAvatar::new(
-                                crate::rocketbox::police_identity(*spawned),
+                                identity,
                                 0x9_0000 ^ *spawned,
                                 -HALF_HEIGHT,
                                 std::f32::consts::PI,
@@ -1221,6 +1224,22 @@ fn retire(mut commands: Commands, police: Query<(Entity, &Pedestrian, &Police)>,
             commands.entity(e).despawn();
         }
     }
+}
+
+/// Quita de la calle a todos los agentes vivos y sus patrullas. Devuelve cuántos.
+#[allow(clippy::type_complexity)]
+pub fn clear_out(mut commands: Commands, mut traffic: Option<ResMut<Traffic>>, mut holds: ResMut<DoorHolds>, mut police: Query<(Entity, &mut Pedestrian), With<Police>>, cars: Query<(Entity, &PoliceCar)>) -> (usize, usize) {
+    for (e, mut p) in &mut police {
+        release_door(&mut p, &mut holds);
+        commands.entity(e).despawn();
+    }
+    for (e, car) in &cars {
+        if let Some(sim) = traffic.as_mut().and_then(|t| t.0.get_mut(car.sim)) {
+            sim.remove(car.vehicle);
+        }
+        commands.entity(e).despawn();
+    }
+    (police.iter().count(), cars.iter().count())
 }
 
 /// Destello alterno mientras la sirena está activa. Solo azul: es el color de la señal V-1

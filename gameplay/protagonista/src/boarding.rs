@@ -25,6 +25,23 @@ const DEAD_ENGINE: f32 = 0.05;
 /// Segundos volcado y casi parado hasta que el coche se endereza solo.
 const RIGHT_AFTER_S: f32 = 1.5;
 
+/// Lo que se pide sin la tecla F.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Board {
+    /// A este vehículo, esté donde esté.
+    Enter(Entity),
+    Leave,
+}
+
+/// Petición de subir o bajar, con las mismas reglas que la tecla F. La pone y la quita quien la hace.
+#[derive(Resource, Debug)]
+pub struct BoardRequest {
+    /// Se vacía al atenderla.
+    pub asked: Option<Board>,
+    /// Por qué no se ha podido.
+    pub refused: Option<&'static str>,
+}
+
 /// Un vehículo al alcance y si se puede subir a él.
 enum Offer {
     /// Ya físico.
@@ -62,7 +79,7 @@ fn exit_spot(spatial: &SpatialQuery, car: Entity, player: Entity, vt: &Transform
     vt.translation + Vec3::Y * (reach(Vec3::Y) + FLOAT_HEIGHT_M)
 }
 
-/// F o Y (mando): subir al vehículo más cercano (a pie) o bajar de él. El personaje se desactiva en la física
+/// F, Y (mando) o [`BoardRequest`]: subir al vehículo más cercano (a pie) o bajar de él. El personaje se desactiva en la física
 /// y se oculta mientras conduce; en los coches con habitáculo lo sienta al volante `crate::seat`.
 /// La Y del mando es contextual: si no hay vehículo al alcance no avisa ni gasta la pulsación; deja
 /// `MandoNorte.interactuar = true` para que la recojan las interacciones con E (puertas, tiendas, encargos…).
@@ -83,6 +100,7 @@ pub fn enter_exit_vehicle(
     mut notice: MessageWriter<Notice>,
     (mut crimes, mut jacked, manned): (MessageWriter<crate::crime::Crime>, MessageWriter<Carjacked>, Query<(), With<Manned>>),
     mut north: Option<ResMut<crate::mando::MandoNorte>>,
+    mut request: Option<ResMut<BoardRequest>>,
 ) {
     if let Some(n) = north.as_deref_mut() {
         n.interactuar = false;
@@ -90,9 +108,16 @@ pub fn enter_exit_vehicle(
     let mando = crate::mando::Mando::first(pads.iter());
     let norte = mando.just_pressed(GamepadButton::North);
     let tecla_f = keys.just_pressed(KeyCode::KeyF);
-    if *mode != CameraMode::ThirdPerson || (!tecla_f && !norte) {
+    let asked = request.as_mut().and_then(|r| r.asked.take());
+    if *mode != CameraMode::ThirdPerson || (asked.is_none() && !tecla_f && !norte) {
         return;
     }
+    let mut refuse = |why: &'static str, notice: &mut MessageWriter<Notice>| {
+        notice.write(Notice(why.into()));
+        if let Some(r) = &mut request {
+            r.refused = Some(why);
+        }
+    };
     let Ok((pe, mut pt, mut vis)) = player.single_mut() else { return };
     if let Some(v) = driving.0 {
         let Ok((_, vt, _, spec, ..)) = vehicles.get(v) else { return };
@@ -101,6 +126,11 @@ pub fn enter_exit_vehicle(
         notice.write(Notice("A pie".into()));
         return;
     }
+    let only = match asked {
+        Some(Board::Enter(e)) => Some(e),
+        Some(Board::Leave) => return,
+        None => None,
+    };
     let gap = |t: &Transform, col: &Collider| col.distance_to_point(t.translation, t.rotation, pt.translation, true);
     let parked = vehicles.iter().map(|(e, t, col, _, dmg, wreck, (patrol, barricade))| {
         let offer = if patrol || barricade {
@@ -112,18 +142,18 @@ pub fn enter_exit_vehicle(
         } else {
             Offer::Parked(e)
         };
-        (gap(t, col), *t, offer)
+        (gap(t, col), *t, offer, e)
     });
     let moving = ai_cars.iter().map(|(e, c, t, col, who)| {
         let offer = if c.stealable { Offer::Traffic(e, c.sim, c.id, who.map_or_else(|| spec_for(col), |w| w.0)) } else { Offer::Refused("El coche patrulla está cerrado") };
-        (gap(t, col), *t, offer)
+        (gap(t, col), *t, offer, e)
     });
     // El más cercano al que se pueda subir; si no hay, se explica por qué no.
     let nearest = parked
         .chain(moving)
-        .filter(|(d, ..)| *d <= ENTER_RANGE_M)
+        .filter(|(d, .., e)| only.map_or(*d <= ENTER_RANGE_M, |o| o == *e))
         .min_by(|a, b| (matches!(a.2, Offer::Refused(_)), a.0).partial_cmp(&(matches!(b.2, Offer::Refused(_)), b.0)).unwrap_or(std::cmp::Ordering::Equal));
-    let Some((_, vt, offer)) = nearest else {
+    let Some((_, vt, offer, _)) = nearest else {
         if norte && !tecla_f {
             // Sin vehículo cerca: la Y pasa a ser interactuar (E) en la puerta,
             // la tienda, el encargo, el quiosco o el minijuego.
@@ -131,7 +161,7 @@ pub fn enter_exit_vehicle(
                 n.interactuar = true;
             }
         } else {
-            notice.write(Notice("No hay ningún vehículo al alcance: acércate más".into()));
+            refuse("No hay ningún vehículo al alcance: acércate más", &mut notice);
         }
         return;
     };
@@ -142,14 +172,14 @@ pub fn enter_exit_vehicle(
     };
     let (v, stolen) = match offer {
         Offer::Refused(why) => {
-            notice.write(Notice(why.into()));
+            refuse(why, &mut notice);
             return;
         }
         Offer::Parked(e) => (e, false),
         Offer::Traffic(e, sim, id, spec) => {
             let Some(traffic) = traffic.as_deref_mut() else { return };
             if steal_car(&mut commands, traffic, e, sim, id, &vt, spec, STEAL_MAX_MS).is_none() {
-                notice.write(Notice("Va demasiado rápido para robarlo".into()));
+                refuse("Va demasiado rápido para robarlo", &mut notice);
                 return;
             }
             (e, true)

@@ -847,9 +847,7 @@ fn panic_tick(
             p.rest_s = 0.0;
             if crate::city::is_free(t.translation) {
                 // Distrito libre (sin red de aceras): recta alejándose.
-                let from = foot(&t);
-                let to = t.translation + away * 20.0;
-                p.route = vec![from, [to.x, from[1], to.z]];
+                p.route = crate::city::flight(foot(&t).into(), away, 20.0);
                 p.doors.clear();
                 p.parcels.clear();
                 p.next = 1;
@@ -948,7 +946,7 @@ fn walk(
     vehicles: Query<(&Transform, Option<&Collider>), (With<Vehicle>, Without<Pedestrian>, Without<RocketboxPed>, Without<Panic>)>,
 ) {
     let dt = time.delta_secs();
-    let hilly = crate::city::current().relief.is_some();
+    let hilly = !crate::city::current().is_flat();
     let capsules = collect_capsules(&ai_cars, &vehicles);
     for (e, mut p, mut t, panic) in &mut peds {
         // Nadie dentro de un coche, ni parado ni esperando ruta.

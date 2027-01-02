@@ -1,7 +1,7 @@
 //! La ciudad en marcha, para el resto del juego: en qué distrito cae cada punto, dónde están sus
 //! ficheros y cómo se cambia por otra (docs/CIUDADES.md). El formato es de `city_proto::city`.
 
-pub use gameplay::ground::{is_below, pushed, spot, ground, on_ground, up, tilt, parked, AXLE_M};
+pub use gameplay::ground::{is_below, pushed, flight, spot, ground, on_ground, up, tilt, parked, AXLE_M};
 pub use gameplay::ground::{zone, net};
 use bevy::asset::io::AssetSourceBuilder;
 use bevy::prelude::*;
@@ -12,10 +12,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use city_proto::city::{current, City, Point, Zone};
 
 /// Metros en el plano de `a` a `b`. De un paso inferior a la calle de encima, o de debajo de un puente a su
-/// tablero, no se llega andando en línea recta: cuenta como lejos.
+/// tablero, no se llega andando en línea recta: cuenta como lejos. De lo cubierto a su rampa, sí.
 pub fn apart(a: Vec3, b: Vec3) -> f32 {
     const LEVEL_M: f32 = 60.0;
-    a.xz().distance(b.xz()) + if is_below(a) == is_below(b) { 0.0 } else { LEVEL_M }
+    a.xz().distance(b.xz()) + if is_below(a) == is_below(b) || current().share_tunnel(a.to_array(), b.to_array()) { 0.0 } else { LEVEL_M }
 }
 
 /// Punto de un carril, a la altura de su calzada.
@@ -85,8 +85,9 @@ pub fn open() -> Vec<String> {
     let chosen = (!crate::modes::automatic() || std::env::var_os("OC_SAVES").is_some()).then(|| std::fs::read_to_string(choice_file()).ok()).flatten().map(|s| s.trim().to_owned());
     // Son nombres de carpeta y nada más.
     let wanted: Vec<String> = asked.into_iter().chain(chosen).filter(|id| !id.is_empty() && !id.starts_with('.') && !id.contains(['/', '\\'])).collect();
-    // El recorrido de medida entra en una casa del barrio en cuadrícula, que con el municipio no está.
-    let whole = !crate::bench::bench_enabled() && std::env::var_os("OC_SIN_MUNICIPIO").is_none();
+    // El recorrido de medida entra en una casa del barrio en cuadrícula, que con el municipio no está;
+    // y el bench de Rocketbox corre sin HUD ni tráfico, que el municipio espera.
+    let whole = !crate::bench::bench_enabled() && crate::rocketbox::bench_count().is_none() && std::env::var_os("OC_SIN_MUNICIPIO").is_none();
     city_proto::city::open(&wanted, whole)
 }
 

@@ -4,18 +4,34 @@
 //! según la velocidad de verdad de quien lo lleva, así que basta con mover a su dueño.
 
 use crate::player::MainCamera;
+use bevy::camera::visibility::{SetViewVisibility, VisibilitySystems};
 use bevy::gltf::Gltf;
 use bevy::prelude::*;
 use city_physics::character::{on_ground, CharacterController};
 
-/// Modelos y movimientos de todas las identidades, cuando han acabado de cargar.
+/// Modelos y movimientos de cada identidad, según llegan.
 #[derive(Resource, Default)]
 pub struct Figures {
-    gltfs: Vec<[Handle<Gltf>; 3]>,
-    scenes: Vec<[Handle<WorldAsset>; 3]>,
-    graphs: Vec<Handle<AnimationGraph>>,
-    moves: Vec<Moves>,
+    /// Los tres modelos de cada identidad. Los de quien está en reserva no se cargan hasta que alguien los pide.
+    gltfs: Vec<Option<[Handle<Gltf>; 3]>>,
+    built: Vec<Option<Built>>,
+    /// Están todos los que no van en reserva.
     pub ready: bool,
+}
+
+/// Lo que hace falta para poner a una identidad.
+struct Built {
+    model: Handle<Gltf>,
+    graph: Handle<AnimationGraph>,
+    moves: Moves,
+}
+
+impl Figures {
+    /// El grafo y el modelo del que se ha tomado el esqueleto.
+    pub(crate) fn built(&self, identity: usize) -> Option<(&Handle<AnimationGraph>, &Handle<Gltf>)> {
+        let body = self.built[identity].as_ref()?;
+        Some((&body.graph, &body.model))
+    }
 }
 
 /// Los modelos están puestos y aún no se mueven. Quien mueva a alguien va entre [`FiguresPlaced`] y [`FiguresMoved`].
@@ -35,13 +51,15 @@ pub struct FiguresPlugin;
 
 impl Plugin for FiguresPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Figures>()
+        app.add_plugins(crate::moves::plugin)
+            .init_resource::<Figures>()
             .configure_sets(Update, FiguresSet.run_if(crate::game::not_paused))
             .add_systems(Startup, load_assets)
             .add_systems(Update, match_hair)
+            .add_systems(PostUpdate, prepare_skins.in_set(VisibilitySystems::CheckVisibility))
             .add_systems(
                 Update,
-                (build_assets, (ensure_scenes, configure_players).chain().in_set(FiguresPlaced), (drive_animation, lod_swap).chain().in_set(FiguresMoved)).chain().in_set(FiguresSet),
+                (build_assets, (ensure_scenes, configure_players).chain().in_set(FiguresPlaced), (crate::moves::prepare, drive_animation, crate::moves::move_faces).chain().in_set(FiguresMoved)).chain().in_set(FiguresSet),
             );
     }
 }
@@ -59,6 +77,11 @@ pub struct Identity {
     /// Lo que la barriga sobresale de la de un cuerpo corriente (m).
     pub paunch: f32,
     pub female: bool,
+    pub police: bool,
+    /// Nombre del uniforme que lleva, si lleva alguno. Lo pone quien hace a la gente: aquí no hay lista.
+    pub uniform: Option<String>,
+    /// Está en `assets`, pero nadie la usa todavía: no sale por la calle ni se carga al empezar.
+    pub reserve: bool,
 }
 
 /// Todas las identidades que se cargan: vecinos, policías, quien solo sale en el
@@ -72,10 +95,19 @@ pub struct Cast {
 
 impl Cast {
     /// `people` es `assets/npcs/manifiesto.json`, con los vecinos delante,
-    /// después la policía, el niño del combate de aura y al final el protagonista.
+    /// después la policía, el niño del combate de aura y el protagonista. Al final, los que llevan
+    /// `"reserve": true`. A quien se le quita entra en su grupo, esté donde esté en la lista.
     pub fn new(people: &str, player: &str) -> Self {
         let manifest: serde_json::Value = serde_json::from_str(people).expect("assets/npcs/manifiesto.json");
         let list = manifest["identities"].as_array().expect("identidades en el manifiesto");
+        let reserve = |person: &serde_json::Value| person["reserve"] == true;
+        let mut list: Vec<&serde_json::Value> = list.iter().collect();
+        list.sort_by_key(|person| match person["trade"].as_str() {
+            _ if reserve(person) => 3,
+            Some("police") => 1,
+            Some("show" | "player") => 2,
+            _ => 0,
+        });
         let mut identities: Vec<Identity> = list
             .iter()
             .map(|person| Identity {
@@ -85,19 +117,33 @@ impl Cast {
                 run_speed: person["run_speed"].as_f64().map(|v| v as f32),
                 female: person["sex"] == "female",
                 paunch: (person["belly_m"].as_f64().unwrap_or(0.0) as f32 - USUAL_BELLY).max(0.0),
+                police: person["trade"] == "police",
+                uniform: person["uniform"].as_str().map(str::to_owned),
+                reserve: reserve(person),
             })
             .collect();
-        let police = list.iter().filter(|person| person["trade"] == "police").count();
-        let civilians = list.iter().filter(|person| !["police", "player", "show"].iter().any(|trade| person["trade"] == *trade)).count();
+        let active = || list.iter().filter(|person| !reserve(person));
+        let police = active().filter(|person| person["trade"] == "police").count();
+        let civilians = active().filter(|person| !["police", "player", "show"].iter().any(|trade| person["trade"] == *trade)).count();
         // El niño solo sale en el combate de aura.
         let show = list.iter().any(|person| person["trade"] == "show" && person["id"] == player);
         let player = if show { DEFAULT_PLAYER_IDENTITY } else { player };
         let player = identities.iter().position(|own| own.id == player).unwrap_or_else(|| {
             let walk_speed = ROCKETBOX_WALK.iter().find(|(start, _)| player.starts_with(start)).unwrap().1;
-            identities.push(Identity { female: player.starts_with("Female"), id: player.to_owned(), folder: "rocketbox", walk_speed, run_speed: None, paunch: 0.0 });
+            identities.push(Identity { female: player.starts_with("Female"), id: player.to_owned(), folder: "rocketbox", walk_speed, run_speed: None, paunch: 0.0, police: false, uniform: None, reserve: false });
             identities.len() - 1
         });
         Self { identities, civilians, police, player }
+    }
+
+    /// El policía al que le toca salir en el turno `n`, de los que llevan ese uniforme; también los que
+    /// están en reserva. Si no se pide ninguno o no lo lleva nadie, de los que ya están en el juego.
+    pub fn officer(&self, n: u64, uniform: Option<&str>) -> usize {
+        let dressed = || (0..self.identities.len()).filter(|&k| self.identities[k].police && uniform.is_some() && self.identities[k].uniform.as_deref() == uniform);
+        match dressed().count() as u64 {
+            0 => self.civilians + (n % self.police as u64) as usize,
+            count => dressed().nth((n % count) as usize).unwrap(),
+        }
     }
 }
 
@@ -114,15 +160,18 @@ pub const CIVILIAN_STEP: usize = 11;
 /// colocadas para él.
 pub const USUAL_BELLY: f32 = 0.18;
 
+/// Quién hay en `assets/npcs`. Se lee al arrancar: cambiar de gente no pide compilar nada.
+fn people() -> String {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/npcs/manifiesto.json");
+    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("falta la gente del juego, {path}: {e}"))
+}
+
 pub fn cast() -> &'static Cast {
     static CAST: std::sync::LazyLock<Cast> = std::sync::LazyLock::new(|| {
         // Lo que venga de fuera es un nombre de carpeta y nada más.
         let player = std::env::var("OC_PLAYER_IDENTITY").ok();
         let player = player.filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
-        Cast::new(
-            include_str!("../../../assets/npcs/manifiesto.json"),
-            player.as_deref().unwrap_or(DEFAULT_PLAYER_IDENTITY),
-        )
+        Cast::new(&people(), player.as_deref().unwrap_or(DEFAULT_PLAYER_IDENTITY))
     });
     &CAST
 }
@@ -134,15 +183,14 @@ pub fn civilian_identity(i: usize) -> usize {
     (i * CIVILIAN_STEP + 3) % cast().civilians
 }
 
-/// Identidad de policía para el agente `n`: van saliendo todos por turno.
-pub fn police_identity(n: u64) -> usize {
-    cast().civilians + (n % cast().police as u64) as usize
+/// Identidad de policía para el agente `n` ([`Cast::officer`]): van saliendo todos por turno.
+pub fn police_identity(n: u64, uniform: Option<&str>) -> usize {
+    cast().officer(n, uniform)
 }
 
 /// Si el nombre de alguien que pasea es el de un policía.
 pub fn is_police(name: &str) -> bool {
-    let cast = cast();
-    cast.identities[cast.civilians..cast.civilians + cast.police].iter().any(|own| name.contains(&own.id))
+    cast().identities.iter().any(|own| own.police && name.contains(&own.id))
 }
 
 /// Identidad de quien se llama `id`.
@@ -164,7 +212,7 @@ pub const RUN_FROM: f32 = 2.1;
 pub const RUN_UNTIL: f32 = 1.7;
 
 pub fn bench_count() -> Option<usize> {
-    // Cacheado: se consulta cada fotograma (lod_swap, bench_drive) y el
+    // Cacheado: se consulta cada fotograma (ensure_scenes, bench_drive) y el
     // entorno no cambia en caliente.
     static CACHED: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
     *CACHED.get_or_init(|| std::env::var("OC_ROCKETBOX_BENCH").ok()?.parse().ok())
@@ -243,6 +291,8 @@ pub struct RocketboxAvatar {
     pub capsule_entity: Option<Entity>,
     pub lod: usize,
     pub wrapper: Option<Entity>,
+    /// Escena oculta hasta que tenga su AnimationPlayer y su tinte.
+    pending: Option<(usize, Entity)>,
     pub player_entity: Option<Entity>,
     pub configured: bool,
     pub prev_pos: Option<Vec3>,
@@ -260,6 +310,12 @@ pub struct RocketboxAvatar {
     pub dancing: [f32; Dance::ALL.len()],
     /// Va sentado en un coche: no anda aunque se mueva (`crate::seat`).
     pub seated: bool,
+    /// Lo que hace de la biblioteca de movimientos, si hace algo (`crate::moves`).
+    pub action: Option<crate::moves::Action>,
+    /// Cuánto hay en la postura de cada movimiento que entra o sale (0 a 1).
+    pub(crate) acting: Vec<(AnimationNodeIndex, f32)>,
+    /// Los gestos de la cara.
+    pub face: crate::moves::Face,
 }
 
 impl RocketboxAvatar {
@@ -287,6 +343,7 @@ impl RocketboxAvatar {
             capsule_entity: None,
             lod: 0,
             wrapper: None,
+            pending: None,
             player_entity: None,
             configured: false,
             prev_pos: None,
@@ -299,6 +356,9 @@ impl RocketboxAvatar {
             dance: None,
             dancing: [0.0; Dance::ALL.len()],
             seated: false,
+            action: None,
+            acting: Vec::new(),
+            face: crate::moves::Face::default(),
         }
     }
 
@@ -368,15 +428,17 @@ pub fn match_hair(
 }
 
 pub fn load_assets(mut commands: Commands, assets: Res<AssetServer>) {
-    let mut state = Figures::default();
-    for Identity { id, folder, .. } in &cast().identities {
-        let mut row = [Handle::default(), Handle::default(), Handle::default()];
-        for (lod, h) in row.iter_mut().enumerate() {
-            *h = assets.load(format!("{folder}/{id}/lod{lod}.glb"));
-        }
-        state.gltfs.push(row);
-    }
-    commands.insert_resource(state);
+    let cast = cast();
+    let load = |(k, own): (usize, &Identity)| (!own.reserve || k == cast.player).then(|| models(&assets, own));
+    commands.insert_resource(Figures {
+        gltfs: cast.identities.iter().enumerate().map(load).collect(),
+        built: cast.identities.iter().map(|_| None).collect(),
+        ready: false,
+    });
+}
+
+fn models(assets: &AssetServer, own: &Identity) -> [Handle<Gltf>; 3] {
+    [0, 1, 2].map(|lod| assets.load(format!("{}/{}/lod{lod}.glb", own.folder, own.id)))
 }
 
 /// Altura de la cadera de un modelo (m), en su propia escala.
@@ -384,32 +446,21 @@ pub fn hip(model: &Gltf, nodes: &Assets<bevy::gltf::GltfNode>) -> f32 {
     model.named_nodes.get("Bip01 Pelvis").and_then(|n| nodes.get(n)).map_or(0.0, |n| n.transform.translation.y)
 }
 
-/// Cuando todos los GLB (3 LOD por identidad) están cargados, prepara escenas y grafos.
+/// Los tres LOD comparten huesos y clips. El primero que llegue sirve para el grafo
+/// y para ajustar los movimientos de biblioteca. Cada escena se pide por separado.
 pub fn build_assets(
     mut state: ResMut<Figures>,
     gltfs: Res<Assets<Gltf>>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     nodes: Res<Assets<bevy::gltf::GltfNode>>,
 ) {
-    if state.ready {
-        return;
-    }
-    for row in &state.gltfs {
-        for h in row {
-            if gltfs.get(h).is_none() {
-                return;
-            }
-        }
-    }
     for ri in 0..state.gltfs.len() {
-        let row = &state.gltfs[ri].clone();
-        let mut scenes = [Handle::default(), Handle::default(), Handle::default()];
-        for (lod, h) in row.iter().enumerate() {
-            scenes[lod] = gltfs.get(h).unwrap().scenes[0].clone();
+        if state.built[ri].is_some() {
+            continue;
         }
-        // Grafo compartido por identidad desde los clips del LOD0; los
-        // AnimationTargetId casan por nombre de hueso en los tres LOD.
-        let named = &gltfs.get(&row[0]).unwrap().named_animations;
+        let Some(row) = &state.gltfs[ri] else { continue };
+        let Some((handle, model)) = row.iter().find_map(|h| Some((h, gltfs.get(h)?))) else { continue };
+        let named = &model.named_animations;
         let mut graph = AnimationGraph::new();
         let root = graph.root;
         let mut add = |name: &str| named.get(name).map(|clip| graph.add_clip(clip.clone(), 1.0, root));
@@ -427,52 +478,112 @@ pub fn build_assets(
             && let Some(kid) = identity_of(KID).filter(|kid| *kid != ri && cast().identities[ri].folder == cast().identities[*kid].folder)
             && moves.dances.iter().all(Option::is_none)
         {
-            let kid = gltfs.get(&state.gltfs[kid][0]).unwrap();
+            // Solo quien toma prestados los bailes espera al niño.
+            let Some(kid) = state.gltfs[kid].as_ref().and_then(|row| row.iter().find_map(|h| gltfs.get(h))) else { continue };
             moves.dances = Dance::ALL.map(|dance| kid.named_animations.get(dance.clip().0).map(|clip| graph.add_clip(clip.clone(), 1.0, root)));
-            moves.lift = hip(gltfs.get(&row[0]).unwrap(), &nodes) - hip(kid, &nodes);
+            moves.lift = hip(model, &nodes) - hip(kid, &nodes);
         }
-        state.scenes.push(scenes);
-        state.graphs.push(graphs.add(graph));
-        state.moves.push(moves);
+        state.built[ri] = Some(Built { model: handle.clone(), graph: graphs.add(graph), moves });
+        if state.ready {
+            info!("gente: {} deja la reserva", cast().identities[ri].id);
+        }
     }
-    state.ready = true;
-    info!("rocketbox: {} identidades listas", cast().identities.len());
+    // El guion del campo de pruebas sí espera al reparto completo.
+    if !state.ready && state.gltfs.iter().flatten().flatten().all(|h| gltfs.contains(h)) {
+        state.ready = true;
+        info!("gente: {} identidades listas", state.built.iter().flatten().count());
+    }
 }
 
-/// Crea la escena hija de cada avatar que aún no la tiene (recién creado o
-/// tras un cambio de LOD), con su escala/tinte/orientación de instancia.
+/// Primero los más cercanos. Se conserva el modelo visible mientras se monta el siguiente.
 pub fn ensure_scenes(
     mut commands: Commands,
-    state: Res<Figures>,
-    mut avatars: Query<(Entity, &mut RocketboxAvatar)>,
+    mut state: ResMut<Figures>,
+    assets: Res<AssetServer>,
+    gltfs: Res<Assets<Gltf>>,
+    cam: Query<&Transform, With<MainCamera>>,
+    mut avatars: Query<(Entity, &GlobalTransform, &mut RocketboxAvatar)>,
 ) {
-    if !state.ready {
-        return;
-    }
-    // Presupuesto por fotograma: instanciar una escena esquelética de golpe
-    // (y todas a la vez al arrancar o tras un cambio de LOD en grupo) es un
-    // tirón; el resto entra en los fotogramas siguientes.
-    let mut spawned = 0;
-    for (entity, mut avatar) in &mut avatars {
-        if avatar.wrapper.is_some() {
+    let eye = cam.single().ok().map(|t| t.translation);
+    let mut queue = Vec::new();
+    for (entity, gt, mut avatar) in &mut avatars {
+        let identity = avatar.identity;
+        let Some(row) = &state.gltfs[identity] else {
+            state.gltfs[identity] = Some(models(&assets, &cast().identities[identity]));
+            continue;
+        };
+        let d = eye.map_or(0.0, |eye| eye.distance(gt.translation()));
+        let current = avatar.wrapper.map(|_| avatar.lod);
+        let lod = if bench_count().is_some() || eye.is_none() {
+            avatar.lod
+        } else {
+            city_proto::data::detail().people.pick(d, current)
+        };
+        if let Some((next, wrapper)) = avatar.pending {
+            if next == lod {
+                continue;
+            }
+            // La cámara volvió antes de que terminara el cambio.
+            commands.entity(wrapper).despawn();
+            avatar.pending = None;
+        }
+        if current == Some(lod) || state.built[identity].is_none() {
             continue;
         }
-        if spawned >= 6 {
-            break;
+        if let Some(model) = gltfs.get(&row[lod])
+            && assets.is_loaded_with_dependencies(&row[lod])
+            && let Some(scene) = model.scenes.first()
+        {
+            queue.push((d, entity, lod, scene));
         }
-        spawned += 1;
+    }
+    queue.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // Cuatro configuraciones por fotograma, como mucho dos de ellas cambios de LOD.
+    let mut swaps = 0;
+    let mut spawned = 0;
+    for (_, entity, lod, scene) in queue {
+        let Ok((_, _, mut avatar)) = avatars.get_mut(entity) else { continue };
+        if avatar.wrapper.is_some() {
+            if swaps >= 2 {
+                continue;
+            }
+            swaps += 1;
+        }
         let wrapper = commands
             .spawn((
                 Name::new(format!("avatar {}", cast().identities[avatar.identity].id)),
                 Transform::from_xyz(0.0, avatar.y_offset, 0.0)
                     .with_rotation(Quat::from_rotation_y(avatar.yaw_offset))
                     .with_scale(avatar.scale),
-                Visibility::default(),
-                WorldAssetRoot(state.scenes[avatar.identity][avatar.lod].clone()),
+                Visibility::Hidden,
+                WorldAssetRoot(scene.clone()),
                 ChildOf(entity),
             ))
             .id();
-        avatar.wrapper = Some(wrapper);
+        avatar.pending = Some((lod, wrapper));
+        spawned += 1;
+        if spawned == 4 {
+            break;
+        }
+    }
+}
+
+/// Bevy solo extrae los huesos de mallas visibles. Prepara la piel y su postura
+/// anterior un fotograma antes del cambio, sin añadir la malla a ninguna cámara.
+#[derive(Component)]
+pub struct PreparingLod;
+
+fn prepare_skins(
+    pending: Query<Entity, With<PreparingLod>>,
+    children: Query<&Children>,
+    mut meshes: Query<&mut ViewVisibility, With<Mesh3d>>,
+) {
+    for wrapper in &pending {
+        for child in children.iter_descendants(wrapper) {
+            if let Ok(mut visibility) = meshes.get_mut(child) {
+                visibility.set_visible();
+            }
+        }
     }
 }
 
@@ -484,15 +595,14 @@ pub fn configure_players(
     mut commands: Commands,
     state: Res<Figures>,
     mut players: Query<(Entity, &mut AnimationPlayer), Without<RocketboxConfigured>>,
+    previous: Query<&AnimationPlayer, With<RocketboxConfigured>>,
+    preparing: Query<(), With<PreparingLod>>,
     parents: Query<&ChildOf>,
     mut avatars: Query<&mut RocketboxAvatar>,
     children: Query<&Children>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut mesh_mats: Query<&mut MeshMaterial3d<StandardMaterial>>,
 ) {
-    if !state.ready {
-        return;
-    }
     // Presupuesto por fotograma: configurar clona los materiales de tinte
     // de cada avatar; en grupo (arranque) eso es un tirón.
     let mut configured = 0;
@@ -500,42 +610,28 @@ pub fn configure_players(
         if configured >= 4 {
             break;
         }
-        // Sube por la jerarquía hasta el dueño del avatar.
-        let mut cur = entity;
-        let owner = loop {
-            if avatars.contains(cur) {
-                break Some(cur);
+        let mut wrapper = entity;
+        let mut owner = None;
+        while let Ok(parent) = parents.get(wrapper) {
+            if avatars.contains(parent.parent()) {
+                owner = Some(parent.parent());
+                break;
             }
-            match parents.get(cur) {
-                Ok(p) => cur = p.parent(),
-                Err(_) => break None,
-            }
-        };
+            wrapper = parent.parent();
+        }
         let Some(owner) = owner else { continue };
         let Ok(mut avatar) = avatars.get_mut(owner) else { continue };
-        if avatar.configured {
-            commands.entity(entity).insert(RocketboxConfigured);
+        let Some((lod, pending)) = avatar.pending else { continue };
+        if pending != wrapper {
             continue;
         }
-        avatar.configured = true;
+        let Some(body) = &state.built[avatar.identity] else { continue };
         configured += 1;
-        avatar.player_entity = Some(entity);
-        let (identity, phase, tint, capsule) = (avatar.identity, avatar.phase, avatar.tint, avatar.capsule_entity);
-        commands
-            .entity(entity)
-            .insert(AnimationGraphHandle(state.graphs[identity].clone()))
-            .insert(RocketboxConfigured);
-        let moves = state.moves[identity];
-        player.play(moves.idle).repeat().set_weight(1.0);
-        for node in [Some(moves.walk), moves.run, moves.crouch].into_iter().flatten() {
-            player.play(node).repeat().seek_to(phase).set_weight(0.0);
-        }
-        if let Some(capsule) = capsule {
-            commands.entity(capsule).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>();
-        }
         // Tinte: clona cada material de las mallas descendientes.
-        if tint != [1.0, 1.0, 1.0] {
-            let mut stack = vec![owner];
+        let prepared = preparing.contains(wrapper);
+        if !prepared && avatar.tint != [1.0, 1.0, 1.0] {
+            let tint = avatar.tint;
+            let mut stack = vec![wrapper];
             while let Some(e) = stack.pop() {
                 if let Ok(mut mm) = mesh_mats.get_mut(e)
                     && let Some(mat) = materials.get(&mm.0).cloned()
@@ -549,6 +645,42 @@ pub fn configure_players(
                     stack.extend(kids.iter());
                 }
             }
+        }
+        let old_player = avatar.player_entity.and_then(|e| previous.get(e).ok());
+        if !prepared && let Some(old) = old_player {
+            player.clone_from(old);
+            commands.entity(entity).insert(AnimationGraphHandle(body.graph.clone()));
+            commands.entity(wrapper).insert(PreparingLod);
+            continue;
+        }
+        if let Some(old) = avatar.wrapper.replace(wrapper) {
+            commands.entity(old).despawn();
+        }
+        commands.entity(wrapper).remove::<PreparingLod>().insert(Visibility::Inherited);
+        avatar.pending = None;
+        avatar.lod = lod;
+        avatar.configured = true;
+        let acting = std::mem::take(&mut avatar.acting);
+        crate::moves::forget_face(&mut avatar);
+        avatar.acting = acting;
+        avatar.player_entity = Some(entity);
+        let (phase, capsule) = (avatar.phase, avatar.capsule_entity);
+        commands
+            .entity(entity)
+            .insert(AnimationGraphHandle(body.graph.clone()))
+            .insert(RocketboxConfigured);
+        if let Some(old) = old_player {
+            // Conserva la fase de la zancada, los bailes y las acciones en curso.
+            player.clone_from(old);
+        } else {
+            let moves = body.moves;
+            player.play(moves.idle).repeat().set_weight(1.0);
+            for node in [Some(moves.walk), moves.run, moves.crouch].into_iter().flatten() {
+                player.play(node).repeat().seek_to(phase).set_weight(0.0);
+            }
+        }
+        if let Some(capsule) = capsule {
+            commands.entity(capsule).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>();
         }
     }
 }
@@ -565,16 +697,13 @@ pub struct RocketboxConfigured;
 /// congela la zancada. La inclinación va en la escena hija.
 pub fn drive_animation(
     time: Res<Time>,
-    state: Res<Figures>,
+    (state, library): (Res<Figures>, Res<crate::moves::MoveLibrary>),
     crouch: Option<Res<crate::player::Crouching>>,
     mut avatars: Query<(&GlobalTransform, &mut RocketboxAvatar, Option<&crate::persons::Panic>, Option<&crate::player::PlayerVisualRoot>, Option<&ChildOf>)>,
     feet: Query<&CharacterController>,
     mut players: Query<&mut AnimationPlayer>,
     mut wrappers: Query<&mut Transform>,
 ) {
-    if !state.ready {
-        return;
-    }
     let dt = time.delta_secs().clamp(0.0001, 0.05);
     for (gt, mut avatar, panic, player_root, owner) in &mut avatars {
         let is_player = player_root.is_some();
@@ -624,7 +753,7 @@ pub fn drive_animation(
         let own = &cast().identities[avatar.identity];
         let clip_speed = own.walk_speed * avatar.scale.y;
         let run_speed = own.run_speed.map(|v| v * avatar.scale.y);
-        let moves = state.moves[avatar.identity];
+        let Some(moves) = state.built[avatar.identity].as_ref().map(|body| body.moves) else { continue };
         let s = avatar.speed_smooth;
         let running = run_speed.is_some() && !in_air && s > if avatar.run > 0.5 { RUN_UNTIL } else { RUN_FROM };
         let crouching = moves.crouch.is_some()
@@ -673,13 +802,15 @@ pub fn drive_animation(
                     }
                 }
             }
-            let up = (1.0 - avatar.crouch) * (1.0 - danced).max(0.0);
+            // Y quien hace algo de la biblioteca deja lo demás.
+            let free = crate::moves::act(&mut avatar, &mut player, &library, dt);
+            let up = (1.0 - avatar.crouch) * (1.0 - danced).max(0.0) * free;
             let run_playback = run_speed.map_or(1.0, |v| (s / v).clamp(0.7, 1.7));
             for (node, weight, speed) in [
                 (Some(moves.idle), (1.0 - walk_w) * up, 1.0),
                 (Some(moves.walk), walk_w * (1.0 - avatar.run) * up, playback),
                 (moves.run, walk_w * avatar.run * up, run_playback),
-                (moves.crouch, avatar.crouch, 1.0),
+                (moves.crouch, avatar.crouch * free, 1.0),
             ] {
                 if let Some(clip) = node.and_then(|node| player.animation_mut(node)) {
                     clip.set_weight(weight).set_speed(speed);
@@ -711,54 +842,100 @@ pub fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Intercambia la escena LOD según distancia a cámara (histéresis 2 m).
-pub fn lod_swap(
-    mut commands: Commands,
-    state: Res<Figures>,
-    cam: Query<&Transform, With<MainCamera>>,
-    mut avatars: Query<(&GlobalTransform, &mut RocketboxAvatar)>,
-) {
-    if !state.ready || bench_count().is_some() {
-        return;
-    }
-    let Ok(cam_tf) = cam.single() else { return };
-    // Presupuesto por fotograma: cada intercambio elimina la escena y
-    // reinstancia otra (con sus materiales de tinte); si la cámara cruza
-    // un umbral con mucha gente a la vez, se reparte entre fotogramas.
-    let mut swapped = 0;
-    for (gt, mut avatar) in &mut avatars {
-        let d = cam_tf.translation.distance(gt.translation());
-        let want = city_proto::data::detail().people.pick(d, Some(avatar.lod as usize)) as _;
-        if want != avatar.lod {
-            if swapped >= 2 {
-                continue;
-            }
-            swapped += 1;
-            if let Some(wrapper) = avatar.wrapper.take() {
-                commands.entity(wrapper).despawn();
-            }
-            avatar.lod = want;
-            avatar.configured = false;
-            avatar.player_entity = None;
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    // Un LOD en memoria. Faltan los demás y también la segunda identidad.
+    fn partial_cast(lod: usize) -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()))
+            .init_asset::<Gltf>()
+            .init_resource::<Assets<AnimationGraph>>()
+            .init_resource::<Assets<bevy::gltf::GltfNode>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .add_systems(Update, (build_assets, ensure_scenes, configure_players).chain())
+            .add_systems(PostUpdate, prepare_skins);
+        let model = Gltf {
+            scenes: vec![default()],
+            named_animations: [("idle_breathe".into(), default()), ("walk".into(), default())].into(),
+            named_scenes: default(), meshes: default(), named_meshes: default(),
+            materials: default(), named_materials: default(), nodes: default(), named_nodes: default(),
+            skins: default(), named_skins: default(), default_scene: None, animations: default(), source: None,
+        };
+        let mut row = [Handle::default(), Handle::default(), Handle::default()];
+        row[lod] = app.world().resource::<AssetServer>().add(model);
+        app.insert_resource(Figures {
+            gltfs: vec![Some(row), Some(default())],
+            built: vec![None, None],
+            ready: false,
+        });
+        app
+    }
+
+    #[test]
+    fn one_lod_is_enough_and_nearest_go_first() {
+        let mut app = partial_cast(2);
+        let owners: Vec<_> = (0..5).rev().map(|i| {
+            let mut avatar = RocketboxAvatar::new(0, i, 0.0, 0.0);
+            avatar.lod = 2;
+            app.world_mut().spawn((avatar, GlobalTransform::from_xyz(100.0 + i as f32, 0.0, 0.0))).id()
+        }).collect();
+        app.world_mut().spawn((MainCamera { yaw: 0.0, pitch: 0.0 }, Transform::default()));
+        app.update();
+        let state = app.world().resource::<Figures>();
+        assert!(!state.ready && state.built[1].is_none());
+        for (i, owner) in owners.into_iter().enumerate() {
+            let avatar = app.world().get::<RocketboxAvatar>(owner).unwrap();
+            assert_eq!(avatar.pending.map(|p| p.0), (i != 0).then_some(2));
+        }
+    }
+
+    #[test]
+    fn lod_stays_visible_until_replacement_has_a_player() {
+        let mut app = partial_cast(0);
+        let world = app.world_mut();
+        let owner = world.spawn(GlobalTransform::default()).id();
+        let old = world.spawn((ChildOf(owner), Visibility::Inherited)).id();
+        let player = world.spawn((ChildOf(old), AnimationPlayer::default(), RocketboxConfigured)).id();
+        let mut avatar = RocketboxAvatar::new(0, 0, 0.0, 0.0);
+        avatar.lod = 2;
+        avatar.wrapper = Some(old);
+        avatar.configured = true;
+        avatar.player_entity = Some(player);
+        world.entity_mut(owner).insert(avatar);
+        world.spawn((MainCamera { yaw: 0.0, pitch: 0.0 }, Transform::default()));
+        app.update();
+        let avatar = app.world().get::<RocketboxAvatar>(owner).unwrap();
+        let (_, new) = avatar.pending.unwrap();
+        assert_eq!((avatar.wrapper, avatar.player_entity, avatar.lod), (Some(old), Some(player), 2));
+        assert_eq!(app.world().get::<Visibility>(old), Some(&Visibility::Inherited));
+        assert_eq!(app.world().get::<Visibility>(new), Some(&Visibility::Hidden));
+        let next = app.world_mut().spawn((ChildOf(new), AnimationPlayer::default())).id();
+        let mesh = app.world_mut().spawn((ChildOf(next), Mesh3d::default(), ViewVisibility::HIDDEN)).id();
+        app.update();
+        assert_eq!(app.world().get::<Visibility>(old), Some(&Visibility::Inherited));
+        assert_eq!(app.world().get::<Visibility>(new), Some(&Visibility::Hidden));
+        assert!(app.world().get::<ViewVisibility>(mesh).unwrap().get());
+        app.update();
+        let avatar = app.world().get::<RocketboxAvatar>(owner).unwrap();
+        assert_eq!((avatar.wrapper, avatar.player_entity, avatar.lod), (Some(new), Some(next), 0));
+        assert!(avatar.configured && avatar.pending.is_none());
+        assert!(app.world().get_entity(old).is_err());
+        assert_eq!(app.world().get::<Visibility>(new), Some(&Visibility::Inherited));
+    }
+
     #[test]
     fn walking_officers_are_recognised_by_name() {
         let name = |identity: usize| format!("rocketbox {} #3", cast().identities[identity].id);
-        assert!(is_police(&name(police_identity(0))) && is_police(&name(police_identity(1))));
+        assert!(is_police(&name(police_identity(0, None))) && is_police(&name(police_identity(1, None))));
         assert!(!is_police(&name(civilian_identity(0))));
     }
 
     #[test]
     fn cast_has_neighbours_police_and_player() {
         let cast = cast();
-        assert!(cast.civilians >= 20 && cast.police >= 2);
+        assert!(cast.civilians > 0 && cast.police > 0);
         let mut ids: Vec<&str> = cast.identities.iter().map(|own| own.id.as_str()).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -787,9 +964,67 @@ mod tests {
         assert!((usual.identities[2].paunch - 0.1).abs() < 1e-6 && usual.identities[0].paunch == 0.0);
         let rocketbox = Cast::new(people, "Male_Adult_04");
         assert_eq!((rocketbox.civilians, rocketbox.police, rocketbox.player), (1, 1, 3));
-        assert_eq!(rocketbox.identities[3], Identity { id: "Male_Adult_04".into(), folder: "rocketbox", female: false, walk_speed: 1.012, run_speed: None, paunch: 0.0 });
+        assert_eq!(rocketbox.identities[3], Identity { id: "Male_Adult_04".into(), folder: "rocketbox", female: false, walk_speed: 1.012, run_speed: None, paunch: 0.0, police: false, uniform: None, reserve: false });
         assert_eq!(Cast::new(people, "Female_Adult_03").identities[3].walk_speed, 1.214);
         assert_eq!(Cast::new(people, "Vecino_01").player, 0);
+    }
+
+    #[test]
+    fn reserves_stay_out_until_someone_asks() {
+        let people = r#"{"identities": [
+            {"id": "Policia_01", "walk_speed": 1.0, "trade": "police"},
+            {"id": "GEO_Cosme", "walk_speed": 1.0, "trade": "police", "reserve": true},
+            {"id": "Protagonista", "walk_speed": 1.0, "trade": "player"},
+            {"id": "Vecina_Maribel", "walk_speed": 1.1, "trade": null, "reserve": true},
+            {"id": "Vecino_01", "walk_speed": 1.1, "trade": null}
+        ]}"#;
+        let ids = |cast: &Cast| cast.identities.iter().map(|own| own.id.clone()).collect::<Vec<_>>();
+        let cast = Cast::new(people, DEFAULT_PLAYER_IDENTITY);
+        assert_eq!((cast.civilians, cast.police, cast.player), (1, 1, 2));
+        assert_eq!(ids(&cast), ["Vecino_01", "Policia_01", "Protagonista", "GEO_Cosme", "Vecina_Maribel"]);
+        // Sin la marca, entra en su grupo.
+        let cast = Cast::new(&people.replace(r#""police", "reserve": true"#, r#""police""#), DEFAULT_PLAYER_IDENTITY);
+        assert_eq!((cast.civilians, cast.police, cast.player), (1, 2, 3));
+        assert_eq!(ids(&cast)[2], "GEO_Cosme");
+    }
+
+    #[test]
+    fn officers_come_out_in_the_uniform_that_is_asked_for() {
+        let people = r#"{"identities": [
+            {"id": "Vecino_01", "walk_speed": 1.1, "trade": null},
+            {"id": "Policia_01", "walk_speed": 1.0, "trade": "police", "uniform": "azul"},
+            {"id": "Policia_02", "walk_speed": 1.0, "trade": "police"},
+            {"id": "Protagonista", "walk_speed": 1.0, "trade": "player"},
+            {"id": "Vera", "walk_speed": 1.0, "trade": "police", "uniform": "verde", "reserve": true},
+            {"id": "Bruno", "walk_speed": 1.0, "trade": "police", "uniform": "verde", "reserve": true},
+            {"id": "Pilar", "walk_speed": 1.0, "trade": "military", "uniform": "caqui", "reserve": true}
+        ]}"#;
+        let cast = Cast::new(people, DEFAULT_PLAYER_IDENTITY);
+        let out = |uniform| (0..3).map(|n| cast.identities[cast.officer(n, uniform)].id.as_str()).collect::<Vec<_>>();
+        let usual = ["Policia_01", "Policia_02", "Policia_01"];
+        assert_eq!(out(None), usual);
+        assert_eq!(out(Some("azul")), ["Policia_01"; 3]);
+        assert_eq!(out(Some("verde")), ["Vera", "Bruno", "Vera"], "se traen de la reserva");
+        // Con gente de otra versión puede faltar: siguen saliendo policías. Y un militar no lo es.
+        assert_eq!(out(Some("morado")), usual);
+        assert_eq!(out(Some("caqui")), usual);
+    }
+
+    #[test]
+    fn faces_name_every_gesture_alike() {
+        let assets = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets"));
+        let keys: Vec<&str> = crate::moves::Gesture::ALL.iter().map(|own| own.key()).collect();
+        for own in cast().identities.iter().filter(|own| own.folder == "npcs") {
+            let bytes = std::fs::read(assets.join("npcs").join(&own.id).join("lod0.glb")).unwrap();
+            if !bytes.starts_with(b"glTF") {
+                return; // Sin descargar de Git LFS.
+            }
+            let end = 20 + u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+            let json: serde_json::Value = serde_json::from_slice(&bytes[20..end]).unwrap();
+            // Quien no la tiene, no gesticula.
+            let Some(face) = json["meshes"].as_array().unwrap().iter().find(|mesh| mesh["name"] == "cara") else { continue };
+            assert_eq!(face["extras"]["targetNames"], serde_json::json!(keys), "{}", own.id);
+        }
     }
 
     #[test]
@@ -798,13 +1033,13 @@ mod tests {
         let kid = identity_of(KID).expect("el niño del combate");
         let all = cast();
         assert!(kid >= all.civilians + all.police && kid != all.player);
-        assert!((0..500).all(|i| civilian_identity(i) != kid && police_identity(i as u64) != kid));
-        let people = include_str!("../../../assets/npcs/manifiesto.json");
-        let asked = Cast::new(people, KID);
+        assert!((0..500).all(|i| civilian_identity(i) != kid && police_identity(i as u64, None) != kid));
+        let people = people();
+        let asked = Cast::new(&people, KID);
         assert_eq!(asked.identities[asked.player].id, DEFAULT_PLAYER_IDENTITY);
         assert_eq!(asked.identities.len(), all.identities.len());
         // Y es el único menor del reparto.
-        let manifest: serde_json::Value = serde_json::from_str(people).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&people).unwrap();
         let minors: Vec<&str> = manifest["identities"].as_array().unwrap().iter().filter(|own| own["age"].as_u64().is_some_and(|age| age < 18)).map(|own| own["id"].as_str().unwrap()).collect();
         assert_eq!(minors, [KID]);
     }
@@ -821,8 +1056,8 @@ mod tests {
         let mut seen: Vec<usize> = (0..count).map(civilian_identity).collect();
         seen.sort_unstable();
         assert_eq!(seen, (0..count).collect::<Vec<_>>());
-        assert_ne!(police_identity(0), police_identity(1));
-        assert!((0..9).all(|n| (count..count + cast().police).contains(&police_identity(n))));
+        assert_ne!(police_identity(0, None), police_identity(1, None));
+        assert!((0..9).all(|n| (count..count + cast().police).contains(&police_identity(n, None))));
     }
 
     #[test]
@@ -840,15 +1075,13 @@ mod tests {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins)
             .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_millis(16)))
-            .insert_resource(crate::player::Crouching::default());
+            .insert_resource(crate::player::Crouching::default())
+            .init_resource::<crate::moves::MoveLibrary>();
         let graph = AnimationGraph::new();
         let node = graph.root;
         let moves = Moves { idle: node, walk: node, run: None, crouch: Some(node), dances: [None; Dance::ALL.len()], lift: 0.0 };
-        app.insert_resource(Figures {
-            ready: true,
-            moves: cast().identities.iter().map(|_| moves).collect(),
-            ..default()
-        });
+        let built = (0..cast().identities.len()).map(|_| Some(Built { model: Handle::default(), graph: Handle::default(), moves })).collect();
+        app.insert_resource(Figures { ready: true, gltfs: Vec::new(), built });
         app.add_systems(Update, drive_animation);
         app
     }

@@ -28,6 +28,7 @@ pub mod game;
 pub mod ground;
 pub mod mando;
 pub mod health;
+pub mod moves;
 pub mod people;
 pub mod persons;
 pub mod player;

@@ -567,7 +567,7 @@ pub fn drive_animation(
     time: Res<Time>,
     state: Res<Figures>,
     crouch: Option<Res<crate::player::Crouching>>,
-    mut avatars: Query<(&GlobalTransform, &mut RocketboxAvatar, Option<&crate::persons::Panic>, Option<&ChildOf>)>,
+    mut avatars: Query<(&GlobalTransform, &mut RocketboxAvatar, Option<&crate::persons::Panic>, Option<&crate::player::PlayerVisualRoot>, Option<&ChildOf>)>,
     feet: Query<&CharacterController>,
     mut players: Query<&mut AnimationPlayer>,
     mut wrappers: Query<&mut Transform>,
@@ -576,7 +576,8 @@ pub fn drive_animation(
         return;
     }
     let dt = time.delta_secs().clamp(0.0001, 0.05);
-    for (gt, mut avatar, panic, owner) in &mut avatars {
+    for (gt, mut avatar, panic, player_root, owner) in &mut avatars {
+        let is_player = player_root.is_some();
         // La altura, contada desde el suelo de la calle: subir una cuesta no es saltar.
         let pos = gt.translation() - Vec3::Y * crate::ground::ground(gt.translation());
         let (mut speed, mut vy) = (0.0, 0.0);
@@ -628,7 +629,7 @@ pub fn drive_animation(
         let running = run_speed.is_some() && !in_air && s > if avatar.run > 0.5 { RUN_UNTIL } else { RUN_FROM };
         let crouching = moves.crouch.is_some()
             && (panic.is_some_and(|panic| panic.crouching())
-                || (avatar.player_entity.is_some() && crouch.as_ref().is_some_and(|c| c.on)));
+                || (is_player && crouch.as_ref().is_some_and(|c| c.on)));
         let soon = 1.0 - (-dt * 9.0).exp();
         avatar.run += (f32::from(running) - avatar.run) * soon;
         avatar.crouch += (f32::from(crouching) - avatar.crouch) * soon;
@@ -688,7 +689,7 @@ pub fn drive_animation(
         // Inclinación hacia delante en el aire y al correr sin clip propio.
         let hurry = if run_speed.is_some() { 0.0 } else { ((s - 1.6) / 3.4).clamp(0.0, 1.0) };
         let lean = hurry * 0.18 + avatar.air * 0.12;
-        let squash = if moves.crouch.is_some() && panic.is_some() && avatar.player_entity.is_none() {
+        let squash = if moves.crouch.is_some() && panic.is_some() && !is_player {
             gt.scale().y.clamp(0.4, 1.0)
         } else {
             1.0
@@ -833,5 +834,65 @@ mod tests {
             assert!((0.92..=1.08).contains(&pace));
             assert_eq!(variation(i), (scale, tint, pace));
         }
+    }
+
+    fn animation_app() -> App {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::from_millis(16)))
+            .insert_resource(crate::player::Crouching::default());
+        let graph = AnimationGraph::new();
+        let node = graph.root;
+        let moves = Moves { idle: node, walk: node, run: None, crouch: Some(node), dances: [None; Dance::ALL.len()], lift: 0.0 };
+        app.insert_resource(Figures {
+            ready: true,
+            moves: cast().identities.iter().map(|_| moves).collect(),
+            ..default()
+        });
+        app.add_systems(Update, drive_animation);
+        app
+    }
+
+    fn configured_avatar(app: &mut App, player: bool) -> Entity {
+        let anim_player = app.world_mut().spawn(AnimationPlayer::default()).id();
+        let mut avatar = RocketboxAvatar::new(0, u64::from(!player), 0.0, 0.0);
+        avatar.player_entity = Some(anim_player);
+        let mut entity = app
+            .world_mut()
+            .spawn((Transform::default(), GlobalTransform::default(), avatar));
+        if player {
+            entity.insert(crate::player::PlayerVisualRoot::default());
+        }
+        entity.id()
+    }
+
+    #[test]
+    fn crouch_key_only_crouches_the_player_and_npcs_only_by_panic() {
+        let mut app = animation_app();
+        let player = configured_avatar(&mut app, true);
+        let npc = configured_avatar(&mut app, false);
+
+        app.world_mut().resource_mut::<crate::player::Crouching>().on = true;
+        for _ in 0..60 {
+            app.update();
+        }
+        let player_crouch = app.world().get::<RocketboxAvatar>(player).unwrap().crouch;
+        let npc_crouch = app.world().get::<RocketboxAvatar>(npc).unwrap().crouch;
+        assert!(player_crouch > 0.95, "el protagonista se agacha con C: {player_crouch}");
+        assert!(npc_crouch < 0.01, "el NPC no se agacha con la tecla del protagonista: {npc_crouch}");
+
+        app.world_mut().entity_mut(npc).insert(crate::persons::Panic::new(Vec3::ZERO, true, 1.2));
+        for _ in 0..60 {
+            app.update();
+        }
+        let npc_crouch = app.world().get::<RocketboxAvatar>(npc).unwrap().crouch;
+        assert!(npc_crouch > 0.95, "el NPC en pánico sí se agacha: {npc_crouch}");
+
+        app.world_mut().resource_mut::<crate::player::Crouching>().on = false;
+        for _ in 0..60 {
+            app.update();
+        }
+        let player_crouch = app.world().get::<RocketboxAvatar>(player).unwrap().crouch;
+        assert!(player_crouch < 0.01, "al soltar C el protagonista se levanta: {player_crouch}");
     }
 }

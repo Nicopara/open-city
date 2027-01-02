@@ -126,10 +126,10 @@ const DOCK_H_VMIN: f32 = 6.4;
 pub const BULL_ASSET_PATH: &str = "ui/toro_osborne.png";
 /// Posición y tamaño del emblema dentro del hub, en `vmin` (12 en punto).
 const BULL_TOP_VMIN: f32 = 2.2;
-const BULL_BADGE_W_VMIN: f32 = 16.4;
+const BULL_BADGE_W_VMIN: f32 = 11.4;
 const BULL_BADGE_H_VMIN: f32 = 10.4;
-const BULL_W_VMIN: f32 = 14.0;
-const BULL_H_VMIN: f32 = 9.5;
+const BULL_W_VMIN: f32 = 9.4;
+const BULL_H_VMIN: f32 = 9.2;
 
 /// Centro y media dimensión menor de la ventana para la geometría radial.
 fn hub_geometry(window: Option<&Window>) -> (Vec2, f32) {
@@ -2227,9 +2227,9 @@ mod tests {
         // La fila de accesorios arranca en DOCK_Y (0.30 normalizado = 15 vmin bajo el centro).
         let dock_top_from_hub_top = hub_half + dock_slot_norm(0, 0.0).y * 50.0 - DOCK_H_VMIN * 0.5;
         assert!(bottom < dock_top_from_hub_top, "el toro no tapa la fila de accesorios");
-        // Aspecto del recuadro coherente con la imagen.
+        // Aspecto del recuadro coherente con la imagen (800x783).
         let ratio = BULL_W_VMIN / BULL_H_VMIN;
-        assert!((ratio - 1.473).abs() < 0.05, "aspecto del toro {ratio}");
+        assert!((ratio - 1.022).abs() < 0.01, "aspecto del toro {ratio}");
     }
 
     #[test]
@@ -2243,7 +2243,7 @@ mod tests {
         let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap()) as f32;
         let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap()) as f32;
         let aspect = w / h;
-        assert!((aspect - BULL_W_VMIN / BULL_H_VMIN).abs() < 0.05, "PNG {w}x{h} no cuadra con el nodo");
+        assert!((aspect - BULL_W_VMIN / BULL_H_VMIN).abs() < 0.01, "PNG {w}x{h} no cuadra con el nodo");
     }
 
     #[test]
